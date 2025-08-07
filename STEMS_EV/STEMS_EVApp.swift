@@ -11,7 +11,7 @@ import SwiftUI
 struct STEMS_EVApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            LoginView()
         }
     }
 }
