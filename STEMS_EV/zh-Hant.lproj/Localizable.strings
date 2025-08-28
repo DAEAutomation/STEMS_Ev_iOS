@@ -68,3 +68,12 @@
 "NewPassword" = "新密碼";
 "ReenterNewPassword" = "再次輸入新密碼";
 "SetNewPassword" = "新密碼設定";
+"ScanTopUpQRCode" = "請掃描儲值機的QR Code";
+"ChargerBinding" = "充電樁綁定";
+"EnterNumber" = "輸入號碼";
+"BindConnection" = "綁定連線";
+"TopUpMachineTopUp" = "儲值機儲值";
+"ScanChargerQRCode" = "請掃描充電樁上的QR Code";
+"EnterChargerNumber" = "請輸入充電樁編號";
+"EnterTopUpMachineNumber" = "請輸入儲值機號碼";
+"Balance" = "餘額";

@@ -111,6 +111,7 @@ struct DeviceManagementView: View {
                 isShowingBottomSheet.toggle()
             })), onDismiss: {})
         }
+        .toolbar(.hidden, for: .tabBar)
     }
 }
 

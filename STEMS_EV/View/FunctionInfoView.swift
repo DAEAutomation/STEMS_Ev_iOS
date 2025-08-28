@@ -11,6 +11,7 @@ struct FunctionInfoView: View {
     
     @State private var showSettingFullScreenPage = false
     @State private var showDeviceFullScreenPage = false
+    @State private var showCreditFullScreenPage = false
     
     @Binding var isTabBarHidden: Bool
     
@@ -69,6 +70,12 @@ struct FunctionInfoView: View {
                                         .bold()
                                 }
                                 
+                            }
+                            .onTapGesture {
+                                withAnimation {
+                                    showCreditFullScreenPage = true
+                                    isTabBarHidden = true
+                                }
                             }
                             ZStack {
                                 RoundedRectangle(cornerRadius: 30)
@@ -217,6 +224,13 @@ struct FunctionInfoView: View {
             if showSettingFullScreenPage {
                 SettingView(showSelfPage: $showSettingFullScreenPage, dismissAction: {
                     isTabBarHidden = false //顯示TabBar 
+                })
+                    .transition(.move(edge: .trailing))
+                    .zIndex(1) // 確保在上層
+            }
+            if showCreditFullScreenPage {
+                CreditInfoView(showSelfPage: $showCreditFullScreenPage, dismissAction: {
+                    isTabBarHidden = false //顯示TabBar
                 })
                     .transition(.move(edge: .trailing))
                     .zIndex(1) // 確保在上層

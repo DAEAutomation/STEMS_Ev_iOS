@@ -45,10 +45,10 @@ struct MainTabView: View {
         
         ZStack(alignment: .bottom){
             TabView(selection: $selectedTab) {
-                HomeInfoView()
+                HomeInfoView(isTabBarHidden: $isTabBarHidden)
                     .tag(0)
                 
-                MessageView(isTabBarHidden: $isTabBarHidden    )
+                MessageView(isTabBarHidden: $isTabBarHidden)
                     .tag(1)
                 
                 FunctionInfoView(isTabBarHidden: $isTabBarHidden)

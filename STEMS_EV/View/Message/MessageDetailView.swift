@@ -80,7 +80,7 @@ struct MessageDetailView: View {
                         }
                     }
                 }
-            }
+            }.toolbar(.hidden, for: .tabBar)
         }
     }
 }

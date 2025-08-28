@@ -9,9 +9,10 @@ import SwiftUI
 
 struct HomeInfoView: View {
     
-    init() {
-        UINavigationBar.appearance().largeTitleTextAttributes = [.foregroundColor: UIColor.white]
-    }
+    @State private var showNextBindingPage = false
+    @State private var showNextCreditPage = false
+    @State var isShowingBottomSheet = false
+    @Binding var isTabBarHidden: Bool
     
     // 設定兩欄的 GridItem 配置
     let columns = [
@@ -20,9 +21,30 @@ struct HomeInfoView: View {
     ]
     
     var body: some View {
-        NavigationStack {
-            ZStack (alignment: .top){
-                Color.black.ignoresSafeArea()
+        ZStack (alignment: .top){
+            Color.black.ignoresSafeArea()
+            VStack (alignment: .leading, spacing: 0){
+                HStack {
+                    Text("Hi 台科電")
+                        .font(.largeTitle)
+                        .foregroundStyle(.white)
+                        .bold()
+                    Spacer()
+                    Button(action: {
+                        withAnimation {
+                            showNextBindingPage = true
+                            isTabBarHidden = true
+                        }
+                    }) {
+                        Image("AddProject")
+                    }
+                }
+                .padding(.top, 52)
+                .padding(.horizontal)
+                Spacer()
+                    .frame(height: 40)
+                
+                
                 ScrollView {
                     VStack {
                         Spacer()
@@ -69,7 +91,10 @@ struct HomeInfoView: View {
                                         Spacer()
                                             .frame(width: 30)
                                         Button(action: {
-                                            
+                                            withAnimation {
+                                                showNextCreditPage = true
+                                                isTabBarHidden = true
+                                            }
                                         }, label: {
                                             Text("Credit")
                                                 .frame(maxWidth: .infinity)
@@ -406,8 +431,22 @@ struct HomeInfoView: View {
                 .padding(.bottom)
             }
             
-            .navigationTitle("Hi")
+            if showNextBindingPage {
+                BindingView(showSelfPage: $showNextBindingPage, dismissAction: {
+                    isTabBarHidden = false
+                })
+                    .transition(.move(edge: .trailing))
+                    .zIndex(1) // 確保在上層
+            }
+            if showNextCreditPage {
+                CreditInfoView(showSelfPage: $showNextCreditPage, dismissAction: {
+                    isTabBarHidden = false
+                })
+                    .transition(.move(edge: .trailing))
+                    .zIndex(1) // 確保在上層
+            }
         }
+        
         
     }
     
@@ -505,7 +544,7 @@ struct HomeInfoView: View {
         
     }
     
-
+    
     fileprivate func errorPowerInfoView () -> some View {
         ZStack {
             RoundedRectangle(cornerRadius: 30)
@@ -597,7 +636,7 @@ struct HomeInfoView: View {
     }
     
     fileprivate func historyPowerInfoView() -> some View {
-
+        
         LazyVGrid(columns: columns, spacing: 20) {
             ZStack {
                 RoundedRectangle(cornerRadius: 30)
@@ -722,9 +761,9 @@ struct HomeInfoView: View {
         }
         .padding()
     }
-
+    
 }
 
 #Preview {
-    HomeInfoView()
+    HomeInfoView(isTabBarHidden: .constant(false))
 }
