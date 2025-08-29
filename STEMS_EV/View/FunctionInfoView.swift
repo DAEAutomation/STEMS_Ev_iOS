@@ -24,12 +24,22 @@ struct FunctionInfoView: View {
     
     var body: some View {
         ZStack (alignment: .top){
-//                Image("background_black")
-//                        .resizable()
-//                        .scaledToFill()
-//                        .ignoresSafeArea()
             Color.black.ignoresSafeArea()
-                
+            
+            // 右上角浮水印
+            VStack {
+                HStack {
+                    Spacer()
+                    Image("BackgroundCircles")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 200) // 調整大小
+                        .padding(.top, 0)
+                        .padding(.trailing, 0)
+                }
+                Spacer()
+            }
+            
             VStack {
                 HStack {
                     Text("AllFeatures")
@@ -44,7 +54,7 @@ struct FunctionInfoView: View {
                 Spacer()
                     .frame(height: 20)
                 ScrollView {
-
+                    
                     VStack {
                         Spacer()
                             .frame(height: 30)
@@ -213,31 +223,31 @@ struct FunctionInfoView: View {
                 }
                 .padding(.bottom)
             }
-
+            
             if showDeviceFullScreenPage {
                 DeviceManagementView(showSelfPage: $showDeviceFullScreenPage, dismissAction: {
                     isTabBarHidden = false //顯示TabBar
                 })
-                    .transition(.move(edge: .trailing))
-                    .zIndex(1) // 確保在上層
+                .transition(.move(edge: .trailing))
+                .zIndex(1) // 確保在上層
             }
             if showSettingFullScreenPage {
                 SettingView(showSelfPage: $showSettingFullScreenPage, dismissAction: {
-                    isTabBarHidden = false //顯示TabBar 
+                    isTabBarHidden = false //顯示TabBar
                 })
-                    .transition(.move(edge: .trailing))
-                    .zIndex(1) // 確保在上層
+                .transition(.move(edge: .trailing))
+                .zIndex(1) // 確保在上層
             }
             if showCreditFullScreenPage {
                 CreditInfoView(showSelfPage: $showCreditFullScreenPage, dismissAction: {
                     isTabBarHidden = false //顯示TabBar
                 })
-                    .transition(.move(edge: .trailing))
-                    .zIndex(1) // 確保在上層
+                .transition(.move(edge: .trailing))
+                .zIndex(1) // 確保在上層
             }
             
         }
-       
+        
     }
 }
 

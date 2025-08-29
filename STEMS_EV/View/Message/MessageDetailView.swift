@@ -13,75 +13,86 @@ struct MessageDetailView: View {
     var dismissAction: () -> Void
     
     var body: some View {
-        NavigationStack {
-            ZStack {
-                Color.black.ignoresSafeArea()
-                VStack {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            // 右上角浮水印
+            VStack {
+                HStack {
                     Spacer()
-                        .frame(height: 10)
-                    
-                    ZStack {
-                        Text("模式切換通知")
-                            .foregroundStyle(.white)
-                            .font(.title3)
-                            .bold()
+                    Image("BackgroundCircles")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 200) // 調整大小
+                        .padding(.top, 0)
+                        .padding(.trailing, 0)
+                }
+                Spacer()
+            }
+            VStack {
+                Spacer()
+                    .frame(height: 10)
+                
+                ZStack {
+                    Text("模式切換通知")
+                        .foregroundStyle(.white)
+                        .font(.title3)
+                        .bold()
+                    HStack {
+                        Button(action: {
+                            withAnimation {
+                                self.showSelfPage = false
+                            }
+                            dismissAction()
+                        },
+                        label: {
+                            Image("ArrowBendUpLeft")
+                        })
+                        Spacer()
+                    }
+                    .padding(.leading,10)
+                }
+                ScrollView {
+                    LazyVStack {
                         HStack {
-                            Button(action: {
-                                withAnimation {
-                                    self.showSelfPage = false
-                                }
-                                dismissAction()
-                            },
-                            label: {
-                                Image("ArrowBendUpLeft")
-                            })
+                            Text("B1-2223")
+                                .foregroundStyle(.white)
+                                .font(.title)
+                                .bold()
                             Spacer()
                         }
-                        .padding(.leading,10)
-                    }
-                    ScrollView {
-                        LazyVStack {
+                        .padding(.top, 20)
+                        .padding(.leading, 20)
+                        
+                        // Section Header
+                        HStack {
+                            Text("2025-02-16 14:24:41")
+                                .foregroundColor(.white)
+                                .font(.callout)
+                                .padding()
+                                .background(Color.black)
+                            Spacer()
+                        }
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 20)
+                                .fill(grayColorHalfOpacity)
+                                .frame(height: 80)
                             HStack {
-                                Text("B1-2223")
-                                    .foregroundStyle(.white)
-                                    .font(.title)
-                                    .bold()
                                 Spacer()
-                            }
-                            .padding(.top, 20)
-                            .padding(.leading, 20)
-                            
-                            // Section Header
-                            HStack {
-                                Text("2025-02-16 14:24:41")
-                                    .foregroundColor(.white)
-                                    .font(.callout)
-                                    .padding()
-                                    .background(Color.black)
+                                    .frame(width: 30)
+                                Text("管理員已將費率修改為每度電3.50元。")
+                                    .foregroundStyle(Color.white)
+                                    .font(.title3)
                                 Spacer()
+                               
                             }
-                            ZStack {
-                                RoundedRectangle(cornerRadius: 20)
-                                    .fill(grayColorHalfOpacity)
-                                    .frame(height: 80)
-                                HStack {
-                                    Spacer()
-                                        .frame(width: 30)
-                                    Text("管理員已將費率修改為每度電3.50元。")
-                                        .foregroundStyle(Color.white)
-                                        .font(.title3)
-                                    Spacer()
-                                   
-                                }
-                                
-                            }
-                            .padding(EdgeInsets(top: 0, leading: 5, bottom: 0, trailing: 5))
                             
                         }
+                        .padding(EdgeInsets(top: 0, leading: 5, bottom: 0, trailing: 5))
+                        
                     }
                 }
-            }.toolbar(.hidden, for: .tabBar)
-        }
+            }
+        }.toolbar(.hidden, for: .tabBar)
     }
 }
 

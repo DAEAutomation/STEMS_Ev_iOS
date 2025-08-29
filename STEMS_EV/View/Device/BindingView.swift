@@ -17,6 +17,19 @@ struct BindingView: View {
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
+            // 右上角浮水印
+            VStack {
+                HStack {
+                    Spacer()
+                    Image("BackgroundCircles")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 200) // 調整大小
+                        .padding(.top, 0)
+                        .padding(.trailing, 0)
+                }
+                Spacer()
+            }
             VStack {
                 Spacer()
                     .frame(height: 10)
