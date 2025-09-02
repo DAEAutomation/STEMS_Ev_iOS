@@ -11,8 +11,8 @@ struct MessageView: View {
     
     @State private var showNextPage = false
     @State var isShowingBottomSheet = false
-    @Binding var isTabBarHidden: Bool
     
+    let showTabBar: (Bool) -> Void
     
     var body: some View {
         ZStack {
@@ -40,7 +40,7 @@ struct MessageView: View {
                     Button(action: {
                         withAnimation {
                             isShowingBottomSheet = true
-                            isTabBarHidden = true
+                            showTabBar(false)
                         }
                     }) {
                         Image("SlidersHorizontal")
@@ -106,7 +106,7 @@ struct MessageView: View {
                         .onTapGesture {
                             withAnimation {
                                 showNextPage = true
-                                isTabBarHidden = true
+                                showTabBar(false)
                             }
                         }
                     }
@@ -116,7 +116,7 @@ struct MessageView: View {
             // 跳轉至『Message Detail』頁面
             if showNextPage {
                 MessageDetailView(showSelfPage: $showNextPage, dismissAction: {
-                    isTabBarHidden = false
+                    showTabBar(true)
                 })
                     .transition(.move(edge: .trailing))
                     .zIndex(1) // 確保在上層
@@ -124,7 +124,7 @@ struct MessageView: View {
             
             BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(ListBottomSheet(listDataArray: ["LastWeek".localized(),"LastMonth".localized(),"LastThreeMonths".localized()])), onDismiss: {
                 withAnimation {
-                    isTabBarHidden = false
+                    showTabBar(true)
                 }
             })
         }
@@ -132,5 +132,7 @@ struct MessageView: View {
 }
 
 #Preview {
-    MessageView(isTabBarHidden: .constant(true))
+    MessageView { value in
+        
+    }
 }

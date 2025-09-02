@@ -7,72 +7,216 @@
 
 import SwiftUI
 
-enum TabbedItems: Int, CaseIterable{
-    case home = 0
+enum Tab {
+    case home
     case message
     case function
-    
-    var title: String{
-        switch self {
-        case .home:
-            return "Home".localized()
-        case .message:
-            return "Message".localized()
-        case .function:
-            return "More".localized()
-        }
-    }
-    
-    var iconName: String{
-        switch self {
-        case .home:
-            return "BatteryChargingVertical_ligh"
-        case .message:
-            return "BellRinging_ligh"
-        case .function:
-            return "DotsThreeCircle_ligh"
-        }
-    }
 }
 
 
 struct MainTabView: View {
-    
-    @State var selectedTab = 0
+    @State private var selectedTab: Tab = .home
+    @State private var isShowTabBar: Bool = true
     @State var isTabBarHidden: Bool = false
-    
+
     var body: some View {
-        
-        ZStack(alignment: .bottom){
-            TabView(selection: $selectedTab) {
-                HomeInfoView(isTabBarHidden: $isTabBarHidden)
-                    .tag(0)
-                
-                MessageView(isTabBarHidden: $isTabBarHidden)
-                    .tag(1)
-                
-                FunctionInfoView(isTabBarHidden: $isTabBarHidden)
-                    .tag(2)
+        ZStack {
+            
+            // 顯示不同畫面
+            switch selectedTab {
+            case .home:
+                HomeInfoView { value in
+                    isShowTabBar = value
+                }
+            case .message:
+                MessageView{ value in
+                    isShowTabBar = value
+                }
+            case .function:
+                FunctionInfoView{ value in
+                    isShowTabBar = value
+                }
             }
             
-            if !isTabBarHidden {
-                ZStack{
-                    HStack{
-                        ForEach((TabbedItems.allCases), id: \.self){ item in
-                            Button{
-                                selectedTab = item.rawValue
-                            } label: {
-                                CustomTabItem(imageName: item.iconName, title: item.title, isActive: (selectedTab == item.rawValue))
-                            }
+            // 自定義 Tab Bar
+            VStack {
+                Spacer()
+                switch selectedTab {
+                case .home:
+                    if isShowTabBar {
+                        homePage()
+                    }
+                    
+                case .message:
+                    if isShowTabBar {
+                        messagePage()
+                    }
+                    
+                case .function:
+                    if isShowTabBar {
+                        functionPage()
+                    }
+                }
+                
+            }
+            
+           
+        }.background(Color.clear)
+        
+    }
+    
+    //MARK: - Subviews
+    
+    fileprivate func homePage() -> some View {
+        HStack {
+            Spacer()
+                .frame(width: 60)
+            
+            ZStack {
+                Spacer()
+                RoundedRectangle(cornerRadius: 60)
+                    .fill(Color(red: 146/255, green: 146/255, blue: 146/255).opacity(0.8))
+                    .frame(height: 60)
+
+                HStack {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 60)
+                            .fill(Color(red: 217/255, green: 217/255, blue: 217/255).opacity(1))
+                            .frame(height: 50)
+                        HStack {
+                            Image("BatteryChargingVertical_dark")
+                            Text("Home")
+                                .foregroundColor(.black)
+                                .font(.callout)
+                                .bold()
                         }
                     }
-                    .padding(6)
+                    .onTapGesture {
+                        selectedTab = .home
+                    }
+                    Spacer().frame(width: 30)
+                    Button(action: {
+                        selectedTab = .message
+                    }, label: {
+                        Image("BellRinging_ligh")
+                    })
+                    Spacer().frame(width: 30)
+                    Button(action: {
+                        selectedTab = .function
+                    }, label: {
+                        Image("DotsThreeCircle_ligh")
+                    })
+                    Spacer()
+                        .frame(width: 10)
                 }
-                .frame(height: 60)
-                .background(Color(red: 146/255, green: 146/255, blue: 146/255).opacity(0.3))
-                .cornerRadius(35)
-                .padding(.horizontal, 50)
+                .padding(10)
+                
             }
+            Spacer()
+                .frame(width: 60)
+        }
+    }
+    
+    fileprivate func messagePage() -> some View {
+        HStack {
+            Spacer()
+                .frame(width: 60)
+            
+            ZStack {
+                Spacer()
+                RoundedRectangle(cornerRadius: 60)
+                    .fill(Color(red: 146/255, green: 146/255, blue: 146/255).opacity(0.8))
+                    .frame(height: 60)
+
+                HStack {
+                    Spacer()
+                        .frame(width: 10)
+                    Button(action: {
+                        selectedTab = .home
+                    }, label: {
+                        Image("BatteryChargingVertical_ligh")
+                    })
+                    Spacer().frame(width: 20)
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 60)
+                            .fill(Color(red: 217/255, green: 217/255, blue: 217/255).opacity(1))
+                            .frame(height: 50)
+                        HStack {
+                            Image("BellRinging_dark")
+                            Text("Message")
+                                .foregroundColor(.black)
+                                .font(.callout)
+                                .bold()
+                        }
+                    }
+                    .onTapGesture {
+                        selectedTab = .message
+                    }
+                    Spacer().frame(width: 20)
+                    Button(action: {
+                        selectedTab = .function
+                    }, label: {
+                        Image("DotsThreeCircle_ligh")
+                    })
+                    Spacer()
+                        .frame(width: 10)
+                }
+                .padding(10)
+                
+            }
+            Spacer()
+                .frame(width: 60)
+        }
+    }
+    
+    fileprivate func functionPage() -> some View {
+        HStack {
+            Spacer()
+                .frame(width: 60)
+            
+            ZStack {
+                Spacer()
+                RoundedRectangle(cornerRadius: 60)
+                    .fill(Color(red: 146/255, green: 146/255, blue: 146/255).opacity(0.8))
+                    .frame(height: 60)
+
+                HStack {
+                    Spacer()
+                        .frame(width: 10)
+                    Button(action: {
+                        selectedTab = .home
+                    }, label: {
+                        Image("BatteryChargingVertical_ligh")
+                    })
+                    Spacer().frame(width: 20)
+                    Button(action: {
+                        selectedTab = .message
+                    }, label: {
+                        Image("BellRinging_ligh")
+                    })
+                    Spacer().frame(width: 20)
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 60)
+                            .fill(Color(red: 217/255, green: 217/255, blue: 217/255).opacity(1))
+                            .frame(height: 50)
+                        HStack {
+                            Image("DotsThreeCircle_dark")
+                            Text("More")
+                                .foregroundColor(.black)
+                                .font(.callout)
+                                .bold()
+                        }
+                    }
+                    .onTapGesture {
+                        selectedTab = .function
+                    }
+                    
+                }
+                .padding(10)
+                
+            }
+            Spacer()
+                .frame(width: 60)
         }
     }
 }
@@ -81,25 +225,5 @@ struct MainTabView: View {
     MainTabView()
 }
 
-extension MainTabView{
-    func CustomTabItem(imageName: String, title: String, isActive: Bool) -> some View{
-        HStack(spacing: 10){
-            Spacer()
-            Image(imageName)
-                .resizable()
-                .renderingMode(.template)
-                .foregroundColor(isActive ? .black : .gray)
-                .frame(width: 25, height: 25)
-            if isActive{
-                Text(title)
-                    .font(.system(size: 14))
-                    .foregroundColor(isActive ? .black : .gray)
-            }
-            Spacer()
-        }
-        .frame(width: isActive ? .infinity : 60, height: 60)
-        .background(isActive ? Color(red: 217/255, green: 217/255, blue: 217/255) : .clear)
-        .cornerRadius(30)
-    }
-}
+
 

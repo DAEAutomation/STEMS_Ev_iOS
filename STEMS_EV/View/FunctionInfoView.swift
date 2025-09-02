@@ -13,7 +13,8 @@ struct FunctionInfoView: View {
     @State private var showDeviceFullScreenPage = false
     @State private var showCreditFullScreenPage = false
     
-    @Binding var isTabBarHidden: Bool
+    let showTabBar: (Bool) -> Void
+    
     
     // 設定兩欄的 GridItem 配置
     let columns = [
@@ -84,7 +85,7 @@ struct FunctionInfoView: View {
                             .onTapGesture {
                                 withAnimation {
                                     showCreditFullScreenPage = true
-                                    isTabBarHidden = true
+                                    showTabBar(false)
                                 }
                             }
                             ZStack {
@@ -103,7 +104,7 @@ struct FunctionInfoView: View {
                             .onTapGesture {
                                 withAnimation {
                                     showDeviceFullScreenPage = true
-                                    isTabBarHidden = true
+                                    showTabBar(false)
                                 }
                             }
                             
@@ -137,7 +138,7 @@ struct FunctionInfoView: View {
                             .onTapGesture {
                                 withAnimation {
                                     showSettingFullScreenPage = true
-                                    isTabBarHidden = true
+                                    showTabBar(false)
                                 }
                             }
                             
@@ -226,21 +227,21 @@ struct FunctionInfoView: View {
             
             if showDeviceFullScreenPage {
                 DeviceManagementView(showSelfPage: $showDeviceFullScreenPage, dismissAction: {
-                    isTabBarHidden = false //顯示TabBar
+                    showTabBar(true) //顯示TabBar
                 })
                 .transition(.move(edge: .trailing))
                 .zIndex(1) // 確保在上層
             }
             if showSettingFullScreenPage {
                 SettingView(showSelfPage: $showSettingFullScreenPage, dismissAction: {
-                    isTabBarHidden = false //顯示TabBar
+                    showTabBar(true) //顯示TabBar
                 })
                 .transition(.move(edge: .trailing))
                 .zIndex(1) // 確保在上層
             }
             if showCreditFullScreenPage {
                 CreditInfoView(showSelfPage: $showCreditFullScreenPage, dismissAction: {
-                    isTabBarHidden = false //顯示TabBar
+                    showTabBar(true) //顯示TabBar
                 })
                 .transition(.move(edge: .trailing))
                 .zIndex(1) // 確保在上層
@@ -252,5 +253,7 @@ struct FunctionInfoView: View {
 }
 
 #Preview {
-    FunctionInfoView(isTabBarHidden: .constant(true))
+    FunctionInfoView{ value in
+        
+    }
 }

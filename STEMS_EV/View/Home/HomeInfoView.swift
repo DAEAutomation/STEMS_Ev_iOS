@@ -12,13 +12,14 @@ struct HomeInfoView: View {
     @State private var showNextBindingPage = false
     @State private var showNextCreditPage = false
     @State var isShowingBottomSheet = false
-    @Binding var isTabBarHidden: Bool
-    
+
+    let showTabBar: (Bool) -> Void
     // 設定兩欄的 GridItem 配置
     let columns = [
         GridItem(.flexible(), spacing: 10),
         GridItem(.flexible())
     ]
+    
     
     var body: some View {
         ZStack (alignment: .top){
@@ -33,7 +34,7 @@ struct HomeInfoView: View {
                     Button(action: {
                         withAnimation {
                             showNextBindingPage = true
-                            isTabBarHidden = true
+                            showTabBar(false)
                         }
                     }) {
                         Image("AddProject")
@@ -93,7 +94,8 @@ struct HomeInfoView: View {
                                         Button(action: {
                                             withAnimation {
                                                 showNextCreditPage = true
-                                                isTabBarHidden = true
+                                                
+                                                showTabBar(false)
                                             }
                                         }, label: {
                                             Text("Credit")
@@ -433,14 +435,14 @@ struct HomeInfoView: View {
             
             if showNextBindingPage {
                 BindingView(showSelfPage: $showNextBindingPage, dismissAction: {
-                    isTabBarHidden = false
+                    showTabBar(true)
                 })
                     .transition(.move(edge: .trailing))
                     .zIndex(1) // 確保在上層
             }
             if showNextCreditPage {
                 CreditInfoView(showSelfPage: $showNextCreditPage, dismissAction: {
-                    isTabBarHidden = false
+                    showTabBar(true)
                 })
                     .transition(.move(edge: .trailing))
                     .zIndex(1) // 確保在上層
@@ -765,5 +767,7 @@ struct HomeInfoView: View {
 }
 
 #Preview {
-    HomeInfoView(isTabBarHidden: .constant(false))
+    HomeInfoView { value in
+        
+    }
 }
