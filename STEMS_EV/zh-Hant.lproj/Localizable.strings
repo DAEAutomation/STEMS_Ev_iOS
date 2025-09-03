@@ -80,3 +80,4 @@
 "Register" = "註冊";
 "LoginWithAccountPassword" = "使用帳號密碼登入";
 "LoginWithFaceID" = "使用 Face ID";
+"ConfirmLogout" = "是否登出系統？";

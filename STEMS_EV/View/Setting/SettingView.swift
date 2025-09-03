@@ -10,6 +10,7 @@ import SwiftUI
 struct SettingView: View {
 
     @Binding var showSelfPage: Bool
+    @State var isShowingBottomSheet = false
     @State private var showNextPageByName = false
     @State private var showNextPageByMail = false
     @State private var showNextPageByPw = false
@@ -357,7 +358,7 @@ struct SettingView: View {
                         }
                         .padding(EdgeInsets(top: 0, leading: 5, bottom: 0, trailing: 5))
                         .onTapGesture {
-                            dismiss()
+                            isShowingBottomSheet = true
                         }
                     }
                 }
@@ -383,6 +384,12 @@ struct SettingView: View {
                     .transition(.move(edge: .trailing))
                     .zIndex(1) // 確保在上層
             }
+            
+            BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "ConfirmLogout".localized(), oneBtnText: "Logout", twoBtnText: "Cancel", oneBtnColor: Color.red, oneBtnAction: {
+                dismiss()
+            }, twoBtnAction: {
+                isShowingBottomSheet.toggle()
+            })), onDismiss: {})
         }
         .toolbar(.hidden, for: .tabBar)
     }
