@@ -220,6 +220,8 @@ struct FunctionInfoView: View {
                                 
                             }
                         }
+                        Spacer()
+                            .frame(height: 60)
                     }
                 }
                 .padding(.bottom)

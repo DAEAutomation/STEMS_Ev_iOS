@@ -81,3 +81,16 @@
 "LoginWithAccountPassword" = "使用帳號密碼登入";
 "LoginWithFaceID" = "使用 Face ID";
 "ConfirmLogout" = "是否登出系統？";
+"TodayElectricity" = "本日用電";
+"TodayAmount" = "本日金額";
+"RealTimePower" = "即時功率";
+"CumulativeTime" = "累計時間";
+"ThisElectricity" = "本次用電";
+"ThisEstimatedAmount" = "本次預估金額";
+"HistoryElectricity" = "歷史用電";
+"YesterdayElectricity" = "昨日用電";
+"ThisMonthCumulativeElectricity" = "本月累積用電";
+"YesterdayAmount" = "昨日金額";
+"ThisMonthCumulativeAmount" = "本月累積金額";
+"CurrencyUnit" = "元";
+"ElectricityUnit" = "度";
