@@ -8,11 +8,12 @@
 import SwiftUI
 
 struct ResetPasswordView: View {
-    
-    @Binding var showSelfPage: Bool
-    @FocusState var isInputActive: Bool
-    @State private var text: String = ""
-    @State private var isShowingPassword: Bool = false
+
+    @StateObject private var fpModel = ForgotPwViewModel()
+    @FocusState private var isInputActive: Bool
+    @State private var isShowingNewPw: Bool = false
+    @State private var isShowingConfirmNewPw: Bool = false
+    @Environment(\.dismiss) private var dismiss
     var body: some View {
         ZStack {
             Color.black
@@ -23,9 +24,7 @@ struct ResetPasswordView: View {
                     .frame(height: 10)
                 HStack {
                     Button(action: {
-                        withAnimation {
-                            showSelfPage = false
-                        }
+                        dismiss()
                     },
                     label: {
                         Image("ArrowBendUpLeft")
@@ -54,27 +53,19 @@ struct ResetPasswordView: View {
                     VStack {
                         ZStack(alignment: .trailing) {
                             Group {
-                                if isShowingPassword {
+                                if isShowingNewPw {
                                     VStack {
                                         ZStack (alignment: .leading){
-                                            if text.isEmpty{
+                                            if fpModel.newPwTf.isEmpty{
                                                 Text("NewPassword")
                                                     .font(.callout)
                                                     .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
                                                     .padding(.leading,20)
                                             }
-                                            TextField("".localized(),text:$text)
+                                            TextField("".localized(),text:$fpModel.newPwTf)
                                                 .focused($isInputActive)
                                                 .foregroundColor(.white)
                                                 .padding(.leading,20)
-                                                .toolbar {
-                                                    ToolbarItemGroup(placement: .keyboard) {
-                                                        Spacer()
-                                                        Button("Done") {
-                                                            isInputActive = false
-                                                        }
-                                                    }
-                                                }
                                         }
                                         
                                         Spacer()
@@ -89,24 +80,16 @@ struct ResetPasswordView: View {
                                 }else{
                                     VStack {
                                         ZStack (alignment: .leading){
-                                            if text.isEmpty{
+                                            if fpModel.newPwTf.isEmpty{
                                                 Text("NewPassword")
                                                     .font(.callout)
                                                     .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
                                                     .padding(.leading,20)
                                             }
-                                            SecureField("".localized(),text:$text)
+                                            SecureField("".localized(),text:$fpModel.newPwTf)
                                                 .focused($isInputActive)
                                                 .foregroundColor(.white)
                                                 .padding(.leading,20)
-                                                .toolbar {
-                                                    ToolbarItemGroup(placement: .keyboard) {
-                                                        Spacer()
-                                                        Button("Done") {
-                                                            isInputActive = false
-                                                        }
-                                                    }
-                                                }
                                         }
                                         
                                         Spacer()
@@ -121,9 +104,9 @@ struct ResetPasswordView: View {
                             }
                             
                             Button(action: {
-                                isShowingPassword.toggle()
+                                isShowingNewPw.toggle()
                             }) {
-                                Image(systemName: self.isShowingPassword ? "eye" : "eye.slash")
+                                Image(systemName: self.isShowingNewPw ? "eye" : "eye.slash")
                                     .accentColor(.gray)
                             }
                             .padding(.trailing, 25)
@@ -142,27 +125,19 @@ struct ResetPasswordView: View {
                     
                     ZStack(alignment: .trailing) {
                         Group {
-                            if isShowingPassword {
+                            if isShowingConfirmNewPw {
                                 VStack {
                                     ZStack (alignment: .leading){
-                                        if text.isEmpty{
+                                        if fpModel.confirmNewPwTf.isEmpty{
                                             Text("ReenterNewPassword")
                                                 .font(.callout)
                                                 .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
                                                 .padding(.leading,20)
                                         }
-                                        TextField("".localized(),text:$text)
+                                        TextField("".localized(),text:$fpModel.confirmNewPwTf)
                                             .focused($isInputActive)
                                             .foregroundColor(.white)
                                             .padding(.leading,20)
-                                            .toolbar {
-                                                ToolbarItemGroup(placement: .keyboard) {
-                                                    Spacer()
-                                                    Button("Done") {
-                                                        isInputActive = false
-                                                    }
-                                                }
-                                            }
                                     }
                                     
                                     Spacer()
@@ -177,24 +152,16 @@ struct ResetPasswordView: View {
                             }else{
                                 VStack {
                                     ZStack (alignment: .leading){
-                                        if text.isEmpty{
+                                        if fpModel.confirmNewPwTf.isEmpty{
                                             Text("ReenterNewPassword")
                                                 .font(.callout)
                                                 .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
                                                 .padding(.leading,20)
                                         }
-                                        SecureField("".localized(),text:$text)
+                                        SecureField("".localized(),text:$fpModel.confirmNewPwTf)
                                             .focused($isInputActive)
                                             .foregroundColor(.white)
                                             .padding(.leading,20)
-                                            .toolbar {
-                                                ToolbarItemGroup(placement: .keyboard) {
-                                                    Spacer()
-                                                    Button("Done") {
-                                                        isInputActive = false
-                                                    }
-                                                }
-                                            }
                                     }
                                     
                                     Spacer()
@@ -210,9 +177,9 @@ struct ResetPasswordView: View {
                         }
                         
                         Button(action: {
-                            isShowingPassword.toggle()
+                            isShowingConfirmNewPw.toggle()
                         }) {
-                            Image(systemName: self.isShowingPassword ? "eye" : "eye.slash")
+                            Image(systemName: self.isShowingConfirmNewPw ? "eye" : "eye.slash")
                                 .accentColor(.gray)
                         }
                         .padding(25)
@@ -256,6 +223,14 @@ struct ResetPasswordView: View {
                 Spacer()
                 
             }
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") {
+                        isInputActive = false
+                    }
+                }
+            }
             
             HStack {
                 Circle()
@@ -269,9 +244,10 @@ struct ResetPasswordView: View {
                     .foregroundColor(Color(red: 78/255, green: 53/255, blue: 169/255))
             }.frame(maxHeight: .infinity, alignment: .bottom)
         }
+        .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
     }
 }
 
 #Preview {
-    ResetPasswordView(showSelfPage: .constant(false))
+    ResetPasswordView()
 }

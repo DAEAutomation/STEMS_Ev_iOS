@@ -9,10 +9,12 @@ import SwiftUI
 
 struct SetUsernamePasswordView: View {
     
-    @Binding var showSelfPage: Bool
-    @FocusState var isInputActive: Bool
+    @StateObject private var suModel = SignUpViewModel()
+    @FocusState private var isInputActive: Bool
     @State private var text: String = ""
-    @State private var isShowingPassword: Bool = false
+    @State private var isShowingPw: Bool = false
+    @State private var isShowingConfirmPw: Bool = false
+    @Environment(\.dismiss) private var dismiss
     var body: some View {
         ZStack {
             Color.black
@@ -23,9 +25,7 @@ struct SetUsernamePasswordView: View {
                     .frame(height: 10)
                 HStack {
                     Button(action: {
-                        withAnimation {
-                            showSelfPage = false
-                        }
+                        dismiss()
                     },
                     label: {
                         Image("ArrowBendUpLeft")
@@ -52,13 +52,13 @@ struct SetUsernamePasswordView: View {
                         .frame(height: 45)
                     VStack {
                         ZStack (alignment: .leading){
-                            if text.isEmpty{
+                            if suModel.userNameTf.isEmpty{
                                 Text("PleaseEnterUsername")
                                     .font(.callout)
                                     .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
                                     .padding(.leading,20)
                             }
-                            TextField("",text:$text)
+                            TextField("",text:$suModel.userNameTf)
                                 .focused($isInputActive)
                                 .foregroundColor(.white)
                                 .padding(.leading,20)
@@ -79,27 +79,19 @@ struct SetUsernamePasswordView: View {
                     VStack {
                         ZStack(alignment: .trailing) {
                             Group {
-                                if isShowingPassword {
+                                if isShowingPw {
                                     VStack {
                                         ZStack (alignment: .leading){
-                                            if text.isEmpty{
+                                            if suModel.pwTf.isEmpty{
                                                 Text("Password")
                                                     .font(.callout)
                                                     .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
                                                     .padding(.leading,20)
                                             }
-                                            TextField("".localized(),text:$text)
+                                            TextField("".localized(),text:$suModel.pwTf)
                                                 .focused($isInputActive)
                                                 .foregroundColor(.white)
                                                 .padding(.leading,20)
-                                                .toolbar {
-                                                    ToolbarItemGroup(placement: .keyboard) {
-                                                        Spacer()
-                                                        Button("Done") {
-                                                            isInputActive = false
-                                                        }
-                                                    }
-                                                }
                                         }
                                         
                                         Spacer()
@@ -114,24 +106,17 @@ struct SetUsernamePasswordView: View {
                                 }else{
                                     VStack {
                                         ZStack (alignment: .leading){
-                                            if text.isEmpty{
+                                            if suModel.pwTf.isEmpty{
                                                 Text("Password")
                                                     .font(.callout)
                                                     .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
                                                     .padding(.leading,20)
                                             }
-                                            SecureField("".localized(),text:$text)
+                                            SecureField("".localized(),text:$suModel.pwTf)
                                                 .focused($isInputActive)
                                                 .foregroundColor(.white)
                                                 .padding(.leading,20)
-                                                .toolbar {
-                                                    ToolbarItemGroup(placement: .keyboard) {
-                                                        Spacer()
-                                                        Button("Done") {
-                                                            isInputActive = false
-                                                        }
-                                                    }
-                                                }
+                                                
                                         }
                                         
                                         Spacer()
@@ -146,9 +131,9 @@ struct SetUsernamePasswordView: View {
                             }
                             
                             Button(action: {
-                                isShowingPassword.toggle()
+                                isShowingPw.toggle()
                             }) {
-                                Image(systemName: self.isShowingPassword ? "eye" : "eye.slash")
+                                Image(systemName: self.isShowingPw ? "eye" : "eye.slash")
                                     .accentColor(.gray)
                             }
                             .padding(.trailing, 25)
@@ -167,27 +152,19 @@ struct SetUsernamePasswordView: View {
                     
                     ZStack(alignment: .trailing) {
                         Group {
-                            if isShowingPassword {
+                            if isShowingConfirmPw {
                                 VStack {
                                     ZStack (alignment: .leading){
-                                        if text.isEmpty{
+                                        if suModel.confirmPwTf.isEmpty{
                                             Text("ReenterPassword")
                                                 .font(.callout)
                                                 .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
                                                 .padding(.leading,20)
                                         }
-                                        TextField("".localized(),text:$text)
+                                        TextField("".localized(),text:$suModel.confirmPwTf)
                                             .focused($isInputActive)
                                             .foregroundColor(.white)
                                             .padding(.leading,20)
-                                            .toolbar {
-                                                ToolbarItemGroup(placement: .keyboard) {
-                                                    Spacer()
-                                                    Button("Done") {
-                                                        isInputActive = false
-                                                    }
-                                                }
-                                            }
                                     }
                                     
                                     Spacer()
@@ -202,24 +179,16 @@ struct SetUsernamePasswordView: View {
                             }else{
                                 VStack {
                                     ZStack (alignment: .leading){
-                                        if text.isEmpty{
+                                        if suModel.confirmPwTf.isEmpty{
                                             Text("ReenterPassword")
                                                 .font(.callout)
                                                 .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
                                                 .padding(.leading,20)
                                         }
-                                        SecureField("".localized(),text:$text)
+                                        SecureField("".localized(),text:$suModel.confirmPwTf)
                                             .focused($isInputActive)
                                             .foregroundColor(.white)
                                             .padding(.leading,20)
-                                            .toolbar {
-                                                ToolbarItemGroup(placement: .keyboard) {
-                                                    Spacer()
-                                                    Button("Done") {
-                                                        isInputActive = false
-                                                    }
-                                                }
-                                            }
                                     }
                                     
                                     Spacer()
@@ -235,14 +204,12 @@ struct SetUsernamePasswordView: View {
                         }
                         
                         Button(action: {
-                            isShowingPassword.toggle()
+                            isShowingConfirmPw.toggle()
                         }) {
-                            Image(systemName: self.isShowingPassword ? "eye" : "eye.slash")
+                            Image(systemName: self.isShowingConfirmPw ? "eye" : "eye.slash")
                                 .accentColor(.gray)
                         }
                         .padding(25)
-                        
-                        
                     }
                     
                     Spacer()
@@ -251,8 +218,7 @@ struct SetUsernamePasswordView: View {
                         Spacer()
                             .frame(width: 25)
                         Button(action: {
-  
-                            
+                            suModel.registerInfo()
                         }, label: {
                             Text("StartGreenLife")
                                 .frame(maxWidth: .infinity, maxHeight: 35)
@@ -281,6 +247,14 @@ struct SetUsernamePasswordView: View {
                 Spacer()
                 
             }
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") {
+                        isInputActive = false
+                    }
+                }
+            }
             
             HStack {
                 Circle()
@@ -294,9 +268,10 @@ struct SetUsernamePasswordView: View {
                     .foregroundColor(Color(red: 78/255, green: 53/255, blue: 169/255))
             }.frame(maxHeight: .infinity, alignment: .bottom)
         }
+        .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
     }
 }
 
 #Preview {
-    SetUsernamePasswordView(showSelfPage: .constant(false))
+    SetUsernamePasswordView()
 }

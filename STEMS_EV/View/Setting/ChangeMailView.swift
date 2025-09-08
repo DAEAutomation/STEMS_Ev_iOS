@@ -8,9 +8,10 @@
 import SwiftUI
 
 struct ChangeMailView: View {
-    @Binding var showSelfPage: Bool
-    @State private var text: String = ""
+
+    @StateObject private var sModel = SettingViewModel()
     @FocusState var isInputActive: Bool
+    @Environment(\.dismiss) private var dismiss
     
     var body: some View {
         ZStack {
@@ -38,9 +39,7 @@ struct ChangeMailView: View {
                         .bold()
                     HStack {
                         Button(action: {
-                            withAnimation {
-                                showSelfPage = false
-                            }
+                            dismiss()
                         },
                         label: {
                             Image("ArrowBendUpLeft")
@@ -52,24 +51,17 @@ struct ChangeMailView: View {
                 Spacer()
                     .frame(height: 100)
                 ZStack (alignment: .leading){
-                    if text.isEmpty{
+                    if sModel.mailTf.isEmpty{
                         Text("Email")
                             .font(.callout)
                             .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
                             .padding(.leading,20)
                     }
-                    TextField("",text:$text)
+                    TextField("",text:$sModel.mailTf)
                         .focused($isInputActive)
                         .foregroundColor(.white)
                         .padding(.leading,20)
-                        .toolbar {
-                            ToolbarItemGroup(placement: .keyboard) {
-                                Spacer()
-                                Button("Done") {
-                                    isInputActive = false
-                                }
-                            }
-                        }
+                        
                 }
                 Spacer()
                     .frame(height: 10)
@@ -99,9 +91,7 @@ struct ChangeMailView: View {
                 Spacer()
                     .frame(height: 30)
                 Button(action: {
-                    withAnimation {
-                        showSelfPage = false
-                    }
+                    dismiss()
                 }, label: {
                     Text("Cancel")
                         .frame(maxWidth: .infinity)
@@ -112,10 +102,19 @@ struct ChangeMailView: View {
                 Spacer()
                 
             }
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") {
+                        isInputActive = false
+                    }
+                }
+            }
         }
+        .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
     }
 }
 
 #Preview {
-    ChangeMailView(showSelfPage: .constant(true))
+    ChangeMailView()
 }

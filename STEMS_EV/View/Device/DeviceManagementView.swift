@@ -9,9 +9,8 @@ import SwiftUI
 
 struct DeviceManagementView: View {
 
-    @Binding var showSelfPage: Bool
     @State var isShowingBottomSheet = false
-    @Environment(\.dismiss) var dismiss
+    @Environment(\.dismiss) private var dismiss
     var dismissAction: () -> Void
     
     var body: some View {
@@ -41,9 +40,7 @@ struct DeviceManagementView: View {
                         .bold()
                     HStack {
                         Button(action: {
-                            withAnimation {
-                                showSelfPage = false
-                            }
+                            dismiss()
                             dismissAction()
                         },
                         label: {
@@ -124,10 +121,10 @@ struct DeviceManagementView: View {
                 isShowingBottomSheet.toggle()
             })), onDismiss: {})
         }
-        .toolbar(.hidden, for: .tabBar)
+        .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
     }
 }
 
 #Preview {
-    DeviceManagementView(showSelfPage: .constant(true), dismissAction: {})
+    DeviceManagementView(dismissAction: {})
 }

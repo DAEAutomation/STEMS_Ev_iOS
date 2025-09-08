@@ -8,10 +8,11 @@
 import SwiftUI
 
 struct BindingView: View {
-    @Binding var showSelfPage: Bool
-    @State private var text: String = ""
+
+    @StateObject private var bModel = BindingViewModel()
     @State private var qrOrInput: Bool = true //true:QR false:Input
     @FocusState var isInputActive: Bool
+    @Environment(\.dismiss) private var dismiss
     var dismissAction: () -> Void
     
     var body: some View {
@@ -40,9 +41,7 @@ struct BindingView: View {
                         .bold()
                     HStack {
                         Button(action: {
-                            withAnimation {
-                                showSelfPage = false
-                            }
+                            dismiss()
                             dismissAction()
                         },
                                label: {
@@ -68,13 +67,13 @@ struct BindingView: View {
                 }else {
                     VStack {
                         ZStack (alignment: .leading){
-                            if text.isEmpty{
+                            if bModel.deviceCode.isEmpty{
                                 Text("EnterChargerNumber")
                                     .font(.callout)
                                     .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
                                     .padding(.leading,20)
                             }
-                            TextField("",text:$text)
+                            TextField("",text:$bModel.deviceCode)
                                 .focused($isInputActive)
                                 .foregroundColor(.white)
                                 .padding(.leading,20)
@@ -192,10 +191,10 @@ struct BindingView: View {
                 .ignoresSafeArea(edges: .bottom)
             }
         }
-        .toolbar(.hidden, for: .tabBar)
+        .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
     }
 }
 
 #Preview {
-    BindingView(showSelfPage: .constant(false), dismissAction: {})
+    BindingView(dismissAction: {})
 }

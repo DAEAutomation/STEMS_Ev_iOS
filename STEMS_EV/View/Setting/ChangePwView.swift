@@ -8,11 +8,12 @@
 import SwiftUI
 
 struct ChangePwView: View {
-    @Binding var showSelfPage: Bool
-    @State private var text: String = ""
+
+    @StateObject private var sModel = SettingViewModel()
     @FocusState var isInputActive: Bool
-    @State private var isShowingPassword: Bool = false
-    
+    @State private var isShowingNewPw: Bool = false
+    @State private var isShowingConfirmNewPw: Bool = false
+    @Environment(\.dismiss) private var dismiss
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
@@ -39,9 +40,7 @@ struct ChangePwView: View {
                         .bold()
                     HStack {
                         Button(action: {
-                            withAnimation {
-                                showSelfPage = false
-                            }
+                            dismiss()
                         },
                         label: {
                             Image("ArrowBendUpLeft")
@@ -53,24 +52,16 @@ struct ChangePwView: View {
                 Spacer()
                     .frame(height: 100)
                 ZStack (alignment: .leading){
-                    if text.isEmpty{
+                    if sModel.oldPwTf.isEmpty{
                         Text("EnterOldPassword")
                             .font(.title3)
                             .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
                             .padding(.leading,20)
                     }
-                    TextField("",text:$text)
+                    TextField("",text:$sModel.oldPwTf)
                         .focused($isInputActive)
                         .foregroundColor(.white)
                         .padding(.leading,20)
-                        .toolbar {
-                            ToolbarItemGroup(placement: .keyboard) {
-                                Spacer()
-                                Button("Done") {
-                                    isInputActive = false
-                                }
-                            }
-                        }
                 }
                 Spacer()
                     .frame(height: 10)
@@ -94,27 +85,20 @@ struct ChangePwView: View {
                 VStack {
                     ZStack(alignment: .trailing) {
                         Group {
-                            if isShowingPassword {
+                            if isShowingNewPw {
                                 VStack {
                                     ZStack (alignment: .leading){
-                                        if text.isEmpty{
+                                        if sModel.newPwTf.isEmpty{
                                             Text("NewPassword")
                                                 .font(.title3)
                                                 .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
                                                 .padding(.leading,20)
                                         }
-                                        TextField("".localized(),text:$text)
+                                        TextField("".localized(),text:$sModel.newPwTf)
                                             .focused($isInputActive)
                                             .foregroundColor(.white)
                                             .padding(.leading,20)
-                                            .toolbar {
-                                                ToolbarItemGroup(placement: .keyboard) {
-                                                    Spacer()
-                                                    Button("Done") {
-                                                        isInputActive = false
-                                                    }
-                                                }
-                                            }
+                                            
                                     }
                                     
                                     Spacer()
@@ -129,24 +113,16 @@ struct ChangePwView: View {
                             }else{
                                 VStack {
                                     ZStack (alignment: .leading){
-                                        if text.isEmpty{
+                                        if sModel.newPwTf.isEmpty{
                                             Text("NewPassword")
                                                 .font(.title3)
                                                 .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
                                                 .padding(.leading,20)
                                         }
-                                        SecureField("".localized(),text:$text)
+                                        SecureField("".localized(),text:$sModel.newPwTf)
                                             .focused($isInputActive)
                                             .foregroundColor(.white)
                                             .padding(.leading,20)
-                                            .toolbar {
-                                                ToolbarItemGroup(placement: .keyboard) {
-                                                    Spacer()
-                                                    Button("Done") {
-                                                        isInputActive = false
-                                                    }
-                                                }
-                                            }
                                     }
                                     
                                     Spacer()
@@ -161,9 +137,9 @@ struct ChangePwView: View {
                         }
                         
                         Button(action: {
-                            isShowingPassword.toggle()
+                            isShowingNewPw.toggle()
                         }) {
-                            Image(systemName: self.isShowingPassword ? "eye" : "eye.slash")
+                            Image(systemName: self.isShowingNewPw ? "eye" : "eye.slash")
                                 .accentColor(.gray)
                         }
                         .padding(.trailing, 25)
@@ -183,27 +159,19 @@ struct ChangePwView: View {
                     .frame(height: 20)
                 ZStack(alignment: .trailing) {
                     Group {
-                        if isShowingPassword {
+                        if isShowingConfirmNewPw {
                             VStack {
                                 ZStack (alignment: .leading){
-                                    if text.isEmpty{
+                                    if sModel.confirmNewPwTf.isEmpty{
                                         Text("ReenterNewPassword")
                                             .font(.title3)
                                             .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
                                             .padding(.leading,20)
                                     }
-                                    TextField("".localized(),text:$text)
+                                    TextField("".localized(),text:$sModel.confirmNewPwTf)
                                         .focused($isInputActive)
                                         .foregroundColor(.white)
                                         .padding(.leading,20)
-                                        .toolbar {
-                                            ToolbarItemGroup(placement: .keyboard) {
-                                                Spacer()
-                                                Button("Done") {
-                                                    isInputActive = false
-                                                }
-                                            }
-                                        }
                                 }
                                 
                                 Spacer()
@@ -218,24 +186,16 @@ struct ChangePwView: View {
                         }else{
                             VStack {
                                 ZStack (alignment: .leading){
-                                    if text.isEmpty{
+                                    if sModel.confirmNewPwTf.isEmpty{
                                         Text("ReenterNewPassword")
                                             .font(.title3)
                                             .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
                                             .padding(.leading,20)
                                     }
-                                    SecureField("".localized(),text:$text)
+                                    SecureField("".localized(),text:$sModel.confirmNewPwTf)
                                         .focused($isInputActive)
                                         .foregroundColor(.white)
                                         .padding(.leading,20)
-                                        .toolbar {
-                                            ToolbarItemGroup(placement: .keyboard) {
-                                                Spacer()
-                                                Button("Done") {
-                                                    isInputActive = false
-                                                }
-                                            }
-                                        }
                                 }
                                 
                                 Spacer()
@@ -251,9 +211,9 @@ struct ChangePwView: View {
                     }
                     
                     Button(action: {
-                        isShowingPassword.toggle()
+                        isShowingConfirmNewPw.toggle()
                     }) {
-                        Image(systemName: self.isShowingPassword ? "eye" : "eye.slash")
+                        Image(systemName: self.isShowingConfirmNewPw ? "eye" : "eye.slash")
                             .accentColor(.gray)
                     }
                     .padding(25)
@@ -283,9 +243,7 @@ struct ChangePwView: View {
                 Spacer()
                     .frame(height: 30)
                 Button(action: {
-                    withAnimation {
-                        showSelfPage = false
-                    }
+                    dismiss()
                 }, label: {
                     Text("Cancel")
                         .frame(maxWidth: .infinity)
@@ -296,10 +254,19 @@ struct ChangePwView: View {
                 Spacer()
                 
             }
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") {
+                        isInputActive = false
+                    }
+                }
+            }
         }
+        .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
     }
 }
 
 #Preview {
-    ChangePwView(showSelfPage: .constant(false))
+    ChangePwView()
 }

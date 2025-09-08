@@ -9,9 +9,9 @@ import SwiftUI
 
 struct LoginView: View {
     @State var isShowingBottomSheet = false
-    @State private var showSignInFullScreenPage = false
-    @State private var showRegisterFullScreenPage = false
-    @State private var presentingModal_login = false
+    @State private var presentingModal_SignIn = false
+    @State private var presentingModal_Register = false
+    @State private var presentingModal_MainPage = false
     
     var body: some View {
         
@@ -50,7 +50,7 @@ struct LoginView: View {
                     Spacer()
                         .frame(width: 55)
                     Button(action: {
-                        showRegisterFullScreenPage = true
+                        presentingModal_Register = true
                         
                     }, label: {
                         Text("Register")
@@ -92,26 +92,24 @@ struct LoginView: View {
                     ))
                 
             }, oneBtnText: "LoginWithFaceID", twoBtnText: "LoginWithAccountPassword", oneBtnAction: {
-                presentingModal_login = true
+                presentingModal_MainPage = true
                 isShowingBottomSheet = false
             }, twoBtnAction: {
-                showSignInFullScreenPage = true
+                presentingModal_SignIn = true
+                isShowingBottomSheet = false
             })), onDismiss: {})
-            .fullScreenCover(isPresented: $presentingModal_login, content: {
+            .fullScreenCover(isPresented: $presentingModal_MainPage, content: {
                 
                 MainTabView()
             })
-            
-            if showSignInFullScreenPage {
+            .fullScreenCover(isPresented: $presentingModal_SignIn, content: {
+                
                 SignInView(loginOrRegister: false)
-                    .transition(.move(edge: .trailing))
-                    .zIndex(1) // 確保在上層
-            }
-            if showRegisterFullScreenPage {
+            })
+            .fullScreenCover(isPresented: $presentingModal_Register, content: {
+                
                 SignInView(loginOrRegister: true)
-                    .transition(.move(edge: .trailing))
-                    .zIndex(1) // 確保在上層
-            }
+            })
         }
     }
     

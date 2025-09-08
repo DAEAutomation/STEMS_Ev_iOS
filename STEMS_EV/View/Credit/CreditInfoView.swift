@@ -8,10 +8,11 @@
 import SwiftUI
 
 struct CreditInfoView: View {
-    @Binding var showSelfPage: Bool
-    @State private var text: String = ""
+
+    @StateObject private var cModel = CreditInfoViewModel()
     @State private var qrOrInput: Bool = true //true:QR false:Input
     @FocusState var isInputActive: Bool
+    @Environment(\.dismiss) private var dismiss
     var dismissAction: () -> Void
     
     var body: some View {
@@ -40,9 +41,7 @@ struct CreditInfoView: View {
                         .bold()
                     HStack {
                         Button(action: {
-                            withAnimation {
-                                showSelfPage = false
-                            }
+                            dismiss()
                             dismissAction()
                         },
                                label: {
@@ -99,13 +98,13 @@ struct CreditInfoView: View {
                         .frame(height: 30)
                     VStack {
                         ZStack (alignment: .leading){
-                            if text.isEmpty{
+                            if cModel.deviceCode.isEmpty{
                                 Text("EnterTopUpMachineNumber")
                                     .font(.callout)
                                     .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
                                     .padding(.leading,20)
                             }
-                            TextField("",text:$text)
+                            TextField("",text:$cModel.deviceCode)
                                 .focused($isInputActive)
                                 .foregroundColor(.white)
                                 .padding(.leading,20)
@@ -129,7 +128,7 @@ struct CreditInfoView: View {
                             .frame(height: 60)
                         
                         Button(action: {
-                            
+                            cModel.credit()
                         }, label: {
                             Text("BindConnection")
                                 .frame(maxWidth: .infinity, maxHeight: 40)
@@ -223,10 +222,10 @@ struct CreditInfoView: View {
                 .ignoresSafeArea(edges: .bottom)
             }
         }
-        .toolbar(.hidden, for: .tabBar)
+        .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
     }
 }
 
 #Preview {
-    CreditInfoView(showSelfPage: .constant(false), dismissAction: {})
+    CreditInfoView(dismissAction: {})
 }

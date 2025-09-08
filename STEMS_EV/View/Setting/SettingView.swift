@@ -9,12 +9,11 @@ import SwiftUI
 
 struct SettingView: View {
 
-    @Binding var showSelfPage: Bool
     @State var isShowingBottomSheet = false
-    @State private var showNextPageByName = false
-    @State private var showNextPageByMail = false
-    @State private var showNextPageByPw = false
-    @Environment(\.dismiss) var dismiss
+    @State private var goNextPageByName = false
+    @State private var goNextPageByMail = false
+    @State private var goNextPageByPw = false
+    @Environment(\.dismiss) private var dismiss
     var dismissAction: () -> Void
     
     var body: some View {
@@ -43,9 +42,7 @@ struct SettingView: View {
                         .bold()
                     HStack {
                         Button(action: {
-                            withAnimation {
-                                showSelfPage = false
-                            }
+                            dismiss()
                             dismissAction()
                         },
                         label: {
@@ -131,7 +128,7 @@ struct SettingView: View {
                         .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
                         .onTapGesture {
                             withAnimation {
-                                showNextPageByName = true
+                                goNextPageByName = true
                             }
                         }
                         //<-----E-mail----->
@@ -165,7 +162,7 @@ struct SettingView: View {
                         .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
                         .onTapGesture {
                             withAnimation {
-                                showNextPageByMail = true
+                                goNextPageByMail = true
                             }
                         }
                         //<-----變更密碼----->
@@ -197,7 +194,7 @@ struct SettingView: View {
                         .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
                         .onTapGesture {
                             withAnimation {
-                                showNextPageByPw = true
+                                goNextPageByPw = true
                             }
                         }
                         // Section Header
@@ -364,39 +361,28 @@ struct SettingView: View {
                 }
                 .padding(.bottom)
             }
-            
-            
-            // 跳轉至『變更名稱』頁面
-            if showNextPageByName {
-                ChangeNameView(showSelfPage: $showNextPageByName)
-                    .transition(.move(edge: .trailing))
-                    .zIndex(1) // 確保在上層
+            .navigationDestination(isPresented: $goNextPageByName) {
+                ChangeNameView() // 跳轉至『變更名稱』頁面
             }
-            // 跳轉至『變更信箱』頁面
-            if showNextPageByMail {
-                ChangeMailView(showSelfPage: $showNextPageByMail)
-                    .transition(.move(edge: .trailing))
-                    .zIndex(1) // 確保在上層
+            .navigationDestination(isPresented: $goNextPageByMail) {
+                ChangeMailView() // 跳轉至『變更信箱』頁面
             }
-            // 跳轉至『變更密碼』頁面
-            if showNextPageByPw {
-                ChangePwView(showSelfPage: $showNextPageByPw)
-                    .transition(.move(edge: .trailing))
-                    .zIndex(1) // 確保在上層
+            .navigationDestination(isPresented: $goNextPageByPw) {
+                ChangePwView() // 跳轉至『變更密碼』頁面
             }
-            
+           
             BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "ConfirmLogout".localized(), oneBtnText: "Logout", twoBtnText: "Cancel", oneBtnColor: Color.red, oneBtnAction: {
                 dismiss()
             }, twoBtnAction: {
                 isShowingBottomSheet.toggle()
             })), onDismiss: {})
         }
-        .toolbar(.hidden, for: .tabBar)
+        .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
     }
 }
 
 
 
 #Preview {
-    SettingView(showSelfPage: .constant(true), dismissAction: {})
+    SettingView(dismissAction: {})
 }

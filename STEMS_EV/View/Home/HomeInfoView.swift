@@ -9,8 +9,8 @@ import SwiftUI
 
 struct HomeInfoView: View {
     
-    @State private var showNextBindingPage = false
-    @State private var showNextCreditPage = false
+    @State private var goNextBindingPage = false
+    @State private var goNextCreditPage = false
     @State var isShowingBottomSheet = false
 
     let showTabBar: (Bool) -> Void
@@ -22,453 +22,448 @@ struct HomeInfoView: View {
     
     
     var body: some View {
-        ZStack (alignment: .top){
-            Color.black.ignoresSafeArea()
-            // 右上角浮水印
-            VStack {
-                HStack {
-                    Spacer()
-                    Image("BackgroundCircles")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 200) // 調整大小
-                        .padding(.top, 0)
-                        .padding(.trailing, 0)
-                }
-                Spacer()
-            }
-            VStack (alignment: .leading, spacing: 0){
-                HStack {
-                    Text("Hi 台科電")
-                        .font(.largeTitle)
-                        .foregroundStyle(.white)
-                        .bold()
-                    Spacer()
-                    Button(action: {
-                        withAnimation {
-                            showNextBindingPage = true
-                            showTabBar(false)
-                        }
-                    }) {
-                        Image("AddProject")
+        NavigationStack {
+            ZStack (alignment: .top){
+                Color.black.ignoresSafeArea()
+                // 右上角浮水印
+                VStack {
+                    HStack {
+                        Spacer()
+                        Image("BackgroundCircles")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 200) // 調整大小
+                            .padding(.top, 0)
+                            .padding(.trailing, 0)
                     }
+                    Spacer()
                 }
-                .padding(.top, 52)
-                .padding(.horizontal)
-                Spacer()
-                    .frame(height: 40)
-                
-                
-                ScrollView {
-                    VStack {
+                VStack (alignment: .leading, spacing: 0){
+                    HStack {
+                        Text("Hi 台科電")
+                            .font(.largeTitle)
+                            .foregroundStyle(.white)
+                            .bold()
                         Spacer()
-                            .frame(height: 30)
-                        HStack {
-                            Spacer()
-                                .frame(width: 20)
-                            Text("B1-111")
-                                .foregroundStyle(.white)
-                            Spacer()
+                        Button(action: {
+                            withAnimation {
+                                goNextBindingPage = true
+                                showTabBar(false)
+                            }
+                        }) {
+                            Image("AddProject")
                         }
-                        Spacer()
-                            .frame(height: 30)
-                        
-                        Group {
-                            //充電中
-                            // <-----充電狀態----->
-                            HStack (alignment: .lastTextBaseline){
+                    }
+                    .padding(.top, 52)
+                    .padding(.horizontal)
+                    Spacer()
+                        .frame(height: 40)
+                    
+                    
+                    ScrollView {
+                        VStack {
+                            Spacer()
+                                .frame(height: 30)
+                            HStack {
                                 Spacer()
-                                    .frame(width: 10)
-                                Text("充電中")
+                                    .frame(width: 20)
+                                Text("B1-111")
                                     .foregroundStyle(.white)
-                                    .font(.system(size: 50, weight: .medium))
-                                    .bold()
                                 Spacer()
                             }
                             Spacer()
-                                .frame(height: 20)
+                                .frame(height: 30)
                             
-                            // <-----金額及儲值----->
-                            HStack {
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 30)
-                                        .fill(grayColorHalfOpacity)
-                                        .frame(height: 60)
-                                    HStack {
-                                        Spacer()
-                                            .frame(width: 25)
-                                        Image("MainPiggyBank")
-                                            .foregroundStyle(Color.white)
-                                        Spacer()
-                                            .frame(width: 15)
-                                        Text("$9000")
-                                            .foregroundStyle(.white)
-                                            .font(.title3)
-                                        
-                                        Spacer()
-                                        
-                                        Button(action: {
-                                            withAnimation {
-                                                showNextCreditPage = true
+                            Group {
+                                //充電中
+                                // <-----充電狀態----->
+                                HStack (alignment: .lastTextBaseline){
+                                    Spacer()
+                                        .frame(width: 10)
+                                    Text("充電中")
+                                        .foregroundStyle(.white)
+                                        .font(.system(size: 50, weight: .medium))
+                                        .bold()
+                                    Spacer()
+                                }
+                                Spacer()
+                                    .frame(height: 20)
+                                
+                                // <-----金額及儲值----->
+                                HStack {
+                                    ZStack {
+                                        RoundedRectangle(cornerRadius: 30)
+                                            .fill(grayColorHalfOpacity)
+                                            .frame(height: 60)
+                                        HStack {
+                                            Spacer()
+                                                .frame(width: 25)
+                                            Image("MainPiggyBank")
+                                                .foregroundStyle(Color.white)
+                                            Spacer()
+                                                .frame(width: 15)
+                                            Text("$9000")
+                                                .foregroundStyle(.white)
+                                                .font(.title3)
+                                            
+                                            Spacer()
+                                            
+                                            Button(action: {
+                                                withAnimation {
+                                                    goNextCreditPage = true
+                                                    
+                                                    showTabBar(false)
+                                                }
+                                            }, label: {
+                                                Text("Credit")
+                                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                                    .foregroundStyle(Color.white)
+                                                    .background(
+                                                        Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
+                                                        in: RoundedRectangle(
+                                                            cornerRadius: 16,
+                                                            style: .continuous
+                                                        )
+                                                    )
+                                            })
+                                            .padding(.leading,10)
+                                            .padding(.top,10)
+                                            .padding(.bottom,10)
+                                            Spacer()
+                                                .frame(width: 20)
+                                        }
+                                    }
+                                    Spacer()
+                                        .frame(width: 150)
+                                }
+                                Spacer()
+                                    .frame(height: 50)
+                                
+                                
+                                // <-----用電資訊----->
+                                HStack {
+                                    Spacer()
+                                        .frame(width: 20)
+                                    Text("當前費率")
+                                        .foregroundStyle(.white)
+                                    Text("$4.2")
+                                        .foregroundStyle(.white)
+                                    Text("元/度")
+                                        .foregroundStyle(.white)
+                                    Spacer()
+                                }
+                                chargingPowerInfoView()
+                                Spacer()
+                                    .frame(height: 50)
+                                // <-----歷史用電資訊----->
+                                HStack {
+                                    Spacer()
+                                        .frame(width: 20)
+                                    Text("歷史用電")
+                                        .foregroundStyle(.white)
+                                    Spacer()
+                                }
+                                historyPowerInfoView()
+                            }
+                            
+                            Group {
+                                //異常中
+                                // <-----充電狀態----->
+                                HStack (alignment: .lastTextBaseline){
+                                    Spacer()
+                                        .frame(width: 10)
+                                    Text("異常中")
+                                        .foregroundStyle(Color(red: 249/255, green: 122/255, blue: 122/255))
+                                        .font(.system(size: 50, weight: .medium))
+                                        .bold()
+                                    Spacer()
+                                }
+                                Spacer()
+                                    .frame(height: 20)
+                                
+                                // <-----金額及儲值----->
+                                HStack {
+                                    ZStack {
+                                        RoundedRectangle(cornerRadius: 30)
+                                            .fill(grayColorHalfOpacity)
+                                            .frame(height: 60)
+                                        HStack {
+                                            Spacer()
+                                                .frame(width: 25)
+                                            Image("MainPiggyBank")
+                                                .foregroundStyle(Color.white)
+                                            Text("$5000")
+                                                .foregroundStyle(.white)
+                                                .font(.title3)
+                                            Spacer()
+                                                .frame(width: 30)
+                                            Button(action: {
                                                 
-                                                showTabBar(false)
-                                            }
-                                        }, label: {
-                                            Text("Credit")
-                                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                                .foregroundStyle(Color.white)
-                                                .background(
-                                                    Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
-                                                    in: RoundedRectangle(
-                                                        cornerRadius: 16,
-                                                        style: .continuous
+                                            }, label: {
+                                                Text("Credit")
+                                                    .frame(maxWidth: .infinity)
+                                                    .foregroundStyle(Color.white)
+                                                    .background(
+                                                        Color(red: 123/255, green: 88/255, blue: 219/255),
+                                                        in: RoundedRectangle(
+                                                            cornerRadius: 16,
+                                                            style: .continuous
+                                                        )
                                                     )
-                                                )
-                                        })
-                                        .padding(.leading,10)
-                                        .padding(.top,10)
-                                        .padding(.bottom,10)
-                                        Spacer()
-                                            .frame(width: 20)
+                                            })
+                                            Spacer()
+                                                .frame(width: 30)
+                                        }
                                     }
+                                    Spacer()
+                                        .frame(width: 150)
                                 }
                                 Spacer()
-                                    .frame(width: 150)
-                            }
-                            Spacer()
-                                .frame(height: 50)
-                            
-                            
-                            // <-----用電資訊----->
-                            HStack {
-                                Spacer()
-                                    .frame(width: 20)
-                                Text("當前費率")
-                                    .foregroundStyle(.white)
-                                Text("$4.2")
-                                    .foregroundStyle(.white)
-                                Text("元/度")
-                                    .foregroundStyle(.white)
-                                Spacer()
-                            }
-                            chargingPowerInfoView()
-                            Spacer()
-                                .frame(height: 50)
-                            // <-----歷史用電資訊----->
-                            HStack {
-                                Spacer()
-                                    .frame(width: 20)
-                                Text("歷史用電")
-                                    .foregroundStyle(.white)
-                                Spacer()
-                            }
-                            historyPowerInfoView()
-                        }
-                        
-                        Group {
-                            //異常中
-                            // <-----充電狀態----->
-                            HStack (alignment: .lastTextBaseline){
-                                Spacer()
-                                    .frame(width: 10)
-                                Text("異常中")
-                                    .foregroundStyle(Color(red: 249/255, green: 122/255, blue: 122/255))
-                                    .font(.system(size: 50, weight: .medium))
-                                    .bold()
-                                Spacer()
-                            }
-                            Spacer()
-                                .frame(height: 20)
-                            
-                            // <-----金額及儲值----->
-                            HStack {
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 30)
-                                        .fill(grayColorHalfOpacity)
-                                        .frame(height: 60)
-                                    HStack {
-                                        Spacer()
-                                            .frame(width: 25)
-                                        Image("MainPiggyBank")
-                                            .foregroundStyle(Color.white)
-                                        Text("$5000")
-                                            .foregroundStyle(.white)
-                                            .font(.title3)
-                                        Spacer()
-                                            .frame(width: 30)
-                                        Button(action: {
-                                            
-                                        }, label: {
-                                            Text("Credit")
-                                                .frame(maxWidth: .infinity)
-                                                .foregroundStyle(Color.white)
-                                                .background(
-                                                    Color(red: 123/255, green: 88/255, blue: 219/255),
-                                                    in: RoundedRectangle(
-                                                        cornerRadius: 16,
-                                                        style: .continuous
-                                                    )
-                                                )
-                                        })
-                                        Spacer()
-                                            .frame(width: 30)
-                                    }
-                                }
-                                Spacer()
-                                    .frame(width: 150)
-                            }
-                            Spacer()
-                                .frame(height: 50)
-                            // <-----用電資訊----->
-                            HStack {
-                                Spacer()
-                                    .frame(width: 20)
-                                Text("當前費率")
-                                    .foregroundStyle(.white)
-                                Text("$4.2")
-                                    .foregroundStyle(.white)
-                                Text("元/度")
-                                    .foregroundStyle(.white)
-                                Spacer()
-                            }
-                            
-                            errorPowerInfoView()
-                            Spacer()
-                                .frame(height: 50)
-                            // <-----歷史用電資訊----->
-                            HStack {
-                                Spacer()
-                                    .frame(width: 20)
-                                Text("歷史用電")
-                                    .foregroundStyle(.white)
-                                Spacer()
-                            }
-                            historyPowerInfoView()
-                        }
-                        
-                        Group {
-                            //待機中
-                            
-                            // <-----充電狀態----->
-                            HStack (alignment: .lastTextBaseline){
-                                Spacer()
-                                    .frame(width: 10)
-                                Text("待機中")
-                                    .foregroundStyle(.white)
-                                    .font(.system(size: 50, weight: .medium))
-                                    .bold()
-                                Spacer()
-                            }
-                            Spacer()
-                                .frame(height: 20)
-                            
-                            // <-----金額及儲值----->
-                            HStack {
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 30)
-                                        .fill(grayColorHalfOpacity)
-                                        .frame(height: 60)
-                                    HStack {
-                                        Spacer()
-                                            .frame(width: 25)
-                                        Image("MainPiggyBank")
-                                            .foregroundStyle(Color.white)
-                                        Text("$5000")
-                                            .foregroundStyle(.white)
-                                            .font(.title3)
-                                        Spacer()
-                                            .frame(width: 30)
-                                        Button(action: {
-                                            
-                                        }, label: {
-                                            Text("Credit")
-                                                .frame(maxWidth: .infinity)
-                                                .foregroundStyle(Color.white)
-                                                .background(
-                                                    Color(red: 123/255, green: 88/255, blue: 219/255),
-                                                    in: RoundedRectangle(
-                                                        cornerRadius: 16,
-                                                        style: .continuous
-                                                    )
-                                                )
-                                        })
-                                        Spacer()
-                                            .frame(width: 30)
-                                    }
-                                }
-                                Spacer()
-                                    .frame(width: 150)
-                            }
-                            Spacer()
-                                .frame(height: 50)
-                            // <-----用電資訊----->
-                            HStack {
-                                Spacer()
-                                    .frame(width: 20)
-                                Text("當前費率")
-                                    .foregroundStyle(.white)
-                                Text("$4.2")
-                                    .foregroundStyle(.white)
-                                Text("元/度")
-                                    .foregroundStyle(.white)
-                                Spacer()
-                            }
-                            
-                            standbyPowerInfoView()
-                            Spacer()
-                                .frame(height: 50)
-                            // <-----歷史用電資訊----->
-                            HStack {
-                                Spacer()
-                                    .frame(width: 20)
-                                Text("歷史用電")
-                                    .foregroundStyle(.white)
-                                Spacer()
-                            }
-                            historyPowerInfoView()
-                            
-                        }
-                        
-                        Group {
-                            //維護中
-                            // <-----充電狀態----->
-                            HStack (alignment: .lastTextBaseline){
-                                Spacer()
-                                    .frame(width: 10)
-                                Text("維護中")
-                                    .foregroundStyle(Color(red: 249/255, green: 122/255, blue: 122/255))
-                                    .font(.system(size: 50, weight: .medium))
-                                    .bold()
-                                Spacer()
-                            }
-                            Spacer()
-                                .frame(height: 20)
-                            
-                            // <-----金額及儲值----->
-                            HStack {
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 30)
-                                        .fill(grayColorHalfOpacity)
-                                        .frame(height: 60)
-                                    HStack {
-                                        Spacer()
-                                            .frame(width: 25)
-                                        Image("MainPiggyBank")
-                                            .foregroundStyle(Color.white)
-                                        Text("$5000")
-                                            .foregroundStyle(.white)
-                                            .font(.title3)
-                                        Spacer()
-                                            .frame(width: 30)
-                                        Button(action: {
-                                            
-                                        }, label: {
-                                            Text("Credit")
-                                                .frame(maxWidth: .infinity)
-                                                .foregroundStyle(Color.white)
-                                                .background(
-                                                    Color(red: 123/255, green: 88/255, blue: 219/255),
-                                                    in: RoundedRectangle(
-                                                        cornerRadius: 16,
-                                                        style: .continuous
-                                                    )
-                                                )
-                                        })
-                                        Spacer()
-                                            .frame(width: 30)
-                                    }
-                                }
-                                Spacer()
-                                    .frame(width: 150)
-                            }
-                            Spacer()
-                                .frame(height: 50)
-                            
-                            VStack {
-                                Spacer()
-                                    .frame(height: 80)
+                                    .frame(height: 50)
+                                // <-----用電資訊----->
                                 HStack {
-                                    Text("設備維護中")
-                                        .foregroundStyle(Color.white)
+                                    Spacer()
+                                        .frame(width: 20)
+                                    Text("當前費率")
+                                        .foregroundStyle(.white)
+                                    Text("$4.2")
+                                        .foregroundStyle(.white)
+                                    Text("元/度")
+                                        .foregroundStyle(.white)
+                                    Spacer()
                                 }
+                                
+                                errorPowerInfoView()
+                                Spacer()
+                                    .frame(height: 50)
+                                // <-----歷史用電資訊----->
                                 HStack {
-                                    Text("請耐心等待")
-                                        .foregroundStyle(Color.white)
+                                    Spacer()
+                                        .frame(width: 20)
+                                    Text("歷史用電")
+                                        .foregroundStyle(.white)
+                                    Spacer()
                                 }
+                                historyPowerInfoView()
                             }
                             
-                        }
-                        
-                        Group {
-                            //關機
-                            // <-----充電狀態----->
-                            HStack (alignment: .lastTextBaseline){
+                            Group {
+                                //待機中
+                                
+                                // <-----充電狀態----->
+                                HStack (alignment: .lastTextBaseline){
+                                    Spacer()
+                                        .frame(width: 10)
+                                    Text("待機中")
+                                        .foregroundStyle(.white)
+                                        .font(.system(size: 50, weight: .medium))
+                                        .bold()
+                                    Spacer()
+                                }
                                 Spacer()
-                                    .frame(width: 10)
-                                Text("關機")
-                                    .foregroundStyle(.white)
-                                    .font(.system(size: 50, weight: .medium))
-                                    .bold()
+                                    .frame(height: 20)
+                                
+                                // <-----金額及儲值----->
+                                HStack {
+                                    ZStack {
+                                        RoundedRectangle(cornerRadius: 30)
+                                            .fill(grayColorHalfOpacity)
+                                            .frame(height: 60)
+                                        HStack {
+                                            Spacer()
+                                                .frame(width: 25)
+                                            Image("MainPiggyBank")
+                                                .foregroundStyle(Color.white)
+                                            Text("$5000")
+                                                .foregroundStyle(.white)
+                                                .font(.title3)
+                                            Spacer()
+                                                .frame(width: 30)
+                                            Button(action: {
+                                                
+                                            }, label: {
+                                                Text("Credit")
+                                                    .frame(maxWidth: .infinity)
+                                                    .foregroundStyle(Color.white)
+                                                    .background(
+                                                        Color(red: 123/255, green: 88/255, blue: 219/255),
+                                                        in: RoundedRectangle(
+                                                            cornerRadius: 16,
+                                                            style: .continuous
+                                                        )
+                                                    )
+                                            })
+                                            Spacer()
+                                                .frame(width: 30)
+                                        }
+                                    }
+                                    Spacer()
+                                        .frame(width: 150)
+                                }
                                 Spacer()
+                                    .frame(height: 50)
+                                // <-----用電資訊----->
+                                HStack {
+                                    Spacer()
+                                        .frame(width: 20)
+                                    Text("當前費率")
+                                        .foregroundStyle(.white)
+                                    Text("$4.2")
+                                        .foregroundStyle(.white)
+                                    Text("元/度")
+                                        .foregroundStyle(.white)
+                                    Spacer()
+                                }
+                                
+                                standbyPowerInfoView()
+                                Spacer()
+                                    .frame(height: 50)
+                                // <-----歷史用電資訊----->
+                                HStack {
+                                    Spacer()
+                                        .frame(width: 20)
+                                    Text("歷史用電")
+                                        .foregroundStyle(.white)
+                                    Spacer()
+                                }
+                                historyPowerInfoView()
+                                
                             }
-                            Spacer()
-                                .frame(height: 20)
                             
-                            // <-----金額及儲值----->
-                            HStack {
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 30)
-                                        .fill(grayColorHalfOpacity)
-                                        .frame(height: 60)
+                            Group {
+                                //維護中
+                                // <-----充電狀態----->
+                                HStack (alignment: .lastTextBaseline){
+                                    Spacer()
+                                        .frame(width: 10)
+                                    Text("維護中")
+                                        .foregroundStyle(Color(red: 249/255, green: 122/255, blue: 122/255))
+                                        .font(.system(size: 50, weight: .medium))
+                                        .bold()
+                                    Spacer()
+                                }
+                                Spacer()
+                                    .frame(height: 20)
+                                
+                                // <-----金額及儲值----->
+                                HStack {
+                                    ZStack {
+                                        RoundedRectangle(cornerRadius: 30)
+                                            .fill(grayColorHalfOpacity)
+                                            .frame(height: 60)
+                                        HStack {
+                                            Spacer()
+                                                .frame(width: 25)
+                                            Image("MainPiggyBank")
+                                                .foregroundStyle(Color.white)
+                                            Text("$5000")
+                                                .foregroundStyle(.white)
+                                                .font(.title3)
+                                            Spacer()
+                                                .frame(width: 30)
+                                            Button(action: {
+                                                
+                                            }, label: {
+                                                Text("Credit")
+                                                    .frame(maxWidth: .infinity)
+                                                    .foregroundStyle(Color.white)
+                                                    .background(
+                                                        Color(red: 123/255, green: 88/255, blue: 219/255),
+                                                        in: RoundedRectangle(
+                                                            cornerRadius: 16,
+                                                            style: .continuous
+                                                        )
+                                                    )
+                                            })
+                                            Spacer()
+                                                .frame(width: 30)
+                                        }
+                                    }
+                                    Spacer()
+                                        .frame(width: 150)
+                                }
+                                Spacer()
+                                    .frame(height: 50)
+                                
+                                VStack {
+                                    Spacer()
+                                        .frame(height: 80)
                                     HStack {
-                                        Spacer()
-                                            .frame(width: 25)
-                                        Image("MainPiggyBank")
+                                        Text("設備維護中")
                                             .foregroundStyle(Color.white)
-                                        Text("$5000")
-                                            .foregroundStyle(.white)
-                                            .font(.title3)
-                                        Spacer()
+                                    }
+                                    HStack {
+                                        Text("請耐心等待")
+                                            .foregroundStyle(Color.white)
                                     }
                                 }
-                                Spacer()
-                                    .frame(width: 150)
+                                
                             }
-                            Spacer()
-                                .frame(height: 50)
-                            VStack {
+                            
+                            Group {
+                                //關機
+                                // <-----充電狀態----->
+                                HStack (alignment: .lastTextBaseline){
+                                    Spacer()
+                                        .frame(width: 10)
+                                    Text("關機")
+                                        .foregroundStyle(.white)
+                                        .font(.system(size: 50, weight: .medium))
+                                        .bold()
+                                    Spacer()
+                                }
                                 Spacer()
-                                    .frame(height: 100)
-                                Button(action: {
-                                    
-                                }, label: {
-                                    Image("PowerOn")
-                                })
+                                    .frame(height: 20)
+                                
+                                // <-----金額及儲值----->
+                                HStack {
+                                    ZStack {
+                                        RoundedRectangle(cornerRadius: 30)
+                                            .fill(grayColorHalfOpacity)
+                                            .frame(height: 60)
+                                        HStack {
+                                            Spacer()
+                                                .frame(width: 25)
+                                            Image("MainPiggyBank")
+                                                .foregroundStyle(Color.white)
+                                            Text("$5000")
+                                                .foregroundStyle(.white)
+                                                .font(.title3)
+                                            Spacer()
+                                        }
+                                    }
+                                    Spacer()
+                                        .frame(width: 150)
+                                }
+                                Spacer()
+                                    .frame(height: 50)
+                                VStack {
+                                    Spacer()
+                                        .frame(height: 100)
+                                    Button(action: {
+                                        
+                                    }, label: {
+                                        Image("PowerOn")
+                                    })
+                                }
                             }
+                            
                         }
-                        
                     }
+                    .padding(.bottom)
                 }
-                .padding(.bottom)
-            }
-            
-            if showNextBindingPage {
-                BindingView(showSelfPage: $showNextBindingPage, dismissAction: {
-                    showTabBar(true)
-                })
-                    .transition(.move(edge: .trailing))
-                    .zIndex(1) // 確保在上層
-            }
-            if showNextCreditPage {
-                CreditInfoView(showSelfPage: $showNextCreditPage, dismissAction: {
-                    showTabBar(true)
-                })
-                    .transition(.move(edge: .trailing))
-                    .zIndex(1) // 確保在上層
+                .navigationDestination(isPresented: $goNextCreditPage) {
+                    CreditInfoView(dismissAction: {
+                        showTabBar(true) //顯示TabBar
+                    })
+                }
+                .navigationDestination(isPresented: $goNextBindingPage) {
+                    BindingView(dismissAction: {
+                        showTabBar(true) //顯示TabBar
+                    })
+                }
             }
         }
-        
-        
     }
     
     //MARK: - Subviews
@@ -675,7 +670,7 @@ struct HomeInfoView: View {
                         Text("180")
                             .foregroundStyle(.white)
                             .font(.largeTitle)
-                        Text("CurrencyUnit")
+                        Text("元")
                             .foregroundStyle(.white)
                             .font(.callout)
                     }

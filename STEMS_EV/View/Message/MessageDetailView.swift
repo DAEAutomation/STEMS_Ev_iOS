@@ -9,7 +9,7 @@ import SwiftUI
 
 struct MessageDetailView: View {
 
-    @Binding var showSelfPage: Bool
+    @Environment(\.dismiss) private var dismiss
     var dismissAction: () -> Void
     
     var body: some View {
@@ -39,9 +39,7 @@ struct MessageDetailView: View {
                         .bold()
                     HStack {
                         Button(action: {
-                            withAnimation {
-                                self.showSelfPage = false
-                            }
+                            dismiss()
                             dismissAction()
                         },
                         label: {
@@ -92,10 +90,11 @@ struct MessageDetailView: View {
                     }
                 }
             }
-        }.toolbar(.hidden, for: .tabBar)
+        }
+        .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
     }
 }
 
 #Preview {
-    MessageDetailView(showSelfPage: .constant(true), dismissAction: {})
+    MessageDetailView(dismissAction: {})
 }

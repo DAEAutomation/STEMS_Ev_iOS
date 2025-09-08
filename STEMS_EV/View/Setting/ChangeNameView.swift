@@ -8,9 +8,9 @@
 import SwiftUI
 
 struct ChangeNameView: View {
-    @Binding var showSelfPage: Bool
-    @State private var text: String = ""
+    @StateObject private var sModel = SettingViewModel()
     @FocusState var isInputActive: Bool
+    @Environment(\.dismiss) private var dismiss
     
     var body: some View {
         ZStack {
@@ -38,9 +38,7 @@ struct ChangeNameView: View {
                         .bold()
                     HStack {
                         Button(action: {
-                            withAnimation {
-                                showSelfPage = false
-                            }
+                            dismiss()
                         },
                         label: {
                             Image("ArrowBendUpLeft")
@@ -52,13 +50,13 @@ struct ChangeNameView: View {
                 Spacer()
                     .frame(height: 100)
                 ZStack (alignment: .leading){
-                    if text.isEmpty{
+                    if sModel.userNameTf.isEmpty{
                         Text("Name")
                             .font(.callout)
                             .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
                             .padding(.leading,20)
                     }
-                    TextField("",text:$text)
+                    TextField("",text:$sModel.userNameTf)
                         .focused($isInputActive)
                         .foregroundColor(.white)
                         .padding(.leading,20)
@@ -99,9 +97,7 @@ struct ChangeNameView: View {
                 Spacer()
                     .frame(height: 30)
                 Button(action: {
-                    withAnimation {
-                        showSelfPage = false
-                    }
+                    dismiss()
                 }, label: {
                     Text("Cancel")
                         .frame(maxWidth: .infinity)
@@ -113,9 +109,10 @@ struct ChangeNameView: View {
                 
             }
         }
+        .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
     }
 }
 
 #Preview {
-    ChangeNameView(showSelfPage: .constant(true))
+    ChangeNameView()
 }

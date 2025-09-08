@@ -9,9 +9,14 @@ import SwiftUI
 
 struct VerificationCodeView: View {
     
-    @Binding var showSelfPage: Bool
-    @State private var text: String = ""
-    @State private var nextSetUsernamePasswordPage = false
+    enum Field: Hashable {
+        case field1, field2, field3, field4
+    }
+    
+    @StateObject private var suModel = SignUpViewModel()
+    @State private var goNextPage = false   // 控制是否跳頁
+    @FocusState private var focusedField: Field?
+    @Environment(\.dismiss) private var dismiss
     var body: some View {
         ZStack {
             Color.black
@@ -22,11 +27,9 @@ struct VerificationCodeView: View {
                     .frame(height: 10)
                 HStack {
                     Button(action: {
-                        withAnimation {
-                            showSelfPage = false
-                        }
+                        dismiss()
                     },
-                    label: {
+                           label: {
                         Image("ArrowBendUpLeft")
                     })
                     Spacer()
@@ -62,29 +65,37 @@ struct VerificationCodeView: View {
                             Spacer()
                                 .frame(width: 35)
                             VStack {
+                                // <-----第一碼----->
                                 ZStack (alignment: .center){
-                                    if text.isEmpty{
+                                    if suModel.oneNumberTf.isEmpty{
                                         Text("")
                                             .font(.title)
                                             .bold()
                                             .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
                                     }
-                                    TextField("",text:$text)
+                                    TextField("",text:$suModel.oneNumberTf)
                                         .font(.title)
                                         .bold()
+                                        .focused($focusedField, equals: .field1)
                                         .foregroundColor(.white)
                                         .keyboardType(.numberPad) // 顯示數字鍵盤
-                                        .onChange(of: text) { newValue in
+                                        .onChange(of: suModel.oneNumberTf) { newValue in
                                             // 過濾非數字並限制一位數
                                             let filtered = newValue.filter { $0.isNumber }
-                                            if filtered.count > 1 {
-                                                text = String(filtered.prefix(1))
-                                            } else {
-                                                text = filtered
+                                            if filtered.count == 1 {
+                                                focusedField = .field2
+                                                
+                                            }else if filtered.count > 1 {
+                                                suModel.oneNumberTf = String(filtered.prefix(1))
+                                            }else if filtered.isEmpty {
+                                                //清空 → 回到上一個 TextField
+                                                focusedField = .field1
+                                            }else {
+                                                suModel.oneNumberTf = filtered
                                             }
                                         }
                                         .multilineTextAlignment(.center)
- 
+                                    
                                 }
                                 Spacer()
                                     .frame(height: 10)
@@ -96,64 +107,36 @@ struct VerificationCodeView: View {
                                 
                             }
                             VStack {
+                                // <-----第二碼----->
                                 ZStack (alignment: .center){
-                                    if text.isEmpty{
+                                    if suModel.twoNumberTf.isEmpty{
                                         Text("")
                                             .font(.title)
                                             .bold()
                                             .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
                                     }
-                                    TextField("",text:$text)
+                                    TextField("",text:$suModel.twoNumberTf)
                                         .font(.title)
                                         .bold()
+                                        .focused($focusedField, equals: .field2)
                                         .foregroundColor(.white)
                                         .keyboardType(.numberPad) // 顯示數字鍵盤
-                                        .onChange(of: text) { newValue in
+                                        .onChange(of: suModel.twoNumberTf) { newValue in
                                             // 過濾非數字並限制一位數
                                             let filtered = newValue.filter { $0.isNumber }
-                                            if filtered.count > 1 {
-                                                text = String(filtered.prefix(1))
-                                            } else {
-                                                text = filtered
+                                            if filtered.count == 1 {
+                                                focusedField = .field3
+                                                
+                                            }else if filtered.count > 1 {
+                                                suModel.twoNumberTf = String(filtered.prefix(1))
+                                            }else if filtered.isEmpty {
+                                                focusedField = .field1
+                                            }else {
+                                                suModel.twoNumberTf = filtered
                                             }
                                         }
                                         .multilineTextAlignment(.center)
- 
-                                }
-                                Spacer()
-                                    .frame(height: 10)
-                                Rectangle()
-                                    .frame(height: 1)
-                                    .foregroundColor(.white)
-                                    .padding(.leading, 5)
-                                    .padding(.trailing, 5)
-                                
-                            }
-                            
-                            VStack {
-                                ZStack (alignment: .center){
-                                    if text.isEmpty{
-                                        Text("")
-                                            .font(.title)
-                                            .bold()
-                                            .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
-                                    }
-                                    TextField("",text:$text)
-                                        .font(.title)
-                                        .bold()
-                                        .foregroundColor(.white)
-                                        .keyboardType(.numberPad) // 顯示數字鍵盤
-                                        .onChange(of: text) { newValue in
-                                            // 過濾非數字並限制一位數
-                                            let filtered = newValue.filter { $0.isNumber }
-                                            if filtered.count > 1 {
-                                                text = String(filtered.prefix(1))
-                                            } else {
-                                                text = filtered
-                                            }
-                                        }
-                                        .multilineTextAlignment(.center)
- 
+                                    
                                 }
                                 Spacer()
                                     .frame(height: 10)
@@ -166,29 +149,75 @@ struct VerificationCodeView: View {
                             }
                             
                             VStack {
+                                // <-----第三碼----->
                                 ZStack (alignment: .center){
-                                    if text.isEmpty{
+                                    if suModel.threeNumberTf.isEmpty{
                                         Text("")
                                             .font(.title)
                                             .bold()
                                             .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
                                     }
-                                    TextField("",text:$text)
+                                    TextField("",text:$suModel.threeNumberTf)
                                         .font(.title)
                                         .bold()
+                                        .focused($focusedField, equals: .field3)
                                         .foregroundColor(.white)
                                         .keyboardType(.numberPad) // 顯示數字鍵盤
-                                        .onChange(of: text) { newValue in
+                                        .onChange(of: suModel.threeNumberTf) { newValue in
                                             // 過濾非數字並限制一位數
                                             let filtered = newValue.filter { $0.isNumber }
-                                            if filtered.count > 1 {
-                                                text = String(filtered.prefix(1))
-                                            } else {
-                                                text = filtered
+                                            if filtered.count == 1 {
+                                                focusedField = .field4
+                                                
+                                            }else if filtered.count > 1 {
+                                                suModel.threeNumberTf = String(filtered.prefix(1))
+                                            }else if filtered.isEmpty {
+                                                focusedField = .field2
+                                            }else {
+                                                suModel.threeNumberTf = filtered
                                             }
                                         }
                                         .multilineTextAlignment(.center)
- 
+                                    
+                                }
+                                Spacer()
+                                    .frame(height: 10)
+                                Rectangle()
+                                    .frame(height: 1)
+                                    .foregroundColor(.white)
+                                    .padding(.leading, 5)
+                                    .padding(.trailing, 5)
+                                
+                            }
+                            
+                            VStack {
+                                // <-----第四碼----->
+                                ZStack (alignment: .center){
+                                    if suModel.fourNumberTf.isEmpty{
+                                        Text("")
+                                            .font(.title)
+                                            .bold()
+                                            .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
+                                    }
+                                    TextField("",text:$suModel.fourNumberTf)
+                                        .font(.title)
+                                        .bold()
+                                        .focused($focusedField, equals: .field4)
+                                        .foregroundColor(.white)
+                                        .keyboardType(.numberPad) // 顯示數字鍵盤
+                                        .onChange(of: suModel.fourNumberTf) { newValue in
+                                            // 過濾非數字並限制一位數
+                                            let filtered = newValue.filter { $0.isNumber }
+                                            if filtered.count > 1 {
+                                                suModel.fourNumberTf = String(filtered.prefix(1))
+                                            }else if filtered.isEmpty {
+                                                focusedField = .field3
+                                            }else {
+                                                suModel.fourNumberTf = filtered
+                                            }
+                                        }
+                                        .multilineTextAlignment(.center)
+                                    
                                 }
                                 Spacer()
                                     .frame(height: 10)
@@ -209,9 +238,8 @@ struct VerificationCodeView: View {
                         Spacer()
                             .frame(width: 25)
                         Button(action: {
-                            withAnimation{
-                                nextSetUsernamePasswordPage = true
-                            }
+                            suModel.verifyCode()
+                            goNextPage = true
                             
                         }, label: {
                             Text("Verify")
@@ -224,7 +252,6 @@ struct VerificationCodeView: View {
                                                 style: .continuous
                                             ))
                         })
-                        
                         
                         Spacer()
                             .frame(width: 25)
@@ -251,6 +278,17 @@ struct VerificationCodeView: View {
                 Spacer()
                 
             }
+            .navigationDestination(isPresented: $goNextPage) {
+                SetUsernamePasswordView()
+            }
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") {
+                        focusedField = nil
+                    }
+                }
+            }
             
             HStack {
                 Circle()
@@ -264,15 +302,11 @@ struct VerificationCodeView: View {
                     .foregroundColor(Color(red: 182/255, green: 182/255, blue: 182/255))
             }.frame(maxHeight: .infinity, alignment: .bottom)
             
-            if nextSetUsernamePasswordPage {
-                SetUsernamePasswordView(showSelfPage: $nextSetUsernamePasswordPage)
-                    .transition(.move(edge: .trailing))
-                    .zIndex(1) // 確保在上層
-            }
         }
+        .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
     }
 }
 
 #Preview {
-    VerificationCodeView(showSelfPage: .constant(false))
+    VerificationCodeView()
 }
