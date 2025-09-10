@@ -95,3 +95,7 @@
 "CurrencyUnit" = "元";
 "ElectricityUnit" = "度";
 "Done" = "完成";
+"ScanToBind" = "掃描綁定";
+"BindWithNumber" = "編號綁定";
+"Bind" = "綁定";
+"ScanTopUp" = "掃描儲值";

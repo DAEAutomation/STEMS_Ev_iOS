@@ -10,4 +10,12 @@ import SwiftUI
 class BindingViewModel: ObservableObject {
     
     @Published var deviceCode: String = ""
+    
+    func bindDevice(deviceCode:String) {
+        print(">>>>\(deviceCode)")
+    }
+    
+    func bindDevice(pairingCode:String) {
+        print(">>>>\(pairingCode)")
+    }
 }

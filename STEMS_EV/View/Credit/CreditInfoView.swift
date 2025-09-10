@@ -11,6 +11,7 @@ struct CreditInfoView: View {
 
     @StateObject private var cModel = CreditInfoViewModel()
     @State private var qrOrInput: Bool = true //true:QR false:Input
+    @State private var isShowingBottomSheet = false
     @FocusState var isInputActive: Bool
     @Environment(\.dismiss) private var dismiss
     var dismissAction: () -> Void
@@ -31,71 +32,161 @@ struct CreditInfoView: View {
                 }
                 Spacer()
             }
+            
+            if qrOrInput {
+                // 系統內建掃描器
+                DataScannerRepresentable { value in
+                    if let value = value {
+                        if value != "" {
+                            isShowingBottomSheet = true
+                        }
+                    }
+                    
+                }
+                .ignoresSafeArea()
+            }
             VStack {
-                Spacer()
-                    .frame(height: 10)
-                ZStack {
-                    Text("TopUpMachineTopUp")
-                        .foregroundStyle(.white)
-                        .font(.title3)
-                        .bold()
+                // <-----QR掃描頁面----->
+                if qrOrInput {
+                    
+                    Spacer()
+                        .frame(height: 10)
+                    ZStack {
+                        HStack {
+                            Button(action: {
+                                dismiss()
+                                dismissAction()
+                            },
+                                   label: {
+                                Image("ArrowBendUpLeft")
+                            })
+                            Spacer()
+                        }
+                        .padding(.leading,10)
+                    }
+                    Spacer()
+                        .frame(height: 30)
                     HStack {
-                        Button(action: {
-                            dismiss()
-                            dismissAction()
-                        },
-                               label: {
-                            Image("ArrowBendUpLeft")
-                        })
+                        Spacer()
+                            .frame(width: 30)
+                        Text("Balance")
+                            .font(.title)
+                            .bold()
+                            .foregroundStyle(.white)
+                        Text("$1000")
+                            .font(.title)
+                            .bold()
+                            .foregroundStyle(.white)
                         Spacer()
                     }
-                    .padding(.leading,10)
+                    HStack {
+                        Spacer()
+                            .frame(width: 30)
+                        Text("B1-1311")
+                            .font(.title3)
+                            .foregroundStyle(Color.white)
                     
+                        Spacer()
+                    }
                     
-                }
-                Spacer()
-                    .frame(height: 30)
-                HStack {
-                    Spacer()
-                        .frame(width: 30)
-                    Text("Balance")
-                        .font(.title)
-                        .bold()
-                        .foregroundStyle(.white)
-                    Text("$1000")
-                        .font(.title)
-                        .bold()
-                        .foregroundStyle(.white)
-                    Spacer()
-                }
-                HStack {
-                    Spacer()
-                        .frame(width: 30)
-                    Text("B1-1311")
-                        .font(.title3)
-                        .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
-                
-                    Spacer()
-                }
-                Spacer()
-                    .frame(height: 20)
-                
-                if qrOrInput {
                     VStack {
-                        
                         Spacer()
                             .frame(height: 50)
+            
                         Text("ScanTopUpQRCode")
                             .foregroundStyle(.white)
                             .font(.callout)
                         Spacer()
                             .frame(height: 50)
-                        Image("QRcode")
+                        HStack {
+                            Spacer()
+                                .frame(width: 50)
+                            CornerOverlay(color: Color(red: 255/255, green: 255/255, blue: 255/255))
+                            Spacer()
+                                .frame(width: 50)
+                        }
+                    }
+                    Spacer()
+                    
+                    //tab頁面切換
+                    HStack (spacing: 0){
+                        Button(action: {
+                            withAnimation {
+                                qrOrInput = true
+                            }
+                        }, label: {
+                            Text("ScanTopUp")
+                                .foregroundStyle(.black)
+                                .font(.title3)
+                                .bold()
+                                .frame(maxWidth: .infinity, maxHeight: 100)
+                                
+                        })
+                        .background(Color(red: 217/255, green: 217/255, blue: 217/255))
+                        
+                        Button(action: {
+                            withAnimation {
+                                qrOrInput = false
+                            }
+                        }, label: {
+                            Text("BindWithNumber")
+                                .foregroundStyle(.white)
+                                .font(.title3)
+                                .bold()
+                                .frame(maxWidth: .infinity, maxHeight: 100)
+                        })
+                        .background(Color(red: 62/255, green: 62/255, blue: 62/255))
                     }
                     
                 }else {
+                    // <-----輸入號碼頁面----->
+                    Spacer()
+                        .frame(height: 10)
+                    ZStack {
+                        Text("TopUpMachineTopUp")
+                            .foregroundStyle(.white)
+                            .font(.title3)
+                            .bold()
+                        HStack {
+                            Button(action: {
+                                dismiss()
+                                dismissAction()
+                            },
+                                   label: {
+                                Image("ArrowBendUpLeft")
+                            })
+                            Spacer()
+                        }
+                        .padding(.leading,10)
+                        
+                        
+                    }
                     Spacer()
                         .frame(height: 30)
+                    HStack {
+                        Spacer()
+                            .frame(width: 30)
+                        Text("Balance")
+                            .font(.title)
+                            .bold()
+                            .foregroundStyle(.white)
+                        Text("$1000")
+                            .font(.title)
+                            .bold()
+                            .foregroundStyle(.white)
+                        Spacer()
+                    }
+                    HStack {
+                        Spacer()
+                            .frame(width: 30)
+                        Text("B1-1311")
+                            .font(.title3)
+                            .foregroundStyle(Color.white)
+                    
+                        Spacer()
+                    }
+                    Spacer()
+                        .frame(height: 50)
                     VStack {
                         ZStack (alignment: .leading){
                             if cModel.deviceCode.isEmpty{
@@ -107,15 +198,9 @@ struct CreditInfoView: View {
                             TextField("",text:$cModel.deviceCode)
                                 .focused($isInputActive)
                                 .foregroundColor(.white)
+                                .submitLabel(.done)
                                 .padding(.leading,20)
-                                .toolbar {
-                                    ToolbarItemGroup(placement: .keyboard) {
-                                        Spacer()
-                                        Button("Done") {
-                                            isInputActive = false
-                                        }
-                                    }
-                                }
+
                         }
                         Spacer()
                             .frame(height: 10)
@@ -129,6 +214,7 @@ struct CreditInfoView: View {
                         
                         Button(action: {
                             cModel.credit()
+                            isShowingBottomSheet = true
                         }, label: {
                             Text("BindConnection")
                                 .frame(maxWidth: .infinity, maxHeight: 40)
@@ -143,84 +229,48 @@ struct CreditInfoView: View {
                                 .padding(.leading,30)
                                 .padding(.trailing,30)
                         })
+                        
+                        Spacer()
+                        //tab頁面切換
+                        HStack (spacing: 0){
+                            Button(action: {
+                                withAnimation {
+                                    qrOrInput = true
+                                }
+                            }, label: {
+                                Text("ScanTopUp")
+                                    .foregroundStyle(.white)
+                                    .font(.title3)
+                                    .bold()
+                                    .frame(maxWidth: .infinity, maxHeight: 100)
+                                    
+                            })
+                            .background(Color(red: 62/255, green: 62/255, blue: 62/255))
+                            
+                            
+                            Button(action: {
+                                withAnimation {
+                                    qrOrInput = false
+                                }
+                            }, label: {
+                                Text("BindWithNumber")
+                                    .foregroundStyle(.black)
+                                    .font(.title3)
+                                    .bold()
+                                    .frame(maxWidth: .infinity, maxHeight: 100)
+                            })
+                            .background(Color(red: 217/255, green: 217/255, blue: 217/255))
+                        }
                     }
                 }
-                
-                
-                Spacer()
-                
             }
+            .ignoresSafeArea(edges: .bottom)
             
-            if qrOrInput {
-                VStack {
-                    Spacer()
-                    HStack (spacing: 0){
-                        Button(action: {
-                            withAnimation {
-                                qrOrInput = true
-                            }
-                        }, label: {
-                            Text("QR Code")
-                                .foregroundStyle(.black)
-                                .font(.title3)
-                                .bold()
-                                .frame(maxWidth: .infinity, maxHeight: 100)
-                                
-                        })
-                        .background(Color(red: 217/255, green: 217/255, blue: 217/255))
-                        
-                        Button(action: {
-                            withAnimation {
-                                qrOrInput = false
-                            }
-                        }, label: {
-                            Text("EnterNumber")
-                                .foregroundStyle(.white)
-                                .font(.title3)
-                                .bold()
-                                .frame(maxWidth: .infinity, maxHeight: 100)
-                        })
-                        .background(Color(red: 62/255, green: 62/255, blue: 62/255))
-                    }
-                }
-                .ignoresSafeArea(edges: .bottom)
-                
-                
-            }else {
-                VStack {
-                    Spacer()
-                    HStack (spacing: 0){
-                        Button(action: {
-                            withAnimation {
-                                qrOrInput = true
-                            }
-                        }, label: {
-                            Text("QR Code")
-                                .foregroundStyle(.white)
-                                .font(.title3)
-                                .bold()
-                                .frame(maxWidth: .infinity, maxHeight: 100)
-                                
-                        })
-                        .background(Color(red: 62/255, green: 62/255, blue: 62/255))
-                        
-                        
-                        Button(action: {
-                            withAnimation {
-                                qrOrInput = false
-                            }
-                        }, label: {
-                            Text("EnterNumber")
-                                .foregroundStyle(.black)
-                                .font(.title3)
-                                .bold()
-                                .frame(maxWidth: .infinity, maxHeight: 100)
-                        })
-                        .background(Color(red: 217/255, green: 217/255, blue: 217/255))
-                    }
-                }
-                .ignoresSafeArea(edges: .bottom)
-            }
+            BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(ScannerSheetWithInputView(projectName: "台科電", deviceName: "B1-1111", oneBtnAction: { inputCode in
+               
+            }, twoBtnAction: {
+                isShowingBottomSheet = false
+            })), onDismiss: {})
         }
         .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
     }
