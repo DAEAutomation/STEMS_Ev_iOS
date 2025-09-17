@@ -18,7 +18,7 @@ struct MainTabView: View {
     @State private var selectedTab: Tab = .home
     @State private var isShowTabBar: Bool = true
     @State var isTabBarHidden: Bool = false
-
+    var onLogout: (() -> Void)?   // callback
     var body: some View {
         ZStack {
             
@@ -35,6 +35,8 @@ struct MainTabView: View {
             case .function:
                 FunctionInfoView{ value in
                     isShowTabBar = value
+                } onLogout: {
+                    onLogout?()
                 }
             }
             

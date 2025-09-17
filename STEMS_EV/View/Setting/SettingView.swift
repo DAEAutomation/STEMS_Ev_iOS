@@ -14,8 +14,9 @@ struct SettingView: View {
     @State private var goNextPageByMail = false
     @State private var goNextPageByPw = false
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject var session: SessionManager
     var dismissAction: () -> Void
-    
+    var onLogout: (() -> Void)?   // callback
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
@@ -372,7 +373,8 @@ struct SettingView: View {
             }
            
             BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "ConfirmLogout".localized(), oneBtnText: "Logout", twoBtnText: "Cancel", oneBtnColor: Color.red, oneBtnAction: {
-                dismiss()
+                session.logout()
+                onLogout?()
             }, twoBtnAction: {
                 isShowingBottomSheet.toggle()
             })), onDismiss: {})

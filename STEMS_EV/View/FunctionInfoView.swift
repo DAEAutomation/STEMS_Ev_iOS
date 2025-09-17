@@ -14,7 +14,7 @@ struct FunctionInfoView: View {
     @State private var goNextCreditPage = false
     
     let showTabBar: (Bool) -> Void
-    
+    var onLogout: (() -> Void)?   // callback
     
     // 設定兩欄的 GridItem 配置
     let columns = [
@@ -236,6 +236,8 @@ struct FunctionInfoView: View {
             .navigationDestination(isPresented: $goNextSettingPage) {
                 SettingView(dismissAction: {
                     showTabBar(true) //顯示TabBar
+                }, onLogout: {
+                    onLogout?()
                 })
             }
             .navigationDestination(isPresented: $goNextCreditPage) {

@@ -9,9 +9,12 @@ import SwiftUI
 
 @main
 struct STEMS_EVApp: App {
+    @StateObject private var session = SessionManager()
+
     var body: some Scene {
         WindowGroup {
             LoginView()
+                .environmentObject(session)
         }
     }
 }
