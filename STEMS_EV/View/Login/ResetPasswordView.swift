@@ -9,11 +9,15 @@ import SwiftUI
 
 struct ResetPasswordView: View {
 
+    @State var email:String
     @StateObject private var fpModel = ForgotPwViewModel()
     @FocusState private var isInputActive: Bool
     @State private var isShowingNewPw: Bool = false
     @State private var isShowingConfirmNewPw: Bool = false
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject var session: SessionManager
+    @State private var showAlertView: Bool = false
+    @State private var showAlertViewMsg: String = ""
     var body: some View {
         ZStack {
             Color.black
@@ -193,7 +197,28 @@ struct ResetPasswordView: View {
                         Spacer()
                             .frame(width: 25)
                         Button(action: {
-  
+                            fpModel.resetPasswordInfo(aEmail: email) { isSuccess, message in
+                                if isSuccess {
+                                    showAlertView = true
+                                    showAlertViewMsg = "ChangeSuccess".localized()
+                                    // 三秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                        withAnimation {
+                                            showAlertView = false
+                                            session.forgotBack()
+                                        }
+                                    }
+                                }else{
+                                    showAlertView = true
+                                    showAlertViewMsg = message
+                                    // 三秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                        withAnimation {
+                                            showAlertView = false
+                                        }
+                                    }
+                                }
+                            }
                             
                         }, label: {
                             Text("Confirm")
@@ -245,9 +270,19 @@ struct ResetPasswordView: View {
             }.frame(maxHeight: .infinity, alignment: .bottom)
         }
         .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
+        // 用 overlay 蓋在最上層
+        .overlay {
+            if showAlertView {
+                // Alert 本體
+                AlertView(alertMessage: showAlertViewMsg)
+                    .transition(.scale) // 動畫效果
+                    .zIndex(1) // 確保在最上層
+            }
+        }
+        .animation(.easeInOut, value: showAlertView)
     }
 }
 
 #Preview {
-    ResetPasswordView()
+    ResetPasswordView(email: "")
 }

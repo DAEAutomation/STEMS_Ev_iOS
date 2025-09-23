@@ -7,24 +7,33 @@
 
 import SwiftUI
 
+enum registerPage: Hashable {
+    case second
+    case third
+}
+
 struct LoginView: View {
     @State var showSignIn = false
     @State var isShowingBottomSheet = false
-    @State private var goNextSignInPage = false
-    @State private var goNextRegisterPage = false
+    @State private var goNextRegisterVerificationPage = false
     @EnvironmentObject var session: SessionManager
     
-    @StateObject private var siModel = SignInViewModel()
+    @StateObject private var siModel = LoginViewModel()
     @StateObject private var suModel = SignUpViewModel()
     @FocusState private var isInputActive: Bool
     @State private var presentingModal_forgot = false
     @State private var isOn = false
     @State private var isLogin = false
     @State private var isShowingPassword: Bool = false
-    @State var loginOrRegister = false
+    @State private var loginOrRegister = false
+    @State private var path: [registerPage] = []
+    
+    @State private var showAlertView: Bool = false
+    @State private var showAlertViewMsg: String = ""
+    @State private var registerDoneTag: Bool = false
     
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ZStack {
                 Color.black
                     .ignoresSafeArea()
@@ -181,6 +190,23 @@ struct LoginView: View {
                 //點擊空白處關閉鍵盤
                 isInputActive = false
             }
+            // 用 overlay 蓋在最上層
+            .overlay {
+                if showAlertView {
+                    // Alert 本體
+                    AlertView(alertMessage: showAlertViewMsg)
+                        .transition(.scale) // 動畫效果
+                        .zIndex(1) // 確保在最上層
+                }
+            }
+            .animation(.easeInOut, value: showAlertView)
+        }
+        .onChange(of: path) { newValue in
+            if newValue.isEmpty && registerDoneTag {
+                // 回到首頁了！可以在這裡觸發 action
+                loginOrRegister = false
+                suModel.registerEmailTf = ""
+            }
         }
     }
     
@@ -326,7 +352,8 @@ struct LoginView: View {
                     .frame(maxWidth: .infinity)
                 
                 Button(action: {
-                    self.presentingModal_forgot = true
+                    session.forgot()
+//                    self.presentingModal_forgot = true
                 }, label: {
                     Text("ForgotPassword")
                         .font(.subheadline)
@@ -334,7 +361,7 @@ struct LoginView: View {
                         .underline()
                 })
                 
-                .fullScreenCover(isPresented: $presentingModal_forgot, content: {
+                .fullScreenCover(isPresented: $session.isForgot, content: {
                     ForgotPasswordView()
                 })
                 
@@ -384,7 +411,24 @@ struct LoginView: View {
             HStack {
                 Spacer()
                     .frame(width: 25)
-                NavigationLink(destination: VerificationCodeView(), label: {
+                Button(action: {
+                    suModel.registerAccount { isSuccess, message in
+                        if isSuccess {
+                            path.append(.second)
+                            goNextRegisterVerificationPage = true
+                        }else{
+                            showAlertView = true
+                            showAlertViewMsg = message
+                            // 三秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                withAnimation {
+                                    showAlertView = false
+                                }
+                            }
+                        }
+                    }
+                    
+                }, label: {
                     Text("NextStep")
                         .frame(maxWidth: .infinity, maxHeight: 35)
                         .foregroundStyle(.white)
@@ -407,6 +451,14 @@ struct LoginView: View {
         .cornerRadius(30)
         .padding(.leading,30)
         .padding(.trailing,30)
+        .navigationDestination(for: registerPage.self) { page in
+            switch page {
+            case .second:
+                VerificationCodeView(email: suModel.registerEmailTf, path: $path, registerDoneTag: $registerDoneTag)
+            case .third:
+                SetUsernamePasswordView(email: suModel.registerEmailTf, path: $path, registerDoneTag: $registerDoneTag)
+            }
+        }
     }
     
 }

@@ -9,6 +9,7 @@ import SwiftUI
 
 class SessionManager: ObservableObject {
     @Published var isLoggedIn = false
+    @Published var isForgot = false
 
     func login() {
         isLoggedIn = true
@@ -16,5 +17,13 @@ class SessionManager: ObservableObject {
 
     func logout() {
         isLoggedIn = false
+    }
+    
+    func forgot() {
+        isForgot = true
+    }
+    
+    func forgotBack() {
+        isForgot = false
     }
 }

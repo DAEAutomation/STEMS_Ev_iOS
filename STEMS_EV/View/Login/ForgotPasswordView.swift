@@ -14,6 +14,8 @@ struct ForgotPasswordView: View {
     @State private var text: String = ""
     @State private var goNextPage = false   // 控制是否跳頁
     @Environment(\.dismiss) private var dismiss
+    @State private var showAlertView: Bool = false
+    @State private var showAlertViewMsg: String = ""
     
     var body: some View {
         NavigationStack {
@@ -82,8 +84,21 @@ struct ForgotPasswordView: View {
                             Spacer()
                                 .frame(width: 25)
                             Button(action: {
-                                fpModel.forgotPw()
-                                goNextPage = true
+                                fpModel.forgotPassword { isSuccess, message in
+                                    if isSuccess {
+                                        goNextPage = true
+                                    }else{
+                                        showAlertView = true
+                                        showAlertViewMsg = message
+                                        // 三秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                            withAnimation {
+                                                showAlertView = false
+                                            }
+                                        }
+                                    }
+                                }
+                                
                             }, label: {
                                 Text("SendVerificationCode")
                                     .frame(maxWidth: .infinity, maxHeight: 35)
@@ -109,7 +124,7 @@ struct ForgotPasswordView: View {
                     .padding(.leading,30)
                     .padding(.trailing,30)
                     .navigationDestination(isPresented: $goNextPage) {
-                        ForgotPwVerificationCodeView()
+                        ForgotPwVerificationCodeView(email: fpModel.emailTf)
                     }
                     Spacer()
                 }
@@ -131,6 +146,16 @@ struct ForgotPasswordView: View {
                 //點擊空白處關閉鍵盤
                 isInputActive = false
             }
+            // 用 overlay 蓋在最上層
+            .overlay {
+                if showAlertView {
+                    // Alert 本體
+                    AlertView(alertMessage: showAlertViewMsg)
+                        .transition(.scale) // 動畫效果
+                        .zIndex(1) // 確保在最上層
+                }
+            }
+            .animation(.easeInOut, value: showAlertView)
         }
     }
 }

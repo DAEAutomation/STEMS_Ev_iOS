@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		AD6497122E7E78EB00D5332E /* MBProgressHUD in Frameworks */ = {isa = PBXBuildFile; productRef = AD6497112E7E78EB00D5332E /* MBProgressHUD */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		AD8591FF2E30CDC600B512CC /* STEMS_EV.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = STEMS_EV.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -23,6 +27,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AD6497122E7E78EB00D5332E /* MBProgressHUD in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -65,6 +70,7 @@
 			);
 			name = STEMS_EV;
 			packageProductDependencies = (
+				AD6497112E7E78EB00D5332E /* MBProgressHUD */,
 			);
 			productName = STEMS_EV;
 			productReference = AD8591FF2E30CDC600B512CC /* STEMS_EV.app */;
@@ -95,6 +101,9 @@
 			);
 			mainGroup = AD8591F62E30CDC600B512CC;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				AD6497102E7E78EB00D5332E /* XCRemoteSwiftPackageReference "MBProgressHUD" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = AD8592002E30CDC600B512CC /* Products */;
 			projectDirPath = "";
@@ -329,6 +338,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		AD6497102E7E78EB00D5332E /* XCRemoteSwiftPackageReference "MBProgressHUD" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/jdg/MBProgressHUD.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.2.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		AD6497112E7E78EB00D5332E /* MBProgressHUD */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AD6497102E7E78EB00D5332E /* XCRemoteSwiftPackageReference "MBProgressHUD" */;
+			productName = MBProgressHUD;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = AD8591F72E30CDC600B512CC /* Project object */;
 }

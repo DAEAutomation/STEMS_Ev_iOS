@@ -99,3 +99,14 @@
 "BindWithNumber" = "編號綁定";
 "Bind" = "綁定";
 "ScanTopUp" = "掃描儲值";
+"ConfirmNetworkConnected" = "Please check your network.";
+"ReceiveDataError" = "error in receving data from server";
+"EmailNotEntered" = "尚未輸入Email";
+"VerificationCodeNotEntered" = "尚未輸入驗證碼";
+"UsernameNotEntered" = "尚未輸入使用者名稱";
+"PasswordNotEntered" = "尚未輸入密碼";
+"NewPasswordNotEntered" = "尚未輸入新密碼";
+"PasswordIncorrect" = "密碼輸入有誤";
+"RegisterSuccess" = "註冊成功";
+"VerificationCodeSent" = "驗證碼已寄到信箱，請立即輸入驗證碼";
+"ChangeSuccess" = "變更成功";

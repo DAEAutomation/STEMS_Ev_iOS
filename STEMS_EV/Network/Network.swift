@@ -1,0 +1,215 @@
+//
+//  Network.swift
+//  STEMS_EV
+//
+//  Created by DAE Charles   on 2025/9/20.
+//
+
+import SwiftUI
+
+struct NetworkController {
+    
+    static var shared = NetworkController()
+    private init() {
+    }
+    
+    private lazy var apiUrl = URL(string: "\(ApiDomain)ws/app.php")
+    private lazy var request = URLRequest(url:apiUrl!,cachePolicy: .reloadIgnoringLocalAndRemoteCacheData,timeoutInterval: 30)
+    private lazy var session = URLSession(configuration: .ephemeral)
+    
+    
+    //MARK: - 註冊
+    
+    // 帳號註冊
+    mutating func accountRegister(email:String, completion:@escaping(_ result: Bool?, _ message: String?) -> Void) {
+        let langCode = "zh-Hant"
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.httpBody = "d=register&m=verify&email=\(email)&lang-code=\(langCode)".data(using: .utf8)
+        let dataTask = session.dataTask(with: request) { (data, response, error) in
+            if error == nil {
+                if let data = data {
+                    do {
+                        let parseData = try JSONDecoder().decode(RegisterData.self, from: data)
+                        let result = parseData.result
+                        let message = parseData.message
+                        
+                        if (result == true){
+                            completion(result, message)
+                        }else{
+                            completion(result, message)
+                        }
+                    }catch {
+                        completion(false,"error_in_receiving_data_from_server".localized())
+                    }
+                }
+            }else{
+                completion(false,"ConfirmNetworkConnected".localized())
+                print(error!)
+            }
+        }
+        dataTask.resume()
+    }
+    
+    // 註冊碼驗證
+    mutating func accountVerification(mParameter:String, email:String, code:String, completion:@escaping(_ result:Bool?, _ message:String?) -> Void) {
+        
+        let langCode = "zh-Hant"
+        request.httpMethod = "POST"
+        request.setValue("", forHTTPHeaderField: "Accept-Language")
+        request.httpBody = "d=profile-verification&m=\(mParameter)&email=\(email)&code=\(code)&lang-code=\(langCode)".data(using: .utf8)
+        let dataTask = session.dataTask(with: request) { (data, response, error) in
+            
+            if error == nil {
+                if let data = data {
+                    do {
+                        let parseData = try JSONDecoder().decode(RegisterData.self, from: data)
+                        let result = parseData.result
+                        let message = parseData.message
+                        
+                        if result == true {
+                            completion(result,message)
+                        }else{
+                            completion(result, message)
+                        }
+                    }catch{
+                        completion(false,"error_in_receiving_data_from_server".localized())
+                    }
+                }
+            }else{
+                completion(false,"ConfirmNetworkConnected".localized())
+                print(error!)
+            }
+        }
+        dataTask.resume()
+    }
+    
+    // 重寄碼驗證
+    mutating func reSendVerification(mParameter:String, email:String, completion:@escaping(_ result:Bool?, _ message:String?) -> Void) {
+
+        let langCode = "zh-Hant"
+        request.httpMethod = "POST"
+        request.setValue("", forHTTPHeaderField: "Accept-Language")
+        request.httpBody = "d=resend-verification&m=\(mParameter)&email=\(email)&lang-code=\(langCode)".data(using: .utf8)
+        let dataTask = session.dataTask(with: request) { (data, response, error) in
+            
+            if error == nil {
+                if let data = data {
+                    do {
+                        let parseData = try JSONDecoder().decode(RegisterData.self, from: data)
+                        let result = parseData.result
+                        let message = parseData.message
+                        
+                        if result == true {
+                            completion(result,message)
+                        }else{
+                            completion(result,message)
+                        }
+                    }catch{
+                        completion(false,"error_in_receiving_data_from_server".localized())
+                        print("車主重寄註冊驗證解析錯誤")
+                    }
+                }
+            }else{
+                completion(false,"ConfirmNetworkConnected".localized())
+                print("下載車主重寄註冊驗證資料失敗")
+                print(error!)
+            }
+        }
+        dataTask.resume()
+    }
+    
+    // 完成註冊(填寫帳號密碼)
+    mutating func signUpInfo(email:String, userName:String, password:String, completion:@escaping(_ result: Bool?, _ message: String?) -> Void) {
+        let langCode = "zh-Hant"
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.httpBody = "d=register&m=submit&email=\(email)&username=\(userName)&password=\(password)&lang-code=\(langCode)".data(using: .utf8)
+        let dataTask = session.dataTask(with: request) { (data, response, error) in
+            if error == nil {
+                if let data = data {
+                    do {
+                        let parseData = try JSONDecoder().decode(RegisterData.self, from: data)
+                        let result = parseData.result
+                        let message = parseData.message
+                        
+                        if (result == true){
+                            completion(result, message)
+                        }else{
+                            completion(result, message)
+                        }
+                    }catch {
+                        completion(false,"error_in_receiving_data_from_server".localized())
+                    }
+                }
+            }else{
+                completion(false,"ConfirmNetworkConnected".localized())
+                print(error!)
+            }
+        }
+        dataTask.resume()
+    }
+    
+    //忘記密碼
+    
+    mutating func accountPasswordForgot(email:String, completion:@escaping(_ result: Bool?, _ message: String?) -> Void) {
+        let langCode = "zh-Hant"
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.httpBody = "d=forgot-password&m=verify&email=\(email)&lang-code=\(langCode)".data(using: .utf8)
+        let dataTask = session.dataTask(with: request) { (data, response, error) in
+            if error == nil {
+                if let data = data {
+                    do {
+                        let parseData = try JSONDecoder().decode(RegisterData.self, from: data)
+                        let result = parseData.result
+                        let message = parseData.message
+                        
+                        if (result == true){
+                            completion(result, message)
+                        }else{
+                            completion(result, message)
+                        }
+                    }catch {
+                        completion(false,"error_in_receiving_data_from_server".localized())
+                    }
+                }
+            }else{
+                completion(false,"ConfirmNetworkConnected".localized())
+                print(error!)
+            }
+        }
+        dataTask.resume()
+    }
+    
+    //完成忘記密碼變更
+    mutating func resetPasswordInfo(email:String, password:String, completion:@escaping(_ result: Bool?, _ message: String?) -> Void) {
+        let langCode = "zh-Hant"
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.httpBody = "d=forgot-password&m=reset&email=\(email)&password=\(password)&lang-code=\(langCode)".data(using: .utf8)
+        let dataTask = session.dataTask(with: request) { (data, response, error) in
+            if error == nil {
+                if let data = data {
+                    do {
+                        let parseData = try JSONDecoder().decode(RegisterData.self, from: data)
+                        let result = parseData.result
+                        let message = parseData.message
+                        
+                        if (result == true){
+                            completion(result, message)
+                        }else{
+                            completion(result, message)
+                        }
+                    }catch {
+                        completion(false,"error_in_receiving_data_from_server".localized())
+                    }
+                }
+            }else{
+                completion(false,"ConfirmNetworkConnected".localized())
+                print(error!)
+            }
+        }
+        dataTask.resume()
+    }
+}

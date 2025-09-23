@@ -9,12 +9,18 @@ import SwiftUI
 
 struct SetUsernamePasswordView: View {
     
+    @State var email:String
     @StateObject private var suModel = SignUpViewModel()
     @FocusState private var isInputActive: Bool
     @State private var text: String = ""
     @State private var isShowingPw: Bool = false
     @State private var isShowingConfirmPw: Bool = false
     @Environment(\.dismiss) private var dismiss
+    @Binding var path: [registerPage]
+    @Binding var registerDoneTag: Bool
+    @State private var showAlertView: Bool = false
+    @State private var showAlertViewMsg: String = ""
+    
     var body: some View {
         ZStack {
             Color.black
@@ -218,7 +224,29 @@ struct SetUsernamePasswordView: View {
                         Spacer()
                             .frame(width: 25)
                         Button(action: {
-                            suModel.registerInfo()
+                            suModel.registerInfo(aEmail: email) { isSuccess, message in
+                                if isSuccess {
+                                    showAlertView = true
+                                    showAlertViewMsg = "RegisterSuccess".localized()
+                                    // 三秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                        withAnimation {
+                                            showAlertView = false
+                                            registerDoneTag = true
+                                            path.removeAll()
+                                        }
+                                    }
+                                }else{
+                                    showAlertView = true
+                                    showAlertViewMsg = message
+                                    // 三秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                        withAnimation {
+                                            showAlertView = false
+                                        }
+                                    }
+                                }
+                            }
                         }, label: {
                             Text("StartGreenLife")
                                 .frame(maxWidth: .infinity, maxHeight: 35)
@@ -269,9 +297,19 @@ struct SetUsernamePasswordView: View {
             }.frame(maxHeight: .infinity, alignment: .bottom)
         }
         .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
+        // 用 overlay 蓋在最上層
+        .overlay {
+            if showAlertView {
+                // Alert 本體
+                AlertView(alertMessage: showAlertViewMsg)
+                    .transition(.scale) // 動畫效果
+                    .zIndex(1) // 確保在最上層
+            }
+        }
+        .animation(.easeInOut, value: showAlertView)
     }
 }
 
 #Preview {
-    SetUsernamePasswordView()
+    SetUsernamePasswordView(email: "", path: .constant([]), registerDoneTag: .constant(false))
 }

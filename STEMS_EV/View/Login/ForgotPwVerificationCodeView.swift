@@ -12,10 +12,13 @@ struct ForgotPwVerificationCodeView: View {
         case field1, field2, field3, field4
     }
     
+    @State var email: String
     @StateObject private var fpModel = ForgotPwViewModel()
     @State private var goNextPage = false   // 控制是否跳頁
     @FocusState private var focusedField: Field?
     @Environment(\.dismiss) private var dismiss
+    @State private var showAlertView: Bool = false
+    @State private var showAlertViewMsg: String = ""
     var body: some View {
         ZStack {
             Color.black
@@ -237,9 +240,20 @@ struct ForgotPwVerificationCodeView: View {
                         Spacer()
                             .frame(width: 25)
                         Button(action: {
-                            fpModel.verifyCode()
-                            goNextPage = true
-                            
+                            fpModel.verifyCode(mParameter: "forgot", aEmail: email) { isSuccess, message in
+                                if isSuccess {
+                                    goNextPage = true
+                                }else{
+                                    showAlertView = true
+                                    showAlertViewMsg = message
+                                    // 三秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                        withAnimation {
+                                            showAlertView = false
+                                        }
+                                    }
+                                }
+                            }
                         }, label: {
                             Text("Verify")
                                 .frame(maxWidth: .infinity, maxHeight: 35)
@@ -267,16 +281,41 @@ struct ForgotPwVerificationCodeView: View {
                 Spacer()
                     .frame(height: 30)
                 HStack {
-                    Text("ResendVerificationCode")
-                        .font(.callout)
-                        .bold()
-                        .underline()
-                        .foregroundStyle(Color.white)
+                    Button(action: {
+                        fpModel.reSendVerifyCode(mParameter: "forgot", aEmail: email, completion: { isSuccess, message in
+                            if isSuccess {
+                                showAlertView = true
+                                showAlertViewMsg = "VerificationCodeSent".localized()
+                                // 三秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                    withAnimation {
+                                        showAlertView = false
+                                    }
+                                }
+                            }else{
+                                showAlertView = true
+                                showAlertViewMsg = message
+                                // 三秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                    withAnimation {
+                                        showAlertView = false
+                                    }
+                                }
+                            }
+                        })
+                        
+                    }, label: {
+                        Text("ResendVerificationCode")
+                            .font(.callout)
+                            .bold()
+                            .underline()
+                            .foregroundStyle(Color.white)
+                    })
                 }
                 Spacer()
             }
             .navigationDestination(isPresented: $goNextPage) {
-                ResetPasswordView()
+                ResetPasswordView(email: email)
             }
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
@@ -301,9 +340,19 @@ struct ForgotPwVerificationCodeView: View {
             
         }
         .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
+        // 用 overlay 蓋在最上層
+        .overlay {
+            if showAlertView {
+                // Alert 本體
+                AlertView(alertMessage: showAlertViewMsg)
+                    .transition(.scale) // 動畫效果
+                    .zIndex(1) // 確保在最上層
+            }
+        }
+        .animation(.easeInOut, value: showAlertView)
     }
 }
 
 #Preview {
-    ForgotPwVerificationCodeView()
+    ForgotPwVerificationCodeView(email: "")
 }
