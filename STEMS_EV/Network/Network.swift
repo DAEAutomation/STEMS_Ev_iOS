@@ -212,4 +212,38 @@ struct NetworkController {
         }
         dataTask.resume()
     }
+    
+    //MARK: - 登入
+    
+    mutating func accountLogin(email:String, password:String, completion:@escaping(_ result: Bool?, _ message: String?, _ loginData: LoginData?) -> Void) {
+        let langCode = "zh-Hant"
+        let appid = Bundle.main.infoDictionary?["CFBundleIdentifier"] ?? ""
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.httpBody = "d=login&email=\(email)&password=\(password)&app-id=\(appid)&lang-code=\(langCode)".data(using: .utf8)
+        let dataTask = session.dataTask(with: request) { (data, response, error) in
+            if error == nil {
+                if let data = data {
+                    do {
+                        let parseData = try JSONDecoder().decode(EvLgoin.self, from: data)
+                        let result = parseData.result
+                        let message = parseData.message
+                        let dataObject = parseData.data
+                        if (result == true){
+                            completion(result, message,dataObject)
+                        }else{
+                            completion(result, message,dataObject)
+                        }
+                    }catch {
+                        completion(false,"error_in_receiving_data_from_server".localized(),nil)
+                    }
+                }
+            }else{
+                completion(false,"ConfirmNetworkConnected".localized(),nil)
+                print(error!)
+            }
+        }
+        dataTask.resume()
+        
+    }
 }

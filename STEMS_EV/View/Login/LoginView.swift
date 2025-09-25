@@ -310,8 +310,21 @@ struct LoginView: View {
                     .frame(width: 25)
                 
                 Button(action: {
-                    siModel.signIn()
-                    session.login()
+                    siModel.signIn { isSuccess, message in
+                        if isSuccess {
+                            session.login()
+                        }else{
+                            showAlertView = true
+                            showAlertViewMsg = message
+                            // 三秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                withAnimation {
+                                    showAlertView = false
+                                }
+                            }
+                        }
+                    }
+                    
                     
                 }, label: {
                     Text("Login")

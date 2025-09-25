@@ -7,7 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AD0B3B5C2E84E77500B9FA74 /* KeychainSwift in Frameworks */ = {isa = PBXBuildFile; productRef = AD0B3B5B2E84E77500B9FA74 /* KeychainSwift */; };
 		AD6497122E7E78EB00D5332E /* MBProgressHUD in Frameworks */ = {isa = PBXBuildFile; productRef = AD6497112E7E78EB00D5332E /* MBProgressHUD */; };
+		AD6497932E838A7D00D5332E /* CryptoSwift in Frameworks */ = {isa = PBXBuildFile; productRef = AD6497922E838A7D00D5332E /* CryptoSwift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -27,7 +29,9 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AD0B3B5C2E84E77500B9FA74 /* KeychainSwift in Frameworks */,
 				AD6497122E7E78EB00D5332E /* MBProgressHUD in Frameworks */,
+				AD6497932E838A7D00D5332E /* CryptoSwift in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -71,6 +75,8 @@
 			name = STEMS_EV;
 			packageProductDependencies = (
 				AD6497112E7E78EB00D5332E /* MBProgressHUD */,
+				AD6497922E838A7D00D5332E /* CryptoSwift */,
+				AD0B3B5B2E84E77500B9FA74 /* KeychainSwift */,
 			);
 			productName = STEMS_EV;
 			productReference = AD8591FF2E30CDC600B512CC /* STEMS_EV.app */;
@@ -103,6 +109,8 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				AD6497102E7E78EB00D5332E /* XCRemoteSwiftPackageReference "MBProgressHUD" */,
+				AD6497912E838A7D00D5332E /* XCRemoteSwiftPackageReference "CryptoSwift" */,
+				AD0B3B5A2E84E77500B9FA74 /* XCRemoteSwiftPackageReference "keychain-swift" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = AD8592002E30CDC600B512CC /* Products */;
@@ -270,6 +278,7 @@
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UILaunchStoryboardName = "Launch Screen";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				IPHONEOS_DEPLOYMENT_TARGET = 16;
@@ -300,6 +309,7 @@
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UILaunchStoryboardName = "Launch Screen";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				IPHONEOS_DEPLOYMENT_TARGET = 16;
@@ -340,6 +350,14 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		AD0B3B5A2E84E77500B9FA74 /* XCRemoteSwiftPackageReference "keychain-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/evgenyneu/keychain-swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 24.0.0;
+			};
+		};
 		AD6497102E7E78EB00D5332E /* XCRemoteSwiftPackageReference "MBProgressHUD" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/jdg/MBProgressHUD.git";
@@ -348,13 +366,31 @@
 				minimumVersion = 1.2.0;
 			};
 		};
+		AD6497912E838A7D00D5332E /* XCRemoteSwiftPackageReference "CryptoSwift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/krzyzanowskim/CryptoSwift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.9.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		AD0B3B5B2E84E77500B9FA74 /* KeychainSwift */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AD0B3B5A2E84E77500B9FA74 /* XCRemoteSwiftPackageReference "keychain-swift" */;
+			productName = KeychainSwift;
+		};
 		AD6497112E7E78EB00D5332E /* MBProgressHUD */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = AD6497102E7E78EB00D5332E /* XCRemoteSwiftPackageReference "MBProgressHUD" */;
 			productName = MBProgressHUD;
+		};
+		AD6497922E838A7D00D5332E /* CryptoSwift */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AD6497912E838A7D00D5332E /* XCRemoteSwiftPackageReference "CryptoSwift" */;
+			productName = CryptoSwift;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

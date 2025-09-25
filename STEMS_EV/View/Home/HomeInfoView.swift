@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct HomeInfoView: View {
-    
+    @StateObject private var hModel = HomeInfoViewModel()
     @State private var goNextBindingPage = false
     @State private var goNextCreditPage = false
     @State var isShowingBottomSheet = false
@@ -37,6 +37,7 @@ struct HomeInfoView: View {
                             .padding(.trailing, 0)
                     }
                     Spacer()
+                    
                 }
                 VStack (alignment: .leading, spacing: 0){
                     HStack {
@@ -75,6 +76,7 @@ struct HomeInfoView: View {
                                 .frame(height: 30)
                             
                             Group {
+                                
                                 //充電中
                                 // <-----充電狀態----->
                                 HStack (alignment: .lastTextBaseline){
@@ -444,6 +446,20 @@ struct HomeInfoView: View {
                                         
                                     }, label: {
                                         Image("PowerOn")
+                                    })
+                                }
+                            }
+                            Group {
+                                //未綁定裝置
+                                Spacer()
+                                    .frame(height: 50)
+                                VStack {
+                                    Spacer()
+                                        .frame(height: 100)
+                                    Button(action: {
+                                        
+                                    }, label: {
+                                        Image("ip")
                                     })
                                 }
                             }
