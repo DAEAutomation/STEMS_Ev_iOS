@@ -84,12 +84,13 @@ struct ForgotPasswordView: View {
                             Spacer()
                                 .frame(width: 25)
                             Button(action: {
-                                fpModel.forgotPassword { isSuccess, message in
-                                    if isSuccess {
+                                Task {
+                                    let result = await fpModel.forgotPassword()
+                                    if result.isSuccess {
                                         goNextPage = true
                                     }else{
                                         showAlertView = true
-                                        showAlertViewMsg = message
+                                        showAlertViewMsg = result.message
                                         // 三秒後自動關閉
                                         DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                                             withAnimation {

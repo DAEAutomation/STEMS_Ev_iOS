@@ -22,74 +22,95 @@ class SignUpViewModel: ObservableObject {
     @Published var confirmPwTf: String = ""
     
     // 註冊帳號
-    func registerAccount(completion:@escaping(_ isSuccess:Bool, _ message:String)->Void) {
+    @MainActor
+    func registerAccount() async -> (isSuccess: Bool, message: String) {
         if registerEmailTf.isEmpty {
-            completion(false,"EmailNotEntered".localized())
+            return(false,"EmailNotEntered".localized())
         }else{
             MBProgressHUD.showWait()
-            NetworkController.shared.accountRegister(email: registerEmailTf) { result, message in
-                if result == true {
-                    MBProgressHUD.clearHUD()
-                    completion(true,"")
-                }else{
-                    MBProgressHUD.clearHUD()
-                    completion(false,message ?? "")
+            defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+            do {
+                // 等待網路請求完成
+                let success = try await NetworkController.shared.accountRegister(email: registerEmailTf)
+
+                if success.result == true {
+                    return (true, "")
+                } else {
+                    return (false, success.message ?? "未知錯誤")
                 }
+                
+            }catch {
+                return (false, error.localizedDescription)
             }
         }
     }
     
     // 驗證碼驗證
-    func verifyCode(mParameter:String, aEmail:String, completion:@escaping(_ isSuccess:Bool, _ message:String)->Void) {
+    @MainActor
+    func verifyCode(mParameter:String, aEmail:String) async -> (isSuccess: Bool, message: String) {
         let code:String = "\(oneNumberTf)\(twoNumberTf)\(threeNumberTf)\(fourNumberTf)"
         if code.count < 4 {
-            completion(false,"VerificationCodeNotEntered".localized())
+            return(false,"VerificationCodeNotEntered".localized())
         }else{
             MBProgressHUD.showWait()
-            NetworkController.shared.accountVerification(mParameter: mParameter, email: aEmail, code: code) { result, message in
-                if result == true {
-                    MBProgressHUD.clearHUD()
-                    completion(true,"")
-                }else{
-                    MBProgressHUD.clearHUD()
-                    completion(false,message ?? "")
+            defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+            do {
+                // 等待網路請求完成
+                let success = try await NetworkController.shared.accountVerification(mParameter: mParameter, email: aEmail, code: code)
+                if success.result == true {
+                    return (true, "")
+                } else {
+                    return (false, success.message ?? "未知錯誤")
                 }
+                
+            }catch {
+                return (false, error.localizedDescription)
             }
         }
     }
     
     // 重新發送驗證碼
-    func reSendVerifyCode(mParameter:String, aEmail:String, completion:@escaping(_ isSuccess:Bool, _ message:String)->Void) {
+    @MainActor
+    func reSendVerifyCode(mParameter:String, aEmail:String) async -> (isSuccess: Bool, message: String) {
         MBProgressHUD.showWait()
-        NetworkController.shared.reSendVerification(mParameter: mParameter, email: aEmail) { result, message in
-            if result == true {
-                MBProgressHUD.clearHUD()
-                completion(true,"")
-            }else{
-                MBProgressHUD.clearHUD()
-                completion(false,message ?? "")
+        defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+        do {
+            // 等待網路請求完成
+            let success = try await NetworkController.shared.reSendVerification(mParameter: mParameter, email: aEmail)
+            if success.result == true {
+                return (true, "")
+            } else {
+                return (false, success.message ?? "未知錯誤")
             }
+            
+        }catch {
+            return (false, error.localizedDescription)
         }
     }
     
     // 完成註冊userName及密碼
-    func registerInfo(aEmail:String,completion:@escaping(_ isSuccess:Bool, _ message:String)->Void) {
+    @MainActor
+    func registerInfo(aEmail:String) async -> (isSuccess: Bool, message: String) {
         if userNameTf.isEmpty {
-            completion(false,"UsernameNotEntered".localized())
+            return(false,"UsernameNotEntered".localized())
         }else if pwTf.isEmpty {
-            completion(false,"PasswordNotEntered".localized())
+            return(false,"PasswordNotEntered".localized())
         }else if pwTf != confirmPwTf {
-            completion(false,"PasswordIncorrect".localized())
+            return(false,"PasswordIncorrect".localized())
         }else{
             MBProgressHUD.showWait()
-            NetworkController.shared.signUpInfo(email: aEmail, userName: userNameTf, password: confirmPwTf) { result, message in
-                if result == true {
-                    MBProgressHUD.clearHUD()
-                    completion(true,"")
-                }else{
-                    MBProgressHUD.clearHUD()
-                    completion(false,message ?? "")
+            defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+            do {
+                // 等待網路請求完成
+                let success = try await NetworkController.shared.signUpInfo(email: aEmail, userName: userNameTf, password: confirmPwTf)
+                if success.result == true {
+                    return (true, "")
+                } else {
+                    return (false, success.message ?? "未知錯誤")
                 }
+                
+            }catch {
+                return (false, error.localizedDescription)
             }
         }
     }

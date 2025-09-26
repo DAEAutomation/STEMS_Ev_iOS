@@ -6,58 +6,65 @@
 //
 
 import SwiftUI
+import MBProgressHUD
 
 class LoginViewModel: ObservableObject {
     private let authManager = AuthenticationManager.shared
     @Published var accountTf: String = ""
     @Published var pwTf: String = ""
     
-
-    func signIn(completion:@escaping(_ isSuccess:Bool, _ message:String)->Void) {
+    @MainActor
+    func signIn() async -> (isSuccess: Bool, message: String) {
 
         if accountTf.isEmpty {
-            completion(false,"AccountNotEntered".localized())
+            return(false,"AccountNotEntered".localized())
         }else if pwTf.isEmpty {
-            completion(false,"PasswordNotEntered".localized())
+            return(false,"PasswordNotEntered".localized())
         }else{
-            NetworkController.shared.accountLogin(email: accountTf, password: pwTf) { result, message, loginData in
-                if result == true {
-                    if loginData != nil {
-                        
-                        let refresh_token = loginData?.refresh_token ?? ""
-                        let access_token = loginData?.access_token ?? ""
+            MBProgressHUD.showWait()
+            defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+            do {
+                // 等待網路請求完成
+                let success = try await NetworkController.shared.accountLogin(email: accountTf, password: pwTf)
+                if success.result == true {
+                    if success.data != nil {
+                        let refresh_token = success.data?.refresh_token ?? ""
+                        let access_token = success.data?.access_token ?? ""
                         self.authManager.saveTokens(accessToken: access_token, refreshToken: refresh_token)
                         print(">> accessToken = \(access_token)")
                         print(">> refreshToken = \(refresh_token)")
-                        let account = loginData?.email ?? ""
+                        let account = success.data?.email ?? ""
                         let encryEmail: String = EvAES.encryptText(value: account)
                         UserDefaults.EvInfo.save(value: encryEmail, forKey: .E1)
                         
-                        let name = loginData?.name ?? ""
+                        let name = success.data?.name ?? ""
                         let encryName: String = EvAES.encryptText(value: name)
                         UserDefaults.EvInfo.save(value: encryName, forKey: .E2)
                         
-                        let mqttTopic = loginData?.mqtt?.topic ?? ""
+                        let mqttTopic = success.data?.mqtt?.topic ?? ""
                         let encryTopic: String = EvAES.encryptText(value: mqttTopic)
                         UserDefaults.EvInfo.save(value: encryTopic, forKey: .E3)
                         
-                        let mqttHost = loginData?.mqtt?.server?.host ?? ""
+                        let mqttHost = success.data?.mqtt?.server?.host ?? ""
                         let encryHost: String = EvAES.encryptText(value: mqttHost)
                         UserDefaults.EvInfo.save(value: encryHost, forKey: .E4)
 
-                        let mqttPort = loginData?.mqtt?.server?.port ?? 0
+                        let mqttPort = success.data?.mqtt?.server?.port ?? 0
                         UserDefaults.EvInfo.save(value: mqttPort, forKey: .E5)
                         
-                        let memberID = loginData?.id ?? 0
+                        let memberID = success.data?.id ?? 0
                         UserDefaults.EvInfo.save(value: memberID, forKey: .E6)
-                        
-                        
-                        
-                        completion(true,message ?? "")
+                        return (true, "")
+                    }else{
+                        return (false, "登入資料為空")
                     }
-                }else{
-                    completion(true,message ?? "")
+                    
+                } else {
+                    return (false, success.message ?? "未知錯誤")
                 }
+                
+            }catch {
+                return (false, error.localizedDescription)
             }
         }
     }

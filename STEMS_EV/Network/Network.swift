@@ -13,401 +13,293 @@ struct NetworkController {
     private init() {
     }
     
-    private lazy var apiUrl = URL(string: "\(ApiDomain)ws/app.php")
-    private lazy var request = URLRequest(url:apiUrl!,cachePolicy: .reloadIgnoringLocalAndRemoteCacheData,timeoutInterval: 30)
-    private lazy var session = URLSession(configuration: .ephemeral)
+    private var apiURL: URL {
+        guard let url = URL(string: "\(ApiDomain)ws/app.php") else {
+            fatalError("Invalid API domain")
+        }
+        return url
+    }
+    
+    private let session = URLSession(configuration: .ephemeral)
+    
+    private func createBaseRequest() -> URLRequest {
+        URLRequest(
+            url: apiURL,
+            cachePolicy: .reloadIgnoringLocalAndRemoteCacheData,
+            timeoutInterval: 30
+        )
+    }
+    
+    enum NetworkError: Error {
+        case noData
+        case decodingError(String)
+        case networkError(Error)
+    }
     
     
     //MARK: - 註冊
     
     // 帳號註冊
-    mutating func accountRegister(email:String, completion:@escaping(_ result: Bool?, _ message: String?) -> Void) {
+    func accountRegister(email:String) async throws -> RegisterData {
         let langCode = "zh-Hant"
+        var request = createBaseRequest()
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.httpBody = "d=register&m=verify&email=\(email)&lang-code=\(langCode)".data(using: .utf8)
-        let dataTask = session.dataTask(with: request) { (data, response, error) in
-            if error == nil {
-                if let data = data {
-                    do {
-                        let parseData = try JSONDecoder().decode(RegisterData.self, from: data)
-                        let result = parseData.result
-                        let message = parseData.message
-                        
-                        if (result == true){
-                            completion(result, message)
-                        }else{
-                            completion(result, message)
-                        }
-                    }catch {
-                        completion(false,"error_in_receiving_data_from_server".localized())
-                    }
-                }
-            }else{
-                completion(false,"ConfirmNetworkConnected".localized())
-                print(error!)
-            }
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(RegisterData.self, from: data)
+            return parseData
+            
+        }catch let error as DecodingError {
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            throw NetworkError.networkError(error)
         }
-        dataTask.resume()
     }
     
     // 註冊碼驗證
-    mutating func accountVerification(mParameter:String, email:String, code:String, completion:@escaping(_ result:Bool?, _ message:String?) -> Void) {
+    func accountVerification(mParameter:String, email:String, code:String) async throws -> RegisterData {
         
         let langCode = "zh-Hant"
+        var request = createBaseRequest()
         request.httpMethod = "POST"
         request.setValue("", forHTTPHeaderField: "Accept-Language")
         request.httpBody = "d=profile-verification&m=\(mParameter)&email=\(email)&code=\(code)&lang-code=\(langCode)".data(using: .utf8)
-        let dataTask = session.dataTask(with: request) { (data, response, error) in
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(RegisterData.self, from: data)
+            return parseData
             
-            if error == nil {
-                if let data = data {
-                    do {
-                        let parseData = try JSONDecoder().decode(RegisterData.self, from: data)
-                        let result = parseData.result
-                        let message = parseData.message
-                        
-                        if result == true {
-                            completion(result,message)
-                        }else{
-                            completion(result, message)
-                        }
-                    }catch{
-                        completion(false,"error_in_receiving_data_from_server".localized())
-                    }
-                }
-            }else{
-                completion(false,"ConfirmNetworkConnected".localized())
-                print(error!)
-            }
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
         }
-        dataTask.resume()
     }
     
     // 重寄碼驗證
-    mutating func reSendVerification(mParameter:String, email:String, completion:@escaping(_ result:Bool?, _ message:String?) -> Void) {
+    func reSendVerification(mParameter:String, email:String) async throws -> RegisterData {
 
         let langCode = "zh-Hant"
+        var request = createBaseRequest()
         request.httpMethod = "POST"
         request.setValue("", forHTTPHeaderField: "Accept-Language")
         request.httpBody = "d=resend-verification&m=\(mParameter)&email=\(email)&lang-code=\(langCode)".data(using: .utf8)
-        let dataTask = session.dataTask(with: request) { (data, response, error) in
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(RegisterData.self, from: data)
+            return parseData
             
-            if error == nil {
-                if let data = data {
-                    do {
-                        let parseData = try JSONDecoder().decode(RegisterData.self, from: data)
-                        let result = parseData.result
-                        let message = parseData.message
-                        
-                        if result == true {
-                            completion(result,message)
-                        }else{
-                            completion(result,message)
-                        }
-                    }catch{
-                        completion(false,"error_in_receiving_data_from_server".localized())
-                        print("車主重寄註冊驗證解析錯誤")
-                    }
-                }
-            }else{
-                completion(false,"ConfirmNetworkConnected".localized())
-                print("下載車主重寄註冊驗證資料失敗")
-                print(error!)
-            }
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
         }
-        dataTask.resume()
     }
     
     // 完成註冊(填寫帳號密碼)
-    mutating func signUpInfo(email:String, userName:String, password:String, completion:@escaping(_ result: Bool?, _ message: String?) -> Void) {
+    func signUpInfo(email:String, userName:String, password:String) async throws -> RegisterData {
         let langCode = "zh-Hant"
+        var request = createBaseRequest()
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.httpBody = "d=register&m=submit&email=\(email)&username=\(userName)&password=\(password)&lang-code=\(langCode)".data(using: .utf8)
-        let dataTask = session.dataTask(with: request) { (data, response, error) in
-            if error == nil {
-                if let data = data {
-                    do {
-                        let parseData = try JSONDecoder().decode(RegisterData.self, from: data)
-                        let result = parseData.result
-                        let message = parseData.message
-                        
-                        if (result == true){
-                            completion(result, message)
-                        }else{
-                            completion(result, message)
-                        }
-                    }catch {
-                        completion(false,"error_in_receiving_data_from_server".localized())
-                    }
-                }
-            }else{
-                completion(false,"ConfirmNetworkConnected".localized())
-                print(error!)
-            }
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(RegisterData.self, from: data)
+            return parseData
+            
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
         }
-        dataTask.resume()
     }
     
     //忘記密碼
     
-    mutating func accountPasswordForgot(email:String, completion:@escaping(_ result: Bool?, _ message: String?) -> Void) {
+    func accountPasswordForgot(email:String) async throws -> RegisterData {
         let langCode = "zh-Hant"
+        var request = createBaseRequest()
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.httpBody = "d=forgot-password&m=verify&email=\(email)&lang-code=\(langCode)".data(using: .utf8)
-        let dataTask = session.dataTask(with: request) { (data, response, error) in
-            if error == nil {
-                if let data = data {
-                    do {
-                        let parseData = try JSONDecoder().decode(RegisterData.self, from: data)
-                        let result = parseData.result
-                        let message = parseData.message
-                        
-                        if (result == true){
-                            completion(result, message)
-                        }else{
-                            completion(result, message)
-                        }
-                    }catch {
-                        completion(false,"error_in_receiving_data_from_server".localized())
-                    }
-                }
-            }else{
-                completion(false,"ConfirmNetworkConnected".localized())
-                print(error!)
-            }
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(RegisterData.self, from: data)
+            return parseData
+            
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
         }
-        dataTask.resume()
     }
     
     //完成忘記密碼變更
-    mutating func resetPasswordInfo(email:String, password:String, completion:@escaping(_ result: Bool?, _ message: String?) -> Void) {
+    func resetPasswordInfo(email:String, password:String) async throws -> RegisterData {
         let langCode = "zh-Hant"
+        var request = createBaseRequest()
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.httpBody = "d=forgot-password&m=reset&email=\(email)&password=\(password)&lang-code=\(langCode)".data(using: .utf8)
-        let dataTask = session.dataTask(with: request) { (data, response, error) in
-            if error == nil {
-                if let data = data {
-                    do {
-                        let parseData = try JSONDecoder().decode(RegisterData.self, from: data)
-                        let result = parseData.result
-                        let message = parseData.message
-                        
-                        if (result == true){
-                            completion(result, message)
-                        }else{
-                            completion(result, message)
-                        }
-                    }catch {
-                        completion(false,"error_in_receiving_data_from_server".localized())
-                    }
-                }
-            }else{
-                completion(false,"ConfirmNetworkConnected".localized())
-                print(error!)
-            }
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(RegisterData.self, from: data)
+            return parseData
+            
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
         }
-        dataTask.resume()
     }
     
     //MARK: - 登入
     
-    mutating func accountLogin(email:String, password:String, completion:@escaping(_ result: Bool?, _ message: String?, _ loginData: LoginData?) -> Void) {
+    func accountLogin(email:String, password:String) async throws -> EvLgoin {
         let langCode = "zh-Hant"
         let appid = Bundle.main.infoDictionary?["CFBundleIdentifier"] ?? ""
+        var request = createBaseRequest()
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.httpBody = "d=login&email=\(email)&password=\(password)&app-id=\(appid)&lang-code=\(langCode)".data(using: .utf8)
-        let dataTask = session.dataTask(with: request) { (data, response, error) in
-            if error == nil {
-                if let data = data {
-                    do {
-                        let parseData = try JSONDecoder().decode(EvLgoin.self, from: data)
-                        let result = parseData.result
-                        let message = parseData.message
-                        let dataObject = parseData.data
-                        if (result == true){
-                            completion(result, message,dataObject)
-                        }else{
-                            completion(result, message,dataObject)
-                        }
-                    }catch {
-                        completion(false,"error_in_receiving_data_from_server".localized(),nil)
-                    }
-                }
-            }else{
-                completion(false,"ConfirmNetworkConnected".localized(),nil)
-                print(error!)
-            }
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvLgoin.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
         }
-        dataTask.resume()
-        
     }
     
     //MARK: - Refresh Token
     
-    mutating func refreshToken(aToken:String, rToken:String, completion:@escaping(_ result: Bool?, _ message: String?, _ tokenData: TokenData?) -> Void) {
+    func refreshToken(aToken:String, rToken:String) async throws -> EvToken {
         let langCode = "zh-Hant"
+        var request = createBaseRequest()
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(aToken, forHTTPHeaderField: "Authorization")
         request.httpBody = "d=refresh&refresh-token=\(rToken)".data(using: .utf8)
-        let dataTask = session.dataTask(with: request) { (data, response, error) in
-            if error == nil {
-                if let data = data {
-                    do {
-                        let parseData = try JSONDecoder().decode(EvToken.self, from: data)
-                        let result = parseData.result
-                        let message = parseData.message
-                        let dataObject = parseData.data
-                        if (result == true){
-                            completion(result, message,dataObject)
-                        }else{
-                            completion(result, message,dataObject)
-                        }
-                    }catch {
-                        completion(false,"error_in_receiving_data_from_server".localized(),nil)
-                    }
-                }
-            }else{
-                completion(false,"ConfirmNetworkConnected".localized(),nil)
-                print(error!)
-            }
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvToken.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
         }
-        dataTask.resume()
+        
     }
     
     //MARK: - 綁定
     
     //查詢充電樁資訊
-    mutating func fetchChargerInfo(accessToken:String, email:String, deviceCode:String, completion:@escaping(_ result: Bool?, _ message: String?, _ bindingData: BindingData?) -> Void) {
+    func fetchChargerInfo(accessToken:String, email:String, deviceCode:String) async throws -> EvBinding {
         let langCode = "zh-Hant"
+        var request = createBaseRequest()
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
         request.httpBody = "d=device-binding&m=query&email=\(email)&device-code=\(deviceCode)".data(using: .utf8)
-        let dataTask = session.dataTask(with: request) { (data, response, error) in
-            if error == nil {
-                if let data = data {
-                    do {
-                        let parseData = try JSONDecoder().decode(EvBinding.self, from: data)
-                        let result = parseData.result
-                        let message = parseData.message
-                        let dataObject = parseData.data
-                        if (result == true){
-                            completion(result, message,dataObject)
-                        }else{
-                            completion(result, message,dataObject)
-                        }
-                    }catch {
-                        completion(false,"error_in_receiving_data_from_server".localized(),nil)
-                    }
-                }
-            }else{
-                completion(false,"ConfirmNetworkConnected".localized(),nil)
-                print(error!)
-            }
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvBinding.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
         }
-        dataTask.resume()
     }
     
     //綁定充電樁-有配對碼
-    mutating func bindChargerByCaptcha(accessToken:String, email:String, memberID:String, deviceCode:String, chargerID:String, pairCaptcha:String, completion:@escaping(_ result: Bool?, _ message: String?, _ bindingData: BindingData?) -> Void) {
+    func bindChargerByCaptcha(accessToken:String, email:String, memberID:String, deviceCode:String, chargerID:String, pairCaptcha:String) async throws -> EvBinding {
         let langCode = "zh-Hant"
+        var request = createBaseRequest()
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
         request.httpBody = "d=device-binding&m=bind&email=\(email)&member-id=\(memberID)&device-code=\(deviceCode)&charger-id=\(chargerID)&pair-captcha=\(pairCaptcha)".data(using: .utf8)
-        let dataTask = session.dataTask(with: request) { (data, response, error) in
-            if error == nil {
-                if let data = data {
-                    do {
-                        let parseData = try JSONDecoder().decode(EvBinding.self, from: data)
-                        let result = parseData.result
-                        let message = parseData.message
-                        let dataObject = parseData.data
-                        if (result == true){
-                            completion(result, message,dataObject)
-                        }else{
-                            completion(result, message,dataObject)
-                        }
-                    }catch {
-                        completion(false,"error_in_receiving_data_from_server".localized(),nil)
-                    }
-                }
-            }else{
-                completion(false,"ConfirmNetworkConnected".localized(),nil)
-                print(error!)
-            }
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvBinding.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
         }
-        dataTask.resume()
     }
     
     //綁定充電樁-無配對碼
-    mutating func bindCharger(accessToken:String, email:String, memberID:String, deviceCode:String, chargerID:String, completion:@escaping(_ result: Bool?, _ message: String?, _ bindingData: BindingData?) -> Void) {
+    func bindCharger(accessToken:String, email:String, memberID:String, deviceCode:String, chargerID:String) async throws -> EvBinding  {
         let langCode = "zh-Hant"
+        var request = createBaseRequest()
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
         request.httpBody = "d=device-binding&m=bind&email=\(email)&member-id=\(memberID)&device-code=\(deviceCode)&charger-id=\(chargerID)".data(using: .utf8)
-        let dataTask = session.dataTask(with: request) { (data, response, error) in
-            if error == nil {
-                if let data = data {
-                    do {
-                        let parseData = try JSONDecoder().decode(EvBinding.self, from: data)
-                        let result = parseData.result
-                        let message = parseData.message
-                        let dataObject = parseData.data
-                        if (result == true){
-                            completion(result, message,dataObject)
-                        }else{
-                            completion(result, message,dataObject)
-                        }
-                    }catch {
-                        completion(false,"error_in_receiving_data_from_server".localized(),nil)
-                    }
-                }
-            }else{
-                completion(false,"ConfirmNetworkConnected".localized(),nil)
-                print(error!)
-            }
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvBinding.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
         }
-        dataTask.resume()
     }
     
     // 解除綁定充電樁
-    
-    mutating func unbindCharger(accessToken:String, email:String, memberID:String, deviceCode:String, chargerID:String, completion:@escaping(_ result: Bool?, _ message: String?, _ bindingData: BindingData?) -> Void) {
+    func unbindCharger(accessToken:String, email:String, memberID:String, deviceCode:String, chargerID:String) async throws -> EvBinding {
         let langCode = "zh-Hant"
+        var request = createBaseRequest()
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
         request.httpBody = "d=device-binding&m=unbind&email=\(email)&member-id=\(memberID)&device-code=\(deviceCode)&charger-id=\(chargerID)".data(using: .utf8)
-        let dataTask = session.dataTask(with: request) { (data, response, error) in
-            if error == nil {
-                if let data = data {
-                    do {
-                        let parseData = try JSONDecoder().decode(EvBinding.self, from: data)
-                        let result = parseData.result
-                        let message = parseData.message
-                        let dataObject = parseData.data
-                        if (result == true){
-                            completion(result, message,dataObject)
-                        }else{
-                            completion(result, message,dataObject)
-                        }
-                    }catch {
-                        completion(false,"error_in_receiving_data_from_server".localized(),nil)
-                    }
-                }
-            }else{
-                completion(false,"ConfirmNetworkConnected".localized(),nil)
-                print(error!)
-            }
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvBinding.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
         }
-        dataTask.resume()
     }
 }

@@ -224,8 +224,9 @@ struct SetUsernamePasswordView: View {
                         Spacer()
                             .frame(width: 25)
                         Button(action: {
-                            suModel.registerInfo(aEmail: email) { isSuccess, message in
-                                if isSuccess {
+                            Task {
+                                let result = await suModel.registerInfo(aEmail: email)
+                                if result.isSuccess {
                                     showAlertView = true
                                     showAlertViewMsg = "RegisterSuccess".localized()
                                     // 三秒後自動關閉
@@ -238,7 +239,7 @@ struct SetUsernamePasswordView: View {
                                     }
                                 }else{
                                     showAlertView = true
-                                    showAlertViewMsg = message
+                                    showAlertViewMsg = result.message
                                     // 三秒後自動關閉
                                     DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                                         withAnimation {
@@ -247,6 +248,7 @@ struct SetUsernamePasswordView: View {
                                     }
                                 }
                             }
+                            
                         }, label: {
                             Text("StartGreenLife")
                                 .frame(maxWidth: .infinity, maxHeight: 35)

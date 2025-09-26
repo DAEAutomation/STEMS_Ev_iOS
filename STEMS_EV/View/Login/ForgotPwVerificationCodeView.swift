@@ -240,12 +240,13 @@ struct ForgotPwVerificationCodeView: View {
                         Spacer()
                             .frame(width: 25)
                         Button(action: {
-                            fpModel.verifyCode(mParameter: "forgot", aEmail: email) { isSuccess, message in
-                                if isSuccess {
+                            Task {
+                                let result = await fpModel.verifyCode(mParameter: "forgot", aEmail: email)
+                                if result.isSuccess {
                                     goNextPage = true
                                 }else{
                                     showAlertView = true
-                                    showAlertViewMsg = message
+                                    showAlertViewMsg = result.message
                                     // 三秒後自動關閉
                                     DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                                         withAnimation {
@@ -282,8 +283,9 @@ struct ForgotPwVerificationCodeView: View {
                     .frame(height: 30)
                 HStack {
                     Button(action: {
-                        fpModel.reSendVerifyCode(mParameter: "forgot", aEmail: email, completion: { isSuccess, message in
-                            if isSuccess {
+                        Task {
+                            let result = await fpModel.reSendVerifyCode(mParameter: "forgot", aEmail: email)
+                            if result.isSuccess {
                                 showAlertView = true
                                 showAlertViewMsg = "VerificationCodeSent".localized()
                                 // 三秒後自動關閉
@@ -294,7 +296,7 @@ struct ForgotPwVerificationCodeView: View {
                                 }
                             }else{
                                 showAlertView = true
-                                showAlertViewMsg = message
+                                showAlertViewMsg = result.message
                                 // 三秒後自動關閉
                                 DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                                     withAnimation {
@@ -302,7 +304,7 @@ struct ForgotPwVerificationCodeView: View {
                                     }
                                 }
                             }
-                        })
+                        }
                         
                     }, label: {
                         Text("ResendVerificationCode")

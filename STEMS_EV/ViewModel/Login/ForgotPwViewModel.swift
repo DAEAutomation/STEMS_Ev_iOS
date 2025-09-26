@@ -20,74 +20,98 @@ class ForgotPwViewModel: ObservableObject {
     @Published var newPwTf: String = ""
     @Published var confirmNewPwTf: String = ""
     
+
     // 忘記密碼
-    func forgotPassword(completion:@escaping(_ isSuccess:Bool, _ message:String)->Void) {
+    @MainActor
+    func forgotPassword() async -> (isSuccess: Bool, message: String) {
         if emailTf.isEmpty {
-            completion(false,"EmailNotEntered".localized())
+            return(false,"EmailNotEntered".localized())
         }else{
             MBProgressHUD.showWait()
-            NetworkController.shared.accountPasswordForgot(email: emailTf) { result, message in
-                if result == true {
-                    MBProgressHUD.clearHUD()
-                    completion(true,"")
-                }else{
-                    MBProgressHUD.clearHUD()
-                    completion(false,message ?? "")
+            defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+            do {
+                // 等待網路請求完成
+                let success = try await NetworkController.shared.accountPasswordForgot(email: emailTf)
+
+                if success.result == true {
+                    return (true, "")
+                } else {
+                    return (false, success.message ?? "未知錯誤")
                 }
+                
+            }catch {
+                return (false, error.localizedDescription)
             }
         }
     }
     
     // 驗證碼驗證
-    func verifyCode(mParameter:String, aEmail:String, completion:@escaping(_ isSuccess:Bool, _ message:String)->Void) {
+    @MainActor
+    func verifyCode(mParameter:String, aEmail:String) async -> (isSuccess: Bool, message: String) {
         let code:String = "\(oneNumberTf)\(twoNumberTf)\(threeNumberTf)\(fourNumberTf)"
         if code.count < 4 {
-            completion(false,"VerificationCodeNotEntered".localized())
+            return(false,"VerificationCodeNotEntered".localized())
         }else{
             MBProgressHUD.showWait()
-            NetworkController.shared.accountVerification(mParameter: mParameter, email: aEmail, code: code) { result, message in
-                if result == true {
-                    MBProgressHUD.clearHUD()
-                    completion(true,"")
-                }else{
-                    MBProgressHUD.clearHUD()
-                    completion(false,message ?? "")
+            defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+            do {
+                // 等待網路請求完成
+                let success = try await NetworkController.shared.accountVerification(mParameter: mParameter, email: aEmail, code: code)
+
+                if success.result == true {
+                    return (true, "")
+                } else {
+                    return (false, success.message ?? "未知錯誤")
                 }
+                
+            }catch {
+                return (false, error.localizedDescription)
             }
         }
     }
     
     // 重新發送驗證碼
-    func reSendVerifyCode(mParameter:String, aEmail:String, completion:@escaping(_ isSuccess:Bool, _ message:String)->Void) {
+    @MainActor
+    func reSendVerifyCode(mParameter:String, aEmail:String) async -> (isSuccess: Bool, message: String) {
         MBProgressHUD.showWait()
-        NetworkController.shared.reSendVerification(mParameter: mParameter, email: aEmail) { result, message in
-            if result == true {
-                MBProgressHUD.clearHUD()
-                completion(true,"")
-            }else{
-                MBProgressHUD.clearHUD()
-                completion(false,message ?? "")
+        defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+        do {
+            // 等待網路請求完成
+            let success = try await NetworkController.shared.reSendVerification(mParameter: mParameter, email: aEmail)
+            if success.result == true {
+                return (true, "")
+            } else {
+                return (false, success.message ?? "未知錯誤")
             }
+            
+        }catch {
+            return (false, error.localizedDescription)
         }
     }
     
     // 完成忘記密碼
-    func resetPasswordInfo(aEmail:String,completion:@escaping(_ isSuccess:Bool, _ message:String)->Void) {
+    @MainActor
+    func resetPasswordInfo(aEmail:String) async -> (isSuccess: Bool, message: String) {
         if newPwTf.isEmpty {
-            completion(false,"NewPasswordNotEntered".localized())
+            return(false,"NewPasswordNotEntered".localized())
         }else if confirmNewPwTf.isEmpty {
-            completion(false,"PasswordIncorrect".localized())
+            return(false,"PasswordIncorrect".localized())
         }else if newPwTf != confirmNewPwTf {
-            completion(false,"PasswordIncorrect".localized())
+            return(false,"PasswordIncorrect".localized())
         }else{
-            NetworkController.shared.resetPasswordInfo(email: aEmail, password: confirmNewPwTf) { result, message in
-                if result == true {
-                    MBProgressHUD.clearHUD()
-                    completion(true,"")
-                }else{
-                    MBProgressHUD.clearHUD()
-                    completion(false,message ?? "")
+            MBProgressHUD.showWait()
+            defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+            do {
+                // 等待網路請求完成
+                let success = try await NetworkController.shared.resetPasswordInfo(email: aEmail, password: confirmNewPwTf)
+                if success.result == true {
+                    return (true, "")
+                } else {
+                    return (false, success.message ?? "未知錯誤")
                 }
+                
+            }catch {
+                return (false, error.localizedDescription)
             }
         }
     }

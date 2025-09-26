@@ -197,8 +197,9 @@ struct ResetPasswordView: View {
                         Spacer()
                             .frame(width: 25)
                         Button(action: {
-                            fpModel.resetPasswordInfo(aEmail: email) { isSuccess, message in
-                                if isSuccess {
+                            Task {
+                                let result = await fpModel.resetPasswordInfo(aEmail: email)
+                                if result.isSuccess {
                                     showAlertView = true
                                     showAlertViewMsg = "ChangeSuccess".localized()
                                     // 三秒後自動關閉
@@ -210,7 +211,7 @@ struct ResetPasswordView: View {
                                     }
                                 }else{
                                     showAlertView = true
-                                    showAlertViewMsg = message
+                                    showAlertViewMsg = result.message
                                     // 三秒後自動關閉
                                     DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                                         withAnimation {
@@ -219,7 +220,6 @@ struct ResetPasswordView: View {
                                     }
                                 }
                             }
-                            
                         }, label: {
                             Text("Confirm")
                                 .frame(maxWidth: .infinity, maxHeight: 35)

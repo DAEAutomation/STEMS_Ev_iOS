@@ -20,13 +20,7 @@ class BindingViewModel: ObservableObject {
             let aToken:String = authManager.getAccessToken() ?? ""
             let aEmail:String = authManager.getUserName() ?? ""
             
-            NetworkController.shared.fetchChargerInfo(accessToken: aToken, email: aEmail , deviceCode: deviceCode) { result, message, bindingData in
-                if result == true {
-                    print("+++\(message)")
-                }else{
-                    print("+++>>\(bindingData?.error_code)")
-                }
-            }
+            
         }
     }
     

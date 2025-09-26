@@ -310,12 +310,13 @@ struct LoginView: View {
                     .frame(width: 25)
                 
                 Button(action: {
-                    siModel.signIn { isSuccess, message in
-                        if isSuccess {
+                    Task {
+                        let signInResult = await siModel.signIn()
+                        if signInResult.isSuccess {
                             session.login()
                         }else{
                             showAlertView = true
-                            showAlertViewMsg = message
+                            showAlertViewMsg = signInResult.message
                             // 三秒後自動關閉
                             DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                                 withAnimation {
@@ -324,7 +325,6 @@ struct LoginView: View {
                             }
                         }
                     }
-                    
                     
                 }, label: {
                     Text("Login")
@@ -425,13 +425,14 @@ struct LoginView: View {
                 Spacer()
                     .frame(width: 25)
                 Button(action: {
-                    suModel.registerAccount { isSuccess, message in
-                        if isSuccess {
+                    Task {
+                        let result = await suModel.registerAccount()
+                        if result.isSuccess {
                             path.append(.second)
                             goNextRegisterVerificationPage = true
                         }else{
                             showAlertView = true
-                            showAlertViewMsg = message
+                            showAlertViewMsg = result.message
                             // 三秒後自動關閉
                             DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                                 withAnimation {

@@ -243,12 +243,13 @@ struct VerificationCodeView: View {
                         Spacer()
                             .frame(width: 25)
                         Button(action: {
-                            suModel.verifyCode(mParameter: "register", aEmail: email, completion: { isSuccess, message in
-                                if isSuccess {
+                            Task {
+                                let result = await suModel.verifyCode(mParameter: "register", aEmail: email)
+                                if result.isSuccess {
                                     path.append(.third)
                                 }else{
                                     showAlertView = true
-                                    showAlertViewMsg = message
+                                    showAlertViewMsg = result.message
                                     // 三秒後自動關閉
                                     DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                                         withAnimation {
@@ -256,7 +257,7 @@ struct VerificationCodeView: View {
                                         }
                                     }
                                 }
-                            })
+                            }
                             
                         }, label: {
                             Text("Verify")
@@ -286,8 +287,9 @@ struct VerificationCodeView: View {
                     .frame(height: 30)
                 HStack {
                     Button(action: {
-                        suModel.reSendVerifyCode(mParameter: "register", aEmail: email, completion: { isSuccess, message in
-                            if isSuccess {
+                        Task {
+                            let result = await suModel.reSendVerifyCode(mParameter: "register", aEmail: email)
+                            if result.isSuccess {
                                 showAlertView = true
                                 showAlertViewMsg = "VerificationCodeSent".localized()
                                 // 三秒後自動關閉
@@ -298,7 +300,7 @@ struct VerificationCodeView: View {
                                 }
                             }else{
                                 showAlertView = true
-                                showAlertViewMsg = message
+                                showAlertViewMsg = result.message
                                 // 三秒後自動關閉
                                 DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                                     withAnimation {
@@ -306,7 +308,7 @@ struct VerificationCodeView: View {
                                     }
                                 }
                             }
-                        })
+                        }
                         
                     }, label: {
                         Text("ResendVerificationCode")
