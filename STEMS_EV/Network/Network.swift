@@ -246,4 +246,168 @@ struct NetworkController {
         dataTask.resume()
         
     }
+    
+    //MARK: - Refresh Token
+    
+    mutating func refreshToken(aToken:String, rToken:String, completion:@escaping(_ result: Bool?, _ message: String?, _ tokenData: TokenData?) -> Void) {
+        let langCode = "zh-Hant"
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.setValue(aToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = "d=refresh&refresh-token=\(rToken)".data(using: .utf8)
+        let dataTask = session.dataTask(with: request) { (data, response, error) in
+            if error == nil {
+                if let data = data {
+                    do {
+                        let parseData = try JSONDecoder().decode(EvToken.self, from: data)
+                        let result = parseData.result
+                        let message = parseData.message
+                        let dataObject = parseData.data
+                        if (result == true){
+                            completion(result, message,dataObject)
+                        }else{
+                            completion(result, message,dataObject)
+                        }
+                    }catch {
+                        completion(false,"error_in_receiving_data_from_server".localized(),nil)
+                    }
+                }
+            }else{
+                completion(false,"ConfirmNetworkConnected".localized(),nil)
+                print(error!)
+            }
+        }
+        dataTask.resume()
+    }
+    
+    //MARK: - 綁定
+    
+    //查詢充電樁資訊
+    mutating func fetchChargerInfo(accessToken:String, email:String, deviceCode:String, completion:@escaping(_ result: Bool?, _ message: String?, _ bindingData: BindingData?) -> Void) {
+        let langCode = "zh-Hant"
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.setValue(accessToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = "d=device-binding&m=query&email=\(email)&device-code=\(deviceCode)".data(using: .utf8)
+        let dataTask = session.dataTask(with: request) { (data, response, error) in
+            if error == nil {
+                if let data = data {
+                    do {
+                        let parseData = try JSONDecoder().decode(EvBinding.self, from: data)
+                        let result = parseData.result
+                        let message = parseData.message
+                        let dataObject = parseData.data
+                        if (result == true){
+                            completion(result, message,dataObject)
+                        }else{
+                            completion(result, message,dataObject)
+                        }
+                    }catch {
+                        completion(false,"error_in_receiving_data_from_server".localized(),nil)
+                    }
+                }
+            }else{
+                completion(false,"ConfirmNetworkConnected".localized(),nil)
+                print(error!)
+            }
+        }
+        dataTask.resume()
+    }
+    
+    //綁定充電樁-有配對碼
+    mutating func bindChargerByCaptcha(accessToken:String, email:String, memberID:String, deviceCode:String, chargerID:String, pairCaptcha:String, completion:@escaping(_ result: Bool?, _ message: String?, _ bindingData: BindingData?) -> Void) {
+        let langCode = "zh-Hant"
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.setValue(accessToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = "d=device-binding&m=bind&email=\(email)&member-id=\(memberID)&device-code=\(deviceCode)&charger-id=\(chargerID)&pair-captcha=\(pairCaptcha)".data(using: .utf8)
+        let dataTask = session.dataTask(with: request) { (data, response, error) in
+            if error == nil {
+                if let data = data {
+                    do {
+                        let parseData = try JSONDecoder().decode(EvBinding.self, from: data)
+                        let result = parseData.result
+                        let message = parseData.message
+                        let dataObject = parseData.data
+                        if (result == true){
+                            completion(result, message,dataObject)
+                        }else{
+                            completion(result, message,dataObject)
+                        }
+                    }catch {
+                        completion(false,"error_in_receiving_data_from_server".localized(),nil)
+                    }
+                }
+            }else{
+                completion(false,"ConfirmNetworkConnected".localized(),nil)
+                print(error!)
+            }
+        }
+        dataTask.resume()
+    }
+    
+    //綁定充電樁-無配對碼
+    mutating func bindCharger(accessToken:String, email:String, memberID:String, deviceCode:String, chargerID:String, completion:@escaping(_ result: Bool?, _ message: String?, _ bindingData: BindingData?) -> Void) {
+        let langCode = "zh-Hant"
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.setValue(accessToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = "d=device-binding&m=bind&email=\(email)&member-id=\(memberID)&device-code=\(deviceCode)&charger-id=\(chargerID)".data(using: .utf8)
+        let dataTask = session.dataTask(with: request) { (data, response, error) in
+            if error == nil {
+                if let data = data {
+                    do {
+                        let parseData = try JSONDecoder().decode(EvBinding.self, from: data)
+                        let result = parseData.result
+                        let message = parseData.message
+                        let dataObject = parseData.data
+                        if (result == true){
+                            completion(result, message,dataObject)
+                        }else{
+                            completion(result, message,dataObject)
+                        }
+                    }catch {
+                        completion(false,"error_in_receiving_data_from_server".localized(),nil)
+                    }
+                }
+            }else{
+                completion(false,"ConfirmNetworkConnected".localized(),nil)
+                print(error!)
+            }
+        }
+        dataTask.resume()
+    }
+    
+    // 解除綁定充電樁
+    
+    mutating func unbindCharger(accessToken:String, email:String, memberID:String, deviceCode:String, chargerID:String, completion:@escaping(_ result: Bool?, _ message: String?, _ bindingData: BindingData?) -> Void) {
+        let langCode = "zh-Hant"
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.setValue(accessToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = "d=device-binding&m=unbind&email=\(email)&member-id=\(memberID)&device-code=\(deviceCode)&charger-id=\(chargerID)".data(using: .utf8)
+        let dataTask = session.dataTask(with: request) { (data, response, error) in
+            if error == nil {
+                if let data = data {
+                    do {
+                        let parseData = try JSONDecoder().decode(EvBinding.self, from: data)
+                        let result = parseData.result
+                        let message = parseData.message
+                        let dataObject = parseData.data
+                        if (result == true){
+                            completion(result, message,dataObject)
+                        }else{
+                            completion(result, message,dataObject)
+                        }
+                    }catch {
+                        completion(false,"error_in_receiving_data_from_server".localized(),nil)
+                    }
+                }
+            }else{
+                completion(false,"ConfirmNetworkConnected".localized(),nil)
+                print(error!)
+            }
+        }
+        dataTask.resume()
+    }
 }

@@ -38,6 +38,7 @@ struct BindingView: View {
                 DataScannerRepresentable { value in
                     if let value = value {
                         bModel.deviceCode = value
+                        bModel.fetchChargerInfo()
                         bModel.bindDevice(deviceCode: value)
                         if value != "" {
                             isShowingBottomSheet = true

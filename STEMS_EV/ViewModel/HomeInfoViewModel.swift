@@ -9,7 +9,7 @@ import SwiftUI
 
 class HomeInfoViewModel: ObservableObject {
     
-    @StateObject private var authManager = AuthenticationManager.shared
+    private let authManager = AuthenticationManager.shared
     
     func getInfo() {
         
