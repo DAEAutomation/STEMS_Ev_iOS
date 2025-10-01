@@ -191,13 +191,13 @@ struct NetworkController {
     
     //MARK: - Refresh Token
     
-    func refreshToken(aToken:String, rToken:String) async throws -> EvToken {
+    func refreshToken(aToken:String, rToken:String, aEmail:String) async throws -> EvToken {
         let langCode = "zh-Hant"
         var request = createBaseRequest()
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(aToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=refresh&refresh-token=\(rToken)".data(using: .utf8)
+        request.httpBody = "d=refresh&refresh-token=\(rToken)&email=\(aEmail)".data(using: .utf8)
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvToken.self, from: data)
@@ -213,10 +213,56 @@ struct NetworkController {
         
     }
     
+    //MARK: - Charger Device
+    
+    //單一裝置查詢
+    func fetchSingleDeviceData(accessToken:String, email:String, deviceCode:String) async throws -> EvSingleDevice {
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.setValue(accessToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = "d=device&m=query&email=\(email)&device-code=\(deviceCode)".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvSingleDevice.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+    }
+    
+    //列出全部裝置
+    func fetchMultipleDeviceData(accessToken:String, email:String) async throws -> EvMultipleDevice {
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.setValue(accessToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = "d=device&m=list&email=\(email)".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvMultipleDevice.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+    }
+    
     //MARK: - 綁定
     
     //查詢充電樁資訊
-    func fetchChargerInfo(accessToken:String, email:String, deviceCode:String) async throws -> EvBinding {
+    func fetchChargerInfo(accessToken:String, email:String, deviceCode:String) async throws -> EvChargerInfo {
         let langCode = "zh-Hant"
         var request = createBaseRequest()
         request.httpMethod = "POST"
@@ -225,7 +271,7 @@ struct NetworkController {
         request.httpBody = "d=device-binding&m=query&email=\(email)&device-code=\(deviceCode)".data(using: .utf8)
         do {
             let (data, _) = try await session.data(for: request)
-            let parseData = try JSONDecoder().decode(EvBinding.self, from: data)
+            let parseData = try JSONDecoder().decode(EvChargerInfo.self, from: data)
             
             return parseData
         }catch let error as DecodingError {
@@ -238,7 +284,7 @@ struct NetworkController {
     }
     
     //綁定充電樁-有配對碼
-    func bindChargerByCaptcha(accessToken:String, email:String, memberID:String, deviceCode:String, chargerID:String, pairCaptcha:String) async throws -> EvBinding {
+    func bindChargerByCaptcha(accessToken:String, email:String, memberID:Int, deviceCode:String, chargerID:Int, pairCaptcha:String) async throws -> EvBinding {
         let langCode = "zh-Hant"
         var request = createBaseRequest()
         request.httpMethod = "POST"
@@ -260,7 +306,7 @@ struct NetworkController {
     }
     
     //綁定充電樁-無配對碼
-    func bindCharger(accessToken:String, email:String, memberID:String, deviceCode:String, chargerID:String) async throws -> EvBinding  {
+    func bindCharger(accessToken:String, email:String, memberID:Int, deviceCode:String, chargerID:Int) async throws -> EvBinding  {
         let langCode = "zh-Hant"
         var request = createBaseRequest()
         request.httpMethod = "POST"
@@ -282,7 +328,7 @@ struct NetworkController {
     }
     
     // 解除綁定充電樁
-    func unbindCharger(accessToken:String, email:String, memberID:String, deviceCode:String, chargerID:String) async throws -> EvBinding {
+    func unbindCharger(accessToken:String, email:String, memberID:Int, deviceCode:String, chargerID:Int) async throws -> EvBinding {
         let langCode = "zh-Hant"
         var request = createBaseRequest()
         request.httpMethod = "POST"

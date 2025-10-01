@@ -13,6 +13,7 @@ class HomeInfoViewModel: ObservableObject {
     
     func getInfo() {
         
+        print(">> Home email = \(authManager.getUserName())")
         print(">> Home accessToken = \(authManager.getAccessToken())")
         print(">> Home refreshToken = \(authManager.getRefreshToken())")
     }

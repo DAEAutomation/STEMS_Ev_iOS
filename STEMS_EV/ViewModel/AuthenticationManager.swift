@@ -60,6 +60,10 @@ class AuthenticationManager: ObservableObject {
         keychain.set(refreshToken, forKey: refreshTokenKey)
     }
     
+    func saveAccessTokens(accessToken: String) {
+        keychain.set(accessToken, forKey: accessTokenKey)
+    }
+    
     // MARK: - 讀取 Access Token
     func getAccessToken() -> String? {
         return keychain.get(accessTokenKey)

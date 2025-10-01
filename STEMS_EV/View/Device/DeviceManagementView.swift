@@ -8,10 +8,20 @@
 import SwiftUI
 
 struct DeviceManagementView: View {
-
+    @StateObject private var dModel = DeviceViewModel()
+    @StateObject private var bModel = BindingViewModel()
     @State var isShowingBottomSheet = false
+    @State var isHaveDevice = false
+    @State private var devices:[MultipleChargerData] = []
+    @State private var selectDeviceCode: String = ""
+    @State private var selectChargerID: Int = 0
+    @State private var selectChargerName: String = ""
+    @State private var goNextBindingPage = false
     @Environment(\.dismiss) private var dismiss
     var dismissAction: () -> Void
+    @State private var showAlertView: Bool = false
+    @State private var showAlertViewMsg: String = ""
+    
     
     var body: some View {
         ZStack {
@@ -47,81 +57,154 @@ struct DeviceManagementView: View {
                             Image("ArrowBendUpLeft")
                         })
                         Spacer()
+                        Button(action: {
+                            goNextBindingPage = true
+                        },
+                        label: {
+                            Image("Plus")
+                        })
+                        Spacer()
+                            .frame(width: 20)
                     }
                     .padding(.leading,10)
                 }
-                ScrollView {
-                    LazyVStack {
-                        HStack {
-                            Text("B1-2223")
-                                .foregroundStyle(.white)
-                                .font(.title)
-                                .bold()
-                            Spacer()
-                        }
-                        .padding(.top, 20)
-                        .padding(.leading, 20)
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 20)
-                                .fill(grayColorHalfOpacity)
-                                .frame(height: 80)
-                            HStack {
-                                Spacer()
-                                    .frame(width: 30)
-                                VStack (alignment: .leading){
-                                    Spacer()
-                                        .frame(height: 15)
-                                    Text("充電樁編號")
-                                        .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
-                                    Spacer()
-                                        .frame(height: 10)
-                                    Text("Item1 ")
-                                        .foregroundStyle(Color.white)
-                                        .font(.title)
-                                    Spacer()
-                                        .frame(height: 15)
+                if isHaveDevice {
+                    ScrollView {
+                        Spacer()
+                            .frame(height: 20)
+                        LazyVStack {
+                            ForEach(0..<devices.count, id: \.self) { index in
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 20)
+                                        .fill(grayColorHalfOpacity)
+                                        .frame(height: 80)
+                                    HStack {
+                                        Spacer()
+                                            .frame(width: 30)
+                                        VStack (alignment: .leading){
+                                            Spacer()
+                                                .frame(height: 15)
+                                            Text(devices[index].field_name ?? "")
+                                                .foregroundStyle(Color.white)
+                                                .font(.title3)
+                                            Spacer()
+                                                .frame(height: 10)
+                                            Text(devices[index].device_code ?? "")
+                                                .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
+                                                .font(.subheadline)
+                                            Spacer()
+                                                .frame(height: 15)
+                                        }
+                                        Spacer()
+                                        Button(action: {
+                                            isShowingBottomSheet.toggle()
+                                            selectDeviceCode = devices[index].device_code ?? ""
+                                            selectChargerID = devices[index].charger_id ?? 0
+                                            selectChargerName = devices[index].charger_name ?? ""
+                                        }, label: {
+                                            Text("Unbind")
+                                                .frame(maxWidth: 100, maxHeight: 40)
+                                                .foregroundStyle(.white)
+                                                .font(.headline)
+                                                .background(Color.red,
+                                                            in: RoundedRectangle(
+                                                                cornerRadius: 16,
+                                                                style: .continuous
+                                                            ))
+                                        })
+                                        Spacer()
+                                            .frame(width: 20)
+                                    }
+                                    
                                 }
-                                Spacer()
-                                
+                                .padding(EdgeInsets(top: 0, leading: 5, bottom: 0, trailing: 5))
+                                .onTapGesture {
+                                    
+                                }
                             }
-                            
                         }
-                        .padding(EdgeInsets(top: 0, leading: 5, bottom: 0, trailing: 5))
-                        .onTapGesture {
-                            
+                    }
+                }else{
+                    Spacer()
+                        .frame(height: 30)
+                    HStack {
+                        Spacer()
+                            .frame(width: 15)
+                        Text("NotBound")
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
+                            .font(.title3)
+                        Spacer()
+                    }
+                    Spacer()
+                }
+                
+            }
+            .onAppear {
+                Task {
+                    let result = await dModel.fetchMultipleDevice()
+                    if result.isSuccess {
+                        let count = result.multipleDeviceData?.chargers?.count ?? 0
+                        if count > 0 {
+                            isHaveDevice = true
+                            let chargers:[MultipleChargerData] = result.multipleDeviceData?.chargers ?? []
+                            devices = chargers
                         }
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 20)
-                                .fill(grayColorHalfOpacity)
-                                .frame(height: 80)
-                            HStack {
-                                Spacer()
-                                    .frame(width: 30)
-                                Text("Unbind")
-                                    .foregroundStyle(Color.red)
-                                    .font(.title3)
-                                Spacer()
-                                Image("CaretRight")
-                                Spacer()
-                                    .frame(width : 20)
+                    }else{
+                        showAlertView = true
+                        showAlertViewMsg = result.message
+                        // 三秒後自動關閉
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                            withAnimation {
+                                showAlertView = false
                             }
-                            
-                        }
-                        .padding(EdgeInsets(top: 0, leading: 5, bottom: 0, trailing: 5))
-                        .onTapGesture {
-                            isShowingBottomSheet.toggle()
                         }
                     }
                 }
             }
+            .navigationDestination(isPresented: $goNextBindingPage) {
+                BindingView(dismissAction: {})
+            }
 
-            BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "XXXX", oneBtnText: "Unbind", twoBtnText: "Cancel", oneBtnColor: Color.red, oneBtnAction: {
-                
+            BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "\("ConfirmActionPrefix".localized()) \(selectChargerName) \("Unbind".localized())?", oneBtnText: "Unbind", twoBtnText: "Cancel", oneBtnColor: Color.red, oneBtnAction: {
+                Task {
+                    let result = await bModel.unBindDevice(deviceCode: selectDeviceCode, chargerID: selectChargerID)
+                    if result.isSuccess {
+                        showAlertView = true
+                        showAlertViewMsg = "UnbindSuccess".localized()
+                        // 三秒後自動關閉
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                            withAnimation {
+                                showAlertView = false
+                                dismiss()
+                                dismissAction()
+                            }
+                        }
+                    }else{
+                        showAlertView = true
+                        showAlertViewMsg = result.message
+                        // 三秒後自動關閉
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                            withAnimation {
+                                showAlertView = false
+                            }
+                        }
+                    }
+                }
             }, twoBtnAction: {
                 isShowingBottomSheet.toggle()
             })), onDismiss: {})
         }
         .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
+        // 用 overlay 蓋在最上層
+        .overlay {
+            if showAlertView {
+                // Alert 本體
+                AlertView(alertMessage: showAlertViewMsg)
+                    .transition(.scale) // 動畫效果
+                    .zIndex(1) // 確保在最上層
+            }
+        }
+        .animation(.easeInOut, value: showAlertView)
     }
 }
 

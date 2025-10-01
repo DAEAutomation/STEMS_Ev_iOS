@@ -15,7 +15,7 @@ struct CreditInfoView: View {
     @FocusState var isInputActive: Bool
     @Environment(\.dismiss) private var dismiss
     var dismissAction: () -> Void
-    
+    @State private var isScanning = true   // 控制是否掃描中
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
@@ -35,14 +35,14 @@ struct CreditInfoView: View {
             
             if qrOrInput {
                 // 系統內建掃描器
-                DataScannerRepresentable { value in
+                DataScannerRepresentable(onRecognize: { value in
                     if let value = value {
                         if value != "" {
                             isShowingBottomSheet = true
                         }
                     }
                     
-                }
+                }, isScanning: $isScanning) 
                 .ignoresSafeArea()
             }
             VStack {

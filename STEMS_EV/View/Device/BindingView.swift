@@ -15,6 +15,11 @@ struct BindingView: View {
     @FocusState var isInputActive: Bool
     @Environment(\.dismiss) private var dismiss
     var dismissAction: () -> Void
+    @State private var showAlertView: Bool = false
+    @State private var showAlertViewMsg: String = ""
+    @State private var isScanning = true   // 控制是否掃描中
+    @State private var fieldName:String = ""
+    @State private var chargerName:String = ""
     
     var body: some View {
         ZStack {
@@ -35,18 +40,63 @@ struct BindingView: View {
             
             if qrOrInput {
                 // 系統內建掃描器
-                DataScannerRepresentable { value in
+                DataScannerRepresentable(onRecognize: { value in
                     if let value = value {
                         bModel.deviceCode = value
-                        bModel.fetchChargerInfo()
-                        bModel.bindDevice(deviceCode: value)
-                        if value != "" {
-                            isShowingBottomSheet = true
+                        
+                        Task {
+                            let result = await bModel.fetchChargerInfo()
+                            if result.isSuccess {
+                                if result.chargerData?.pair_enable == true {
+                                    //有配對碼
+                                    isShowingBottomSheet = true
+                                    self.fieldName = result.chargerData?.field_name ?? ""
+                                    self.chargerName = result.chargerData?.charger_name ?? ""
+                                }else{
+                                    //無配對碼
+                                    Task {
+                                        let bindResult = await bModel.bindDevice()
+                                        if bindResult.isSuccess {
+                                            showAlertView = true
+                                            showAlertViewMsg = "BindSuccess".localized()
+                                            // 三秒後自動關閉
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                                withAnimation {
+                                                    showAlertView = false
+                                                    dismiss()
+                                                    dismissAction()
+                                                }
+                                            }
+                                        }else{
+                                            showAlertView = true
+                                            showAlertViewMsg = bindResult.message
+                                            // 三秒後自動關閉
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                                withAnimation {
+                                                    showAlertView = false
+                                                    isScanning = true //再次啟動掃描
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }else{
+                                showAlertView = true
+                                showAlertViewMsg = result.message
+                                // 三秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                    withAnimation {
+                                        showAlertView = false
+                                        isScanning = true //再次啟動掃描
+                                    }
+                                }
+                            }
                         }
                     }
                     
-                }
+                }, isScanning: $isScanning)
                 .ignoresSafeArea()
+                
             }
        
             VStack {
@@ -107,6 +157,7 @@ struct BindingView: View {
                         Button(action: {
                             withAnimation {
                                 qrOrInput = false
+                                bModel.deviceCode = ""
                             }
                         }, label: {
                             Text("BindWithNumber")
@@ -168,7 +219,54 @@ struct BindingView: View {
                         .frame(height: 60)
                     
                     Button(action: {
-                        isShowingBottomSheet = true
+                        Task {
+                            let result = await bModel.fetchChargerInfo()
+                            if result.isSuccess {
+                                if result.chargerData?.pair_enable == true {
+                                    //有配對碼
+                                    isShowingBottomSheet = true
+                                    self.fieldName = result.chargerData?.field_name ?? ""
+                                    self.chargerName = result.chargerData?.charger_name ?? ""
+                                }else{
+                                    //無配對碼
+                                    Task {
+                                        let bindResult = await bModel.bindDevice()
+                                        if bindResult.isSuccess {
+                                            showAlertView = true
+                                            showAlertViewMsg = "BindSuccess".localized()
+                                            // 三秒後自動關閉
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                                withAnimation {
+                                                    showAlertView = false
+                                                    dismiss()
+                                                    dismissAction()
+                                                }
+                                            }
+                                        }else{
+                                            showAlertView = true
+                                            showAlertViewMsg = bindResult.message
+                                            // 三秒後自動關閉
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                                withAnimation {
+                                                    showAlertView = false
+                                                    isScanning = true //再次啟動掃描
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }else{
+                                showAlertView = true
+                                showAlertViewMsg = result.message
+                                // 三秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                    withAnimation {
+                                        showAlertView = false
+                                        isScanning = true //再次啟動掃描
+                                    }
+                                }
+                            }
+                        }
                     }, label: {
                         Text("BindConnection")
                             .frame(maxWidth: .infinity, maxHeight: 40)
@@ -205,6 +303,7 @@ struct BindingView: View {
                         Button(action: {
                             withAnimation {
                                 qrOrInput = false
+                                bModel.deviceCode = ""
                             }
                         }, label: {
                             Text("BindWithNumber")
@@ -220,13 +319,55 @@ struct BindingView: View {
             }
             .ignoresSafeArea(edges: .bottom)
 
-            BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(ScannerSheetWithInputView(projectName: "台科電", deviceName: "B1-1111", oneBtnAction: { inputCode in
-                bModel.bindDevice(pairingCode: inputCode)
+            BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(ScannerSheetWithInputView(projectName: fieldName, deviceName: chargerName, oneBtnAction: { inputCode in
+                Task {
+                    let result = await bModel.bindDevice(pairingCode: inputCode)
+                    if result.isSuccess {
+                        showAlertView = true
+                        showAlertViewMsg = "BindSuccess".localized()
+                        // 三秒後自動關閉
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                            withAnimation {
+                                showAlertView = false
+                                dismiss()
+                                dismissAction()
+                            }
+                        }
+                    }else{
+                        showAlertView = true
+                        showAlertViewMsg = result.message
+                        // 三秒後自動關閉
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                            withAnimation {
+                                showAlertView = false
+                            }
+                        }
+                    }
+                }
             }, twoBtnAction: {
                 isShowingBottomSheet = false
-            })), onDismiss: {})
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    isScanning = true
+                }
+                
+            })), onDismiss: {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    isScanning = true
+                }
+            })
         }
         .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
+        // 用 overlay 蓋在最上層
+        .overlay {
+            if showAlertView {
+                // Alert 本體
+                AlertView(alertMessage: showAlertViewMsg)
+                    .transition(.scale) // 動畫效果
+                    .zIndex(1) // 確保在最上層
+            }
+        }
+        .animation(.easeInOut, value: showAlertView)
+        
     }
 }
 

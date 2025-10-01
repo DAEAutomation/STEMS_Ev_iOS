@@ -50,6 +50,7 @@ struct HomeInfoView: View {
                             withAnimation {
                                 goNextBindingPage = true
                                 showTabBar(false)
+                                hModel.getInfo()
                             }
                         }) {
                             Image("AddProject")

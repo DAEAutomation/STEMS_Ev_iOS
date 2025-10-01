@@ -16,3 +16,9 @@ public let ApiDomain:String = "https://stemsev.dae.tw/"
 public let grayColor = Color(red: 44/255, green: 44/255, blue: 44/255).opacity(1)
 public let grayColorHalfOpacity = Color(red: 44/255, green: 44/255, blue: 44/255).opacity(0.8)
 
+// MARK: - Request 輔助列舉
+public enum RequestResult {
+    case success
+    case tokenExpired
+    case failure(String)
+}

@@ -33,6 +33,7 @@ class LoginViewModel: ObservableObject {
                         self.authManager.saveTokens(accessToken: access_token, refreshToken: refresh_token)
                         print(">> accessToken = \(access_token)")
                         print(">> refreshToken = \(refresh_token)")
+                        self.authManager.saveCredentials(username: accountTf, password: pwTf)
                         let account = success.data?.email ?? ""
                         let encryEmail: String = EvAES.encryptText(value: account)
                         UserDefaults.EvInfo.save(value: encryEmail, forKey: .E1)

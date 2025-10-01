@@ -111,3 +111,7 @@
 "VerificationCodeSent" = "驗證碼已寄到信箱，請立即輸入驗證碼";
 "ChangeSuccess" = "變更成功";
 "AccountNotEntered" = "尚未輸入帳號";
+"NotBound" = "尚未綁定";
+"ConfirmActionPrefix" = "是否要將";
+"UnbindSuccess" = "解除綁定成功";
+"BindSuccess" = "綁定成功";
