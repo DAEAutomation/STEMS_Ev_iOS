@@ -11,6 +11,8 @@ struct ChangeNameView: View {
     @StateObject private var sModel = SettingViewModel()
     @FocusState var isInputActive: Bool
     @Environment(\.dismiss) private var dismiss
+    @State private var showAlertView: Bool = false
+    @State private var showAlertViewMsg: String = ""
     
     var body: some View {
         ZStack {
@@ -50,13 +52,13 @@ struct ChangeNameView: View {
                 Spacer()
                     .frame(height: 100)
                 ZStack (alignment: .leading){
-                    if sModel.userNameTf.isEmpty{
+                    if sModel.accountNameTf.isEmpty{
                         Text("Name")
                             .font(.callout)
                             .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
                             .padding(.leading,20)
                     }
-                    TextField("",text:$sModel.userNameTf)
+                    TextField("",text:$sModel.accountNameTf)
                         .focused($isInputActive)
                         .foregroundColor(.white)
                         .padding(.leading,20)
@@ -79,7 +81,30 @@ struct ChangeNameView: View {
                 Spacer()
                     .frame(height: 50)
                 Button(action: {
-                    
+                    Task {
+                        let result = await sModel.changeName()
+                        if result.isSuccess {
+                            sModel.saveAccountName(aName: sModel.accountNameTf)
+                            showAlertView = true
+                            showAlertViewMsg = "ChangeSuccess".localized()
+                            // 三秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                withAnimation {
+                                    showAlertView = false
+                                    dismiss()
+                                }
+                            }
+                        }else{
+                            showAlertView = true
+                            showAlertViewMsg = result.message
+                            // 三秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                withAnimation {
+                                    showAlertView = false
+                                }
+                            }
+                        }
+                    }
                 }, label: {
                     Text("ConfirmChanges")
                         .frame(maxWidth: .infinity, maxHeight: 40)
@@ -110,6 +135,17 @@ struct ChangeNameView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
+        
+        // 用 overlay 蓋在最上層
+        .overlay {
+            if showAlertView {
+                // Alert 本體
+                AlertView(alertMessage: showAlertViewMsg)
+                    .transition(.scale) // 動畫效果
+                    .zIndex(1) // 確保在最上層
+            }
+        }
+        .animation(.easeInOut, value: showAlertView)
     }
 }
 

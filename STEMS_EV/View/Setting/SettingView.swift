@@ -8,11 +8,11 @@
 import SwiftUI
 
 struct SettingView: View {
-
+    @StateObject private var sModel = SettingViewModel()
     @State var isShowingBottomSheet = false
     @State private var goNextPageByName = false
-    @State private var goNextPageByMail = false
     @State private var goNextPageByPw = false
+    @State private var accountName:String = ""
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject var session: SessionManager
     var dismissAction: () -> Void
@@ -113,7 +113,7 @@ struct SettingView: View {
                                         .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
                                     Spacer()
                                         .frame(height: 10)
-                                    Text("台科電")
+                                    Text(accountName)
                                         .foregroundStyle(Color.white)
                                         .font(.title3)
                                     Spacer()
@@ -148,24 +148,17 @@ struct SettingView: View {
                                         .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
                                     Spacer()
                                         .frame(height: 10)
-                                    Text("dae@gmail.com")
+                                    Text(sModel.getEmail())
                                         .foregroundStyle(Color.white)
                                         .font(.title3)
                                     Spacer()
                                         .frame(height: 15)
                                 }
                                 Spacer()
-                                Image("CaretRight")
-                                Spacer()
-                                    .frame(width : 20)
                             }
                         }
                         .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
-                        .onTapGesture {
-                            withAnimation {
-                                goNextPageByMail = true
-                            }
-                        }
+                        
                         //<-----變更密碼----->
                         ZStack {
                             RoundedRectangle(cornerRadius: 20)
@@ -365,11 +358,11 @@ struct SettingView: View {
             .navigationDestination(isPresented: $goNextPageByName) {
                 ChangeNameView() // 跳轉至『變更名稱』頁面
             }
-            .navigationDestination(isPresented: $goNextPageByMail) {
-                ChangeMailView() // 跳轉至『變更信箱』頁面
-            }
             .navigationDestination(isPresented: $goNextPageByPw) {
                 ChangePwView() // 跳轉至『變更密碼』頁面
+            }
+            .onAppear {
+                accountName = sModel.getAccountName()
             }
            
             BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "ConfirmLogout".localized(), oneBtnText: "Logout", twoBtnText: "Cancel", oneBtnColor: Color.red, oneBtnAction: {
