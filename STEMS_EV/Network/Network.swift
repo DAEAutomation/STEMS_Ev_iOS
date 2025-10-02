@@ -349,6 +349,29 @@ struct NetworkController {
         }
     }
     
+    //MARK: - Data
+    
+    func fetchElectricityUsage(accessToken:String, email:String, deviceCode:String) async throws -> EvData{
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.setValue(accessToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = "d=data&email=\(email)&device-code=\(deviceCode)".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvData.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+    }
+    
     //MARK: - Config
     
     // 更改姓名

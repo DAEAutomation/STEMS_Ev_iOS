@@ -17,6 +17,18 @@ struct HomeInfoView: View {
     @State private var devices:[MultipleChargerData] = []
     @State private var currentSelectDeviceCode:String = ""
     @State private var currentSelectChargerName:String = ""
+    @State private var showAlertView: Bool = false
+    @State private var showAlertViewMsg: String = ""
+    
+    @State private var rate:String = ""
+    @State private var creditAmount:String = ""
+    @State private var todayValue:String = ""
+    @State private var todayAmount:String = ""
+    @State private var yesterdayValue:String = ""
+    @State private var yesterdayAmount:String = ""
+    @State private var currentMonthValue:String = ""
+    @State private var currentMonthAmount:String = ""
+    
     let showTabBar: (Bool) -> Void
     // 設定兩欄的 GridItem 配置
     let columns = [
@@ -135,6 +147,28 @@ struct HomeInfoView: View {
                     currentSelectChargerName = chargerName
                     isShowingBottomSheet = false
                     showTabBar(true)
+                    Task {
+                        let electricityUsageResult = await hModel.electricityUsageData(aDeviceCode: currentSelectDeviceCode)
+                        if electricityUsageResult.isSuccess {
+                            creditAmount = electricityUsageResult.usageData?.credit_amount ?? ""
+                            rate = electricityUsageResult.usageData?.rate ?? "0.0"
+                            todayValue = electricityUsageResult.usageData?.consumption?.today_value ?? ""
+                            todayAmount = electricityUsageResult.usageData?.consumption?.today_amount ?? ""
+                            yesterdayValue = electricityUsageResult.usageData?.consumption?.yesterday_value ?? ""
+                            yesterdayAmount = electricityUsageResult.usageData?.consumption?.yesterday_amount ?? ""
+                            currentMonthValue = electricityUsageResult.usageData?.consumption?.current_month_value ?? ""
+                            currentMonthAmount = electricityUsageResult.usageData?.consumption?.current_month_amount ?? ""
+                        }else{
+                            showAlertView = true
+                            showAlertViewMsg = electricityUsageResult.message
+                            // 三秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                withAnimation {
+                                    showAlertView = false
+                                }
+                            }
+                        }
+                    }
                     
                 })), onDismiss: {
                     showTabBar(true)
@@ -151,12 +185,43 @@ struct HomeInfoView: View {
                             devices = chargers
                             currentSelectDeviceCode = devices[0].device_code ?? ""
                             currentSelectChargerName = devices[0].charger_name ?? ""
+                            
+                            let electricityUsageResult = await hModel.electricityUsageData(aDeviceCode: currentSelectDeviceCode)
+                            if electricityUsageResult.isSuccess {
+                                creditAmount = electricityUsageResult.usageData?.credit_amount ?? ""
+                                rate = electricityUsageResult.usageData?.rate ?? "0.0"
+                                todayValue = electricityUsageResult.usageData?.consumption?.today_value ?? ""
+                                todayAmount = electricityUsageResult.usageData?.consumption?.today_amount ?? ""
+                                yesterdayValue = electricityUsageResult.usageData?.consumption?.yesterday_value ?? ""
+                                yesterdayAmount = electricityUsageResult.usageData?.consumption?.yesterday_amount ?? ""
+                                currentMonthValue = electricityUsageResult.usageData?.consumption?.current_month_value ?? ""
+                                currentMonthAmount = electricityUsageResult.usageData?.consumption?.current_month_amount ?? ""
+                            }else{
+                                showAlertView = true
+                                showAlertViewMsg = electricityUsageResult.message
+                                // 三秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                    withAnimation {
+                                        showAlertView = false
+                                    }
+                                }
+                            }
                         }
                     }else{
                         isHaveDevice = false
                     }
                 }
             }
+            // 用 overlay 蓋在最上層
+            .overlay {
+                if showAlertView {
+                    // Alert 本體
+                    AlertView(alertMessage: showAlertViewMsg)
+                        .transition(.scale) // 動畫效果
+                        .zIndex(1) // 確保在最上層
+                }
+            }
+            .animation(.easeInOut, value: showAlertView)
         }
     }
     
@@ -193,7 +258,7 @@ struct HomeInfoView: View {
                                     .frame(width: 25)
                                 Image("MainPiggyBank")
                                     .foregroundStyle(Color.white)
-                                Text("$5000")
+                                Text("$\(creditAmount)")
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                 Spacer()
@@ -227,7 +292,7 @@ struct HomeInfoView: View {
                             .frame(width: 20)
                         Text("當前費率")
                             .foregroundStyle(.white)
-                        Text("$4.2")
+                        Text("$\(rate)")
                             .foregroundStyle(.white)
                         Text("元/度")
                             .foregroundStyle(.white)
@@ -279,7 +344,7 @@ struct HomeInfoView: View {
                                     .foregroundStyle(Color.white)
                                 Spacer()
                                     .frame(width: 15)
-                                Text("$9000")
+                                Text("$\(creditAmount)")
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                 
@@ -371,7 +436,7 @@ struct HomeInfoView: View {
                                     .frame(width: 25)
                                 Image("MainPiggyBank")
                                     .foregroundStyle(Color.white)
-                                Text("$5000")
+                                Text("$\(creditAmount)")
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                 Spacer()
@@ -454,7 +519,7 @@ struct HomeInfoView: View {
                                     .frame(width: 25)
                                 Image("MainPiggyBank")
                                     .foregroundStyle(Color.white)
-                                Text("$5000")
+                                Text("$\(creditAmount)")
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                 Spacer()
@@ -502,7 +567,7 @@ struct HomeInfoView: View {
                                     .frame(width: 25)
                                 Image("MainPiggyBank")
                                     .foregroundStyle(Color.white)
-                                Text("$5000")
+                                Text("$\(creditAmount)")
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                 Spacer()
@@ -732,7 +797,7 @@ struct HomeInfoView: View {
                     Spacer()
                         .frame(height: 20)
                     HStack (alignment: .lastTextBaseline){
-                        Text("44.1")
+                        Text(todayValue)
                             .foregroundStyle(.white)
                             .font(.largeTitle)
                         Text("ElectricityUnit")
@@ -748,7 +813,7 @@ struct HomeInfoView: View {
                     Spacer()
                         .frame(height: 20)
                     HStack (alignment: .lastTextBaseline){
-                        Text("180")
+                        Text(todayAmount)
                             .foregroundStyle(.white)
                             .font(.largeTitle)
                         Text("元")
@@ -782,7 +847,7 @@ struct HomeInfoView: View {
                     HStack (alignment: .lastTextBaseline){
                         Spacer()
                             .frame(width: 25)
-                        Text("180")
+                        Text(yesterdayValue)
                             .foregroundStyle(.white)
                             .font(.largeTitle)
                         Spacer()
@@ -812,7 +877,7 @@ struct HomeInfoView: View {
                     HStack (alignment: .lastTextBaseline){
                         Spacer()
                             .frame(width: 25)
-                        Text("180")
+                        Text(currentMonthValue)
                             .foregroundStyle(.white)
                             .font(.largeTitle)
                         Spacer()
@@ -842,7 +907,7 @@ struct HomeInfoView: View {
                     HStack (alignment: .lastTextBaseline){
                         Spacer()
                             .frame(width: 25)
-                        Text("180")
+                        Text(yesterdayAmount)
                             .foregroundStyle(.white)
                             .font(.largeTitle)
                         Spacer()
@@ -872,7 +937,7 @@ struct HomeInfoView: View {
                     HStack (alignment: .lastTextBaseline){
                         Spacer()
                             .frame(width: 25)
-                        Text("180")
+                        Text(currentMonthAmount)
                             .foregroundStyle(.white)
                             .font(.largeTitle)
                         Spacer()
