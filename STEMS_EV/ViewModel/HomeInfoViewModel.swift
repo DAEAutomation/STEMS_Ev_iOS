@@ -11,6 +11,12 @@ class HomeInfoViewModel: ObservableObject {
     
     private let authManager = AuthenticationManager.shared
     
+    func getAccountName() -> String {
+        let name:String = UserDefaults.EvInfo.string(forKey: .E2) ?? ""
+        let decyptName:String = EvAES.decryptText(value: name)
+        return decyptName
+    }
+    
     func getInfo() {
         
         print(">> Home email = \(authManager.getUserName())")

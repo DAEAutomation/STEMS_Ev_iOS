@@ -115,3 +115,5 @@
 "ConfirmActionPrefix" = "是否要將";
 "UnbindSuccess" = "解除綁定成功";
 "BindSuccess" = "綁定成功";
+"NotBoundCharger" = "尚未綁定充電樁";
+"MyParkingSpace" = "我的車位";

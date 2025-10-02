@@ -10,8 +10,8 @@ import SwiftUI
 struct DeviceManagementView: View {
     @StateObject private var dModel = DeviceViewModel()
     @StateObject private var bModel = BindingViewModel()
-    @State var isShowingBottomSheet = false
-    @State var isHaveDevice = false
+    @State private var isShowingBottomSheet = false
+    @State private var isHaveDevice = false
     @State private var devices:[MultipleChargerData] = []
     @State private var selectDeviceCode: String = ""
     @State private var selectChargerID: Int = 0
