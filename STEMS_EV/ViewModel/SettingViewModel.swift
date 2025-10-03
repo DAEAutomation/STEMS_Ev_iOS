@@ -14,9 +14,10 @@ class SettingViewModel: ObservableObject {
     
     @Published var mailTf: String = ""
     
-    @Published var oldPwTf: String = ""
     @Published var newPwTf: String = ""
     @Published var confirmNewPwTf: String = ""
+    
+    @Published var checkPwTf: String = ""
     
     private let authManager = AuthenticationManager.shared
 
@@ -75,12 +76,12 @@ class SettingViewModel: ObservableObject {
     
     @MainActor
     func changePassword() async -> (isSuccess: Bool, message: String, isLogout: Bool)  {
-        if oldPwTf.isEmpty {
-            return (false,"EnterOldPassword".localized(),false)
-        }else if newPwTf.isEmpty {
+        if newPwTf.isEmpty {
             return (false,"EnterNewPassword".localized(),false)
         }else if confirmNewPwTf.isEmpty {
             return (false,"ReenterNewPassword".localized(),false)
+        }else if newPwTf != confirmNewPwTf {
+            return (false,"PasswordsDoNotMatch".localized(),false)
         }else{
             let rToken:String = authManager.getRefreshToken() ?? ""
             // 檢查必要的認證資訊
@@ -112,6 +113,59 @@ class SettingViewModel: ObservableObject {
                 }
                 
                 let retryResult = await performChangePassword(accessToken: newAccessToken, email: aEmail, aPw: confirmNewPwTf)
+                switch retryResult.status {
+                case .success:
+                    
+                    
+                    return (true, "", false)
+                case .tokenExpired:
+                    return (false, "請重新登入", true)
+                case .failure(let message):
+                    return (false, message, false)
+                }
+                
+            case .failure(let message):
+                return (false, message, false)
+            }
+        }
+    }
+    
+    
+    @MainActor
+    func pwAuthentication() async -> (isSuccess: Bool, message: String, isLogout: Bool)  {
+        if checkPwTf.isEmpty {
+            return (false,"PasswordNotEntered".localized(),false)
+        }else{
+            let rToken:String = authManager.getRefreshToken() ?? ""
+            // 檢查必要的認證資訊
+            guard let aToken = authManager.getAccessToken(),
+                  let aEmail = authManager.getUserName() else {
+                return (false, "請重新登入", true)
+            }
+
+            MBProgressHUD.showWait()
+            defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+            
+            // 第一次嘗試請求
+            let firstResult = await performPwAuthentication(accessToken: aToken, email: aEmail, aPw: checkPwTf)
+            switch firstResult.status {
+            case .success:
+                
+                return (true, "", false)
+                
+            case .tokenExpired:
+                // Token 過期，嘗試刷新
+                let refreshSuccess = await TokenManager.shared.refreshTokenIfNeeded(aToken: aToken, rToken: rToken, aEmail: aEmail)
+                guard refreshSuccess else {
+                    return (false, "請重新登入", true)
+                }
+                
+                // 使用新的 token 重新請求
+                guard let newAccessToken = authManager.getAccessToken() else {
+                    return (false, "請重新登入", true)
+                }
+                
+                let retryResult = await performPwAuthentication(accessToken: newAccessToken, email: aEmail, aPw: checkPwTf)
                 switch retryResult.status {
                 case .success:
                     
@@ -183,6 +237,25 @@ class SettingViewModel: ObservableObject {
                 return ConfigResult(status: .failure(errorMessage), data: nil)
             }
         } catch {
+            return ConfigResult(status: .failure(error.localizedDescription), data: nil)
+        }
+    }
+    
+    //密碼驗證
+    private func performPwAuthentication(accessToken: String, email: String, aPw: String) async -> ConfigResult {
+        do {
+            let success = try await NetworkController.shared.pwAuthentication(accessToken: accessToken, email: email, aPw: aPw)
+            if success.result == true {
+                return ConfigResult(status: .success, data: success.data)
+            }else{
+                // 檢查是否為 token 過期錯誤
+                if let errorCode = success.data?.error_code, errorCode == 440 {
+                    return ConfigResult(status: .tokenExpired, data: nil)
+                }
+                let errorMessage = success.message ?? "請求失敗"
+                return ConfigResult(status: .failure(errorMessage), data: nil)
+            }
+        }catch {
             return ConfigResult(status: .failure(error.localizedDescription), data: nil)
         }
     }

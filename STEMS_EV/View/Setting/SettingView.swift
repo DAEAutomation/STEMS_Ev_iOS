@@ -11,7 +11,7 @@ struct SettingView: View {
     @StateObject private var sModel = SettingViewModel()
     @State var isShowingBottomSheet = false
     @State private var goNextPageByName = false
-    @State private var goNextPageByPw = false
+    @State private var goNextPageByAuthentication = false
     @State private var accountName:String = ""
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject var session: SessionManager
@@ -69,34 +69,6 @@ struct SettingView: View {
                         
                         // Section Rows
                         
-                        // <-----用戶ID----->
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 20)
-                                .fill(grayColorHalfOpacity)
-                                .frame(height: 80)
-                            HStack {
-                                Spacer()
-                                    .frame(width: 30)
-                                VStack (alignment: .leading){
-                                    Spacer()
-                                        .frame(height: 15)
-                                    Text("UserID")
-                                        .font(.subheadline)
-                                        .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
-                                    Spacer()
-                                        .frame(height: 10)
-                                    Text("13093059")
-                                        .foregroundStyle(Color.white)
-                                        .font(.title3)
-                                    Spacer()
-                                        .frame(height: 15)
-                                }
-                                Spacer()
-                            }
-                        }
-                        .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
-
-         
                         // <-----名稱----->
                         ZStack {
                             RoundedRectangle(cornerRadius: 20)
@@ -188,7 +160,7 @@ struct SettingView: View {
                         .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
                         .onTapGesture {
                             withAnimation {
-                                goNextPageByPw = true
+                                goNextPageByAuthentication = true
                             }
                         }
                         // Section Header
@@ -235,64 +207,64 @@ struct SettingView: View {
                         .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
 
                         //<-----語言設定----->
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 20)
-                                .fill(grayColorHalfOpacity)
-                                .frame(height: 80)
-                            HStack {
-                                Spacer()
-                                    .frame(width: 30)
-                                VStack (alignment: .leading){
-                                    Spacer()
-                                        .frame(height: 15)
-                                    Text("LanguageSettings")
-                                        .font(.subheadline)
-                                        .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
-                                    Spacer()
-                                        .frame(height: 10)
-                                    Text("")
-                                        .foregroundStyle(Color.white)
-                                        .font(.title3)
-                                    Spacer()
-                                        .frame(height: 15)
-                                }
-                                Spacer()
-                                Image("CaretRight")
-                                Spacer()
-                                    .frame(width : 20)
-                            }
-                        }
-                        .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
+//                        ZStack {
+//                            RoundedRectangle(cornerRadius: 20)
+//                                .fill(grayColorHalfOpacity)
+//                                .frame(height: 80)
+//                            HStack {
+//                                Spacer()
+//                                    .frame(width: 30)
+//                                VStack (alignment: .leading){
+//                                    Spacer()
+//                                        .frame(height: 15)
+//                                    Text("LanguageSettings")
+//                                        .font(.subheadline)
+//                                        .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
+//                                    Spacer()
+//                                        .frame(height: 10)
+//                                    Text("")
+//                                        .foregroundStyle(Color.white)
+//                                        .font(.title3)
+//                                    Spacer()
+//                                        .frame(height: 15)
+//                                }
+//                                Spacer()
+//                                Image("CaretRight")
+//                                Spacer()
+//                                    .frame(width : 20)
+//                            }
+//                        }
+//                        .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
 
                         //<-----推播----->
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 20)
-                                .fill(grayColorHalfOpacity)
-                                .frame(height: 80)
-                            HStack {
-                                Spacer()
-                                    .frame(width: 30)
-                                VStack (alignment: .leading){
-                                    Spacer()
-                                        .frame(height: 15)
-                                    Text("PushNotificationToggle")
-                                        .font(.subheadline)
-                                        .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
-                                    Spacer()
-                                        .frame(height: 10)
-                                    Text("")
-                                        .foregroundStyle(Color.white)
-                                        .font(.title3)
-                                    Spacer()
-                                        .frame(height: 15)
-                                }
-                                Spacer()
-                                Image("CaretRight")
-                                Spacer()
-                                    .frame(width : 20)
-                            }
-                        }
-                        .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
+//                        ZStack {
+//                            RoundedRectangle(cornerRadius: 20)
+//                                .fill(grayColorHalfOpacity)
+//                                .frame(height: 80)
+//                            HStack {
+//                                Spacer()
+//                                    .frame(width: 30)
+//                                VStack (alignment: .leading){
+//                                    Spacer()
+//                                        .frame(height: 15)
+//                                    Text("PushNotificationToggle")
+//                                        .font(.subheadline)
+//                                        .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
+//                                    Spacer()
+//                                        .frame(height: 10)
+//                                    Text("")
+//                                        .foregroundStyle(Color.white)
+//                                        .font(.title3)
+//                                    Spacer()
+//                                        .frame(height: 15)
+//                                }
+//                                Spacer()
+//                                Image("CaretRight")
+//                                Spacer()
+//                                    .frame(width : 20)
+//                            }
+//                        }
+//                        .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
 
                         
                         
@@ -358,8 +330,9 @@ struct SettingView: View {
             .navigationDestination(isPresented: $goNextPageByName) {
                 ChangeNameView() // 跳轉至『變更名稱』頁面
             }
-            .navigationDestination(isPresented: $goNextPageByPw) {
-                ChangePwView() // 跳轉至『變更密碼』頁面
+            .navigationDestination(isPresented: $goNextPageByAuthentication) {
+//                ChangePwView() // 跳轉至『變更密碼』頁面
+                ChangePwAuthenticationView()
             }
             .onAppear {
                 accountName = sModel.getAccountName()

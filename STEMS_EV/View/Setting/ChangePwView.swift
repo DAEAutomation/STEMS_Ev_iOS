@@ -53,28 +53,8 @@ struct ChangePwView: View {
                     .padding(.leading,10)
                 }
                 Spacer()
-                    .frame(height: 100)
-                ZStack (alignment: .leading){
-                    if sModel.oldPwTf.isEmpty{
-                        Text("EnterOldPassword")
-                            .font(.title3)
-                            .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
-                            .padding(.leading,20)
-                    }
-                    TextField("",text:$sModel.oldPwTf)
-                        .focused($isInputActive)
-                        .foregroundColor(.white)
-                        .padding(.leading,20)
-                }
-                Spacer()
-                    .frame(height: 10)
-                Rectangle()
-                    .frame(height: 1)
-                    .foregroundColor(.white)
-                    .padding(.leading, 16)
-                    .padding(.trailing, 16)
-                Spacer()
-                    .frame(height: 70)
+                    .frame(height:  50)
+    
                 HStack {
                     Spacer()
                         .frame(width: 20)
@@ -231,7 +211,14 @@ struct ChangePwView: View {
                     Task {
                         let result = await sModel.changePassword()
                         if result.isSuccess {
-                            
+                            showAlertView = true
+                            showAlertViewMsg = "ChangeSuccess".localized()
+                            // 三秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                withAnimation {
+                                    showAlertView = false
+                                }
+                            }
                         }else{
                             showAlertView = true
                             showAlertViewMsg = result.message

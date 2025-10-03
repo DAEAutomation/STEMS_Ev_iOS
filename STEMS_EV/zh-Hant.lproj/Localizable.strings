@@ -117,3 +117,5 @@
 "BindSuccess" = "綁定成功";
 "NotBoundCharger" = "尚未綁定充電樁";
 "MyParkingSpace" = "我的車位";
+"EnterPassword" = "輸入密碼";
+"PasswordsDoNotMatch" = "輸入密碼不相符";
