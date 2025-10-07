@@ -15,7 +15,7 @@ class TokenManager {
     private init() {}
     
     func refreshTokenIfNeeded(aToken:String, rToken:String, aEmail:String) async -> (Bool) {
-        print("Email = \(aEmail)   aToken = \(aToken)")
+        print("Email = \(aEmail)   aToken = \(aToken)   rtoken = \(rToken)")
         //刷新成功true 刷新失敗false
         do {
             let refreshSuccess = try await NetworkController.shared.refreshToken(aToken: aToken, rToken: rToken, aEmail: aEmail)
@@ -28,6 +28,19 @@ class TokenManager {
             }
         }catch {
             return false
+        }
+    }
+    
+
+    func performLogout(rToken:String, aEmail:String) async -> (Void) {
+        //登出成功true 登出失敗false
+        do {
+            let logoutSuccess = try await NetworkController.shared.accountLogout(rToken: rToken, aEmail: aEmail)
+            if logoutSuccess.result == true {
+                self.authManager.clearAllTokenData()
+            }
+        }catch{
+            self.authManager.clearAllTokenData()
         }
     }
 }

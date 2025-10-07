@@ -20,7 +20,8 @@ struct BindingView: View {
     @State private var isScanning = true   // 控制是否掃描中
     @State private var fieldName:String = ""
     @State private var chargerName:String = ""
-    
+    @EnvironmentObject var session: SessionManager
+    private let authManager = AuthenticationManager.shared
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
@@ -46,48 +47,80 @@ struct BindingView: View {
                         
                         Task {
                             let result = await bModel.fetchChargerInfo()
-                            if result.isSuccess {
-                                if result.chargerData?.pair_enable == true {
-                                    //有配對碼
-                                    isShowingBottomSheet = true
-                                    self.fieldName = result.chargerData?.field_name ?? ""
-                                    self.chargerName = result.chargerData?.charger_name ?? ""
-                                }else{
-                                    //無配對碼
-                                    Task {
-                                        let bindResult = await bModel.bindDevice()
-                                        if bindResult.isSuccess {
-                                            showAlertView = true
-                                            showAlertViewMsg = "BindSuccess".localized()
-                                            // 三秒後自動關閉
-                                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
-                                                withAnimation {
-                                                    showAlertView = false
-                                                    dismiss()
-                                                    dismissAction()
-                                                }
-                                            }
-                                        }else{
-                                            showAlertView = true
-                                            showAlertViewMsg = bindResult.message
-                                            // 三秒後自動關閉
-                                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
-                                                withAnimation {
-                                                    showAlertView = false
-                                                    isScanning = true //再次啟動掃描
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }else{
+                            if result.isLogout {
+                                // true -> Refresh Token 過期 -> 重新登入
+                                let aRtoken = authManager.getRefreshToken() ?? ""
+                                let aEmail = authManager.getUserName() ?? ""
+                                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
                                 showAlertView = true
                                 showAlertViewMsg = result.message
                                 // 三秒後自動關閉
                                 DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                                     withAnimation {
                                         showAlertView = false
-                                        isScanning = true //再次啟動掃描
+                                        session.logout()
+                                    }
+                                }
+                            }else{
+                                if result.isSuccess {
+                                    if result.chargerData?.pair_enable == true {
+                                        //有配對碼
+                                        isShowingBottomSheet = true
+                                        self.fieldName = result.chargerData?.field_name ?? ""
+                                        self.chargerName = result.chargerData?.charger_name ?? ""
+                                    }else{
+                                        //無配對碼
+                                        Task {
+                                            let bindResult = await bModel.bindDevice()
+                                            if bindResult.isLogout {
+                                                // true -> Refresh Token 過期 -> 重新登入
+                                                let aRtoken = authManager.getRefreshToken() ?? ""
+                                                let aEmail = authManager.getUserName() ?? ""
+                                                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                                                showAlertView = true
+                                                showAlertViewMsg = result.message
+                                                // 三秒後自動關閉
+                                                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                                    withAnimation {
+                                                        showAlertView = false
+                                                        session.logout()
+                                                    }
+                                                }
+                                            }else{
+                                                if bindResult.isSuccess {
+                                                    showAlertView = true
+                                                    showAlertViewMsg = "BindSuccess".localized()
+                                                    // 三秒後自動關閉
+                                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                                        withAnimation {
+                                                            showAlertView = false
+                                                            dismiss()
+                                                            dismissAction()
+                                                        }
+                                                    }
+                                                }else{
+                                                    showAlertView = true
+                                                    showAlertViewMsg = bindResult.message
+                                                    // 三秒後自動關閉
+                                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                                        withAnimation {
+                                                            showAlertView = false
+                                                            isScanning = true //再次啟動掃描
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }else{
+                                    showAlertView = true
+                                    showAlertViewMsg = result.message
+                                    // 三秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                        withAnimation {
+                                            showAlertView = false
+                                            isScanning = true //再次啟動掃描
+                                        }
                                     }
                                 }
                             }
@@ -221,51 +254,84 @@ struct BindingView: View {
                     Button(action: {
                         Task {
                             let result = await bModel.fetchChargerInfo()
-                            if result.isSuccess {
-                                if result.chargerData?.pair_enable == true {
-                                    //有配對碼
-                                    isShowingBottomSheet = true
-                                    self.fieldName = result.chargerData?.field_name ?? ""
-                                    self.chargerName = result.chargerData?.charger_name ?? ""
-                                }else{
-                                    //無配對碼
-                                    Task {
-                                        let bindResult = await bModel.bindDevice()
-                                        if bindResult.isSuccess {
-                                            showAlertView = true
-                                            showAlertViewMsg = "BindSuccess".localized()
-                                            // 三秒後自動關閉
-                                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
-                                                withAnimation {
-                                                    showAlertView = false
-                                                    dismiss()
-                                                    dismissAction()
-                                                }
-                                            }
-                                        }else{
-                                            showAlertView = true
-                                            showAlertViewMsg = bindResult.message
-                                            // 三秒後自動關閉
-                                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
-                                                withAnimation {
-                                                    showAlertView = false
-                                                    isScanning = true //再次啟動掃描
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }else{
+                            if result.isLogout {
+                                // true -> Refresh Token 過期 -> 重新登入
+                                let aRtoken = authManager.getRefreshToken() ?? ""
+                                let aEmail = authManager.getUserName() ?? ""
+                                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
                                 showAlertView = true
                                 showAlertViewMsg = result.message
                                 // 三秒後自動關閉
                                 DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                                     withAnimation {
                                         showAlertView = false
-                                        isScanning = true //再次啟動掃描
+                                        session.logout()
+                                    }
+                                }
+                            }else{
+                                if result.isSuccess {
+                                    if result.chargerData?.pair_enable == true {
+                                        //有配對碼
+                                        isShowingBottomSheet = true
+                                        self.fieldName = result.chargerData?.field_name ?? ""
+                                        self.chargerName = result.chargerData?.charger_name ?? ""
+                                    }else{
+                                        //無配對碼
+                                        Task {
+                                            let bindResult = await bModel.bindDevice()
+                                            if bindResult.isLogout {
+                                                // true -> Refresh Token 過期 -> 重新登入
+                                                let aRtoken = authManager.getRefreshToken() ?? ""
+                                                let aEmail = authManager.getUserName() ?? ""
+                                                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                                                showAlertView = true
+                                                showAlertViewMsg = result.message
+                                                // 三秒後自動關閉
+                                                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                                    withAnimation {
+                                                        showAlertView = false
+                                                        session.logout()
+                                                    }
+                                                }
+                                            }else{
+                                                if bindResult.isSuccess {
+                                                    showAlertView = true
+                                                    showAlertViewMsg = "BindSuccess".localized()
+                                                    // 三秒後自動關閉
+                                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                                        withAnimation {
+                                                            showAlertView = false
+                                                            dismiss()
+                                                            dismissAction()
+                                                        }
+                                                    }
+                                                }else{
+                                                    showAlertView = true
+                                                    showAlertViewMsg = bindResult.message
+                                                    // 三秒後自動關閉
+                                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                                        withAnimation {
+                                                            showAlertView = false
+                                                            isScanning = true //再次啟動掃描
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }else{
+                                    showAlertView = true
+                                    showAlertViewMsg = result.message
+                                    // 三秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                        withAnimation {
+                                            showAlertView = false
+                                            isScanning = true //再次啟動掃描
+                                        }
                                     }
                                 }
                             }
+                            
                         }
                     }, label: {
                         Text("BindConnection")
@@ -322,24 +388,40 @@ struct BindingView: View {
             BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(ScannerSheetWithInputView(projectName: fieldName, deviceName: chargerName, oneBtnAction: { inputCode in
                 Task {
                     let result = await bModel.bindDevice(pairingCode: inputCode)
-                    if result.isSuccess {
-                        showAlertView = true
-                        showAlertViewMsg = "BindSuccess".localized()
-                        // 三秒後自動關閉
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
-                            withAnimation {
-                                showAlertView = false
-                                dismiss()
-                                dismissAction()
-                            }
-                        }
-                    }else{
+                    if result.isLogout {
+                        // true -> Refresh Token 過期 -> 重新登入
+                        let aRtoken = authManager.getRefreshToken() ?? ""
+                        let aEmail = authManager.getUserName() ?? ""
+                        _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
                         showAlertView = true
                         showAlertViewMsg = result.message
                         // 三秒後自動關閉
                         DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                             withAnimation {
                                 showAlertView = false
+                                session.logout()
+                            }
+                        }
+                    }else{
+                        if result.isSuccess {
+                            showAlertView = true
+                            showAlertViewMsg = "BindSuccess".localized()
+                            // 三秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                withAnimation {
+                                    showAlertView = false
+                                    dismiss()
+                                    dismissAction()
+                                }
+                            }
+                        }else{
+                            showAlertView = true
+                            showAlertViewMsg = result.message
+                            // 三秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                withAnimation {
+                                    showAlertView = false
+                                }
                             }
                         }
                     }

@@ -10,6 +10,24 @@ import SwiftUI
 class SessionManager: ObservableObject {
     @Published var isLoggedIn = false
     @Published var isForgot = false
+    @Published var isCheckingAuth = true  // 新增這個
+    private let authManager = AuthenticationManager.shared
+    
+    init() {
+       
+    }
+    
+    func checkRefreshToken() async {
+        let refreshToken = authManager.getRefreshToken() ?? ""
+        let accessToken = authManager.getAccessToken() ?? ""
+        let email = authManager.getUserName() ?? ""
+        
+        let refreshSuccess = await TokenManager.shared.refreshTokenIfNeeded(aToken: accessToken, rToken: refreshToken, aEmail: email)
+        await MainActor.run {
+            isLoggedIn = refreshSuccess
+            isCheckingAuth = false  // 檢查完成
+        }
+    }
 
     func login() {
         isLoggedIn = true

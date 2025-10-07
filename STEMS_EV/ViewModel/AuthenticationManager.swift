@@ -98,6 +98,12 @@ class AuthenticationManager: ObservableObject {
         return keychain.clear()
     }
     
+    // MARK: - 清除所有 Token 資料
+    func clearAllTokenData() {
+        keychain.delete(accessTokenKey)
+        keychain.delete(refreshTokenKey)
+    }
+    
     // MARK: - 檢查特定 key 是否存在
     func hasCredentials() -> Bool {
         return keychain.get(usernameKey) != nil && keychain.get(passwordKey) != nil

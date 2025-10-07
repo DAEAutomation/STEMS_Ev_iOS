@@ -10,6 +10,7 @@ import SwiftUI
 struct HomeInfoView: View {
     @StateObject private var hModel = HomeInfoViewModel()
     @StateObject private var dModel = DeviceViewModel()
+ 
     @State private var goNextBindingPage = false
     @State private var goNextCreditPage = false
     @State private var isShowingBottomSheet = false
@@ -28,7 +29,8 @@ struct HomeInfoView: View {
     @State private var yesterdayAmount:String = ""
     @State private var currentMonthValue:String = ""
     @State private var currentMonthAmount:String = ""
-    
+    @EnvironmentObject var session: SessionManager
+    private let authManager = AuthenticationManager.shared
     let showTabBar: (Bool) -> Void
     // 設定兩欄的 GridItem 配置
     let columns = [
@@ -149,44 +151,21 @@ struct HomeInfoView: View {
                     showTabBar(true)
                     Task {
                         let electricityUsageResult = await hModel.electricityUsageData(aDeviceCode: currentSelectDeviceCode)
-                        if electricityUsageResult.isSuccess {
-                            creditAmount = electricityUsageResult.usageData?.credit_amount ?? ""
-                            rate = electricityUsageResult.usageData?.rate ?? "0.0"
-                            todayValue = electricityUsageResult.usageData?.consumption?.today_value ?? ""
-                            todayAmount = electricityUsageResult.usageData?.consumption?.today_amount ?? ""
-                            yesterdayValue = electricityUsageResult.usageData?.consumption?.yesterday_value ?? ""
-                            yesterdayAmount = electricityUsageResult.usageData?.consumption?.yesterday_amount ?? ""
-                            currentMonthValue = electricityUsageResult.usageData?.consumption?.current_month_value ?? ""
-                            currentMonthAmount = electricityUsageResult.usageData?.consumption?.current_month_amount ?? ""
-                        }else{
+                        if electricityUsageResult.isLogout {
+                            // true -> Refresh Token 過期 -> 重新登入
+                            let aRtoken = authManager.getRefreshToken() ?? ""
+                            let aEmail = authManager.getUserName() ?? ""
+                            _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
                             showAlertView = true
                             showAlertViewMsg = electricityUsageResult.message
                             // 三秒後自動關閉
                             DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                                 withAnimation {
                                     showAlertView = false
+                                    session.logout()
                                 }
                             }
-                        }
-                    }
-                    
-                })), onDismiss: {
-                    showTabBar(true)
-                })
-            }
-            .onAppear {
-                Task {
-                    let result = await dModel.fetchMultipleDevice()
-                    if result.isSuccess {
-                        let count = result.multipleDeviceData?.chargers?.count ?? 0
-                        if count > 0 {
-                            isHaveDevice = true
-                            let chargers:[MultipleChargerData] = result.multipleDeviceData?.chargers ?? []
-                            devices = chargers
-                            currentSelectDeviceCode = devices[0].device_code ?? ""
-                            currentSelectChargerName = devices[0].charger_name ?? ""
-                            
-                            let electricityUsageResult = await hModel.electricityUsageData(aDeviceCode: currentSelectDeviceCode)
+                        }else{
                             if electricityUsageResult.isSuccess {
                                 creditAmount = electricityUsageResult.usageData?.credit_amount ?? ""
                                 rate = electricityUsageResult.usageData?.rate ?? "0.0"
@@ -207,8 +186,63 @@ struct HomeInfoView: View {
                                 }
                             }
                         }
+                    }
+                    
+                })), onDismiss: {
+                    showTabBar(true)
+                })
+            }
+            .onAppear {
+                Task {
+                    let result = await dModel.fetchMultipleDevice()
+                    if result.isLogout {
+                        // true -> Refresh Token 過期 -> 重新登入
+                        let aRtoken = authManager.getRefreshToken() ?? ""
+                        let aEmail = authManager.getUserName() ?? ""
+                        _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                        showAlertView = true
+                        showAlertViewMsg = result.message
+                        // 三秒後自動關閉
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                            withAnimation {
+                                showAlertView = false
+                                session.logout()
+                            }
+                        }
                     }else{
-                        isHaveDevice = false
+                        if result.isSuccess {
+                            let count = result.multipleDeviceData?.chargers?.count ?? 0
+                            if count > 0 {
+                                isHaveDevice = true
+                                let chargers:[MultipleChargerData] = result.multipleDeviceData?.chargers ?? []
+                                devices = chargers
+                                currentSelectDeviceCode = devices[0].device_code ?? ""
+                                currentSelectChargerName = devices[0].charger_name ?? ""
+                                
+                                let electricityUsageResult = await hModel.electricityUsageData(aDeviceCode: currentSelectDeviceCode)
+                                if electricityUsageResult.isSuccess {
+                                    creditAmount = electricityUsageResult.usageData?.credit_amount ?? ""
+                                    rate = electricityUsageResult.usageData?.rate ?? "0.0"
+                                    todayValue = electricityUsageResult.usageData?.consumption?.today_value ?? ""
+                                    todayAmount = electricityUsageResult.usageData?.consumption?.today_amount ?? ""
+                                    yesterdayValue = electricityUsageResult.usageData?.consumption?.yesterday_value ?? ""
+                                    yesterdayAmount = electricityUsageResult.usageData?.consumption?.yesterday_amount ?? ""
+                                    currentMonthValue = electricityUsageResult.usageData?.consumption?.current_month_value ?? ""
+                                    currentMonthAmount = electricityUsageResult.usageData?.consumption?.current_month_amount ?? ""
+                                }else{
+                                    showAlertView = true
+                                    showAlertViewMsg = electricityUsageResult.message
+                                    // 三秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                        withAnimation {
+                                            showAlertView = false
+                                        }
+                                    }
+                                }
+                            }
+                        }else{
+                            isHaveDevice = false
+                        }
                     }
                 }
             }

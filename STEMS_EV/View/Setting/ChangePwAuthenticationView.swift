@@ -14,7 +14,8 @@ struct ChangePwAuthenticationView: View {
     @State private var goNextPageByPw = false
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
-    
+    @EnvironmentObject var session: SessionManager
+    private let authManager = AuthenticationManager.shared
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
@@ -84,15 +85,31 @@ struct ChangePwAuthenticationView: View {
                 Button(action: {
                     Task {
                         let result = await sModel.pwAuthentication()
-                        if result.isSuccess {
-                            goNextPageByPw = true
-                        }else{
+                        if result.isLogout {
+                            // true -> Refresh Token 過期 -> 重新登入
+                            let aRtoken = authManager.getRefreshToken() ?? ""
+                            let aEmail = authManager.getUserName() ?? ""
+                            _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
                             showAlertView = true
                             showAlertViewMsg = result.message
                             // 三秒後自動關閉
                             DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                                 withAnimation {
                                     showAlertView = false
+                                    session.logout()
+                                }
+                            }
+                        }else{
+                            if result.isSuccess {
+                                goNextPageByPw = true
+                            }else{
+                                showAlertView = true
+                                showAlertViewMsg = result.message
+                                // 三秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                    withAnimation {
+                                        showAlertView = false
+                                    }
                                 }
                             }
                         }

@@ -21,7 +21,8 @@ struct DeviceManagementView: View {
     var dismissAction: () -> Void
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
-    
+    @EnvironmentObject var session: SessionManager
+    private let authManager = AuthenticationManager.shared
     
     var body: some View {
         ZStack {
@@ -142,20 +143,36 @@ struct DeviceManagementView: View {
             .onAppear {
                 Task {
                     let result = await dModel.fetchMultipleDevice()
-                    if result.isSuccess {
-                        let count = result.multipleDeviceData?.chargers?.count ?? 0
-                        if count > 0 {
-                            isHaveDevice = true
-                            let chargers:[MultipleChargerData] = result.multipleDeviceData?.chargers ?? []
-                            devices = chargers
-                        }
-                    }else{
+                    if result.isLogout {
+                        // true -> Refresh Token 過期 -> 重新登入
+                        let aRtoken = authManager.getRefreshToken() ?? ""
+                        let aEmail = authManager.getUserName() ?? ""
+                        _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
                         showAlertView = true
                         showAlertViewMsg = result.message
                         // 三秒後自動關閉
                         DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                             withAnimation {
                                 showAlertView = false
+                                session.logout()
+                            }
+                        }
+                    }else{
+                        if result.isSuccess {
+                            let count = result.multipleDeviceData?.chargers?.count ?? 0
+                            if count > 0 {
+                                isHaveDevice = true
+                                let chargers:[MultipleChargerData] = result.multipleDeviceData?.chargers ?? []
+                                devices = chargers
+                            }
+                        }else{
+                            showAlertView = true
+                            showAlertViewMsg = result.message
+                            // 三秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                withAnimation {
+                                    showAlertView = false
+                                }
                             }
                         }
                     }
@@ -168,24 +185,40 @@ struct DeviceManagementView: View {
             BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "\("ConfirmActionPrefix".localized()) \(selectChargerName) \("Unbind".localized())?", oneBtnText: "Unbind", twoBtnText: "Cancel", oneBtnColor: Color.red, oneBtnAction: {
                 Task {
                     let result = await bModel.unBindDevice(deviceCode: selectDeviceCode, chargerID: selectChargerID)
-                    if result.isSuccess {
-                        showAlertView = true
-                        showAlertViewMsg = "UnbindSuccess".localized()
-                        // 三秒後自動關閉
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
-                            withAnimation {
-                                showAlertView = false
-                                dismiss()
-                                dismissAction()
-                            }
-                        }
-                    }else{
+                    if result.isLogout {
+                        // true -> Refresh Token 過期 -> 重新登入
+                        let aRtoken = authManager.getRefreshToken() ?? ""
+                        let aEmail = authManager.getUserName() ?? ""
+                        _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
                         showAlertView = true
                         showAlertViewMsg = result.message
                         // 三秒後自動關閉
                         DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                             withAnimation {
                                 showAlertView = false
+                                session.logout()
+                            }
+                        }
+                    }else{
+                        if result.isSuccess {
+                            showAlertView = true
+                            showAlertViewMsg = "UnbindSuccess".localized()
+                            // 三秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                withAnimation {
+                                    showAlertView = false
+                                    dismiss()
+                                    dismissAction()
+                                }
+                            }
+                        }else{
+                            showAlertView = true
+                            showAlertViewMsg = result.message
+                            // 三秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                withAnimation {
+                                    showAlertView = false
+                                }
                             }
                         }
                     }
