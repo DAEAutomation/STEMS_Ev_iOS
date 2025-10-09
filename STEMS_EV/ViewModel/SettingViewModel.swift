@@ -201,6 +201,13 @@ class SettingViewModel: ObservableObject {
         }
     }
     
+
+    func logout() async {
+        let aRtoken = authManager.getRefreshToken() ?? ""
+        let aEmail = authManager.getUserName() ?? ""
+        _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+    }
+    
     // MARK: - private：執行單次請求
 
     //更改姓名

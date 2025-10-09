@@ -336,10 +336,14 @@ struct SettingView: View {
             }
             .onAppear {
                 accountName = sModel.getAccountName()
+                
             }
            
             BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "ConfirmLogout".localized(), oneBtnText: "Logout", twoBtnText: "Cancel", oneBtnColor: Color.red, oneBtnAction: {
                 session.logout()
+                Task {
+                    await sModel.logout()
+                }
                 onLogout?()
             }, twoBtnAction: {
                 isShowingBottomSheet.toggle()

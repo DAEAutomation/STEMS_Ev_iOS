@@ -22,7 +22,6 @@ struct HomeInfoView: View {
     @State private var showAlertViewMsg: String = ""
     
     @State private var rate:String = ""
-    @State private var creditAmount:String = ""
     @State private var todayValue:String = ""
     @State private var todayAmount:String = ""
     @State private var yesterdayValue:String = ""
@@ -74,6 +73,16 @@ struct HomeInfoView: View {
                             }) {
                                 Image("AddProject")
                             }
+                        }else{
+                            if hModel.mode == 0 || hModel.mode == 1 {
+                                Button(action: {
+                                    withAnimation {
+
+                                    }
+                                }) {
+                                    Image("Power")
+                                }
+                            }
                         }
                     }
                     .padding(.top, 52)
@@ -103,8 +112,9 @@ struct HomeInfoView: View {
                                 }
                                 Spacer()
                                     .frame(height: 30)
-                                    
-                                combinationAllStateViewSwitch(mode: .standby)
+                                
+                                combinationAllStateViewSwitch(mode: DeviceMode(rawValue: hModel.mode)!)
+
                             }else{
                                 HStack {
                                     Spacer()
@@ -144,11 +154,14 @@ struct HomeInfoView: View {
                         showTabBar(true) //顯示TabBar
                     })
                 }
-                BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(BindDeviceListBottomSheet(devices: devices,title: "MyParkingSpace".localized(),currentSelectDeviceCode: currentSelectDeviceCode, didSelect: { deviceCode,chargerName in
+                BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(BindDeviceListBottomSheet(devices: devices,title: "MyParkingSpace".localized(),currentSelectDeviceCode: currentSelectDeviceCode, didSelect: { deviceCode,chargerName,macAddress in
                     currentSelectDeviceCode = deviceCode
                     currentSelectChargerName = chargerName
                     isShowingBottomSheet = false
                     showTabBar(true)
+                    let encryptMacAddress = EvAES.encryptText(value: macAddress)
+                    UserDefaults.EvInfo.save(value: encryptMacAddress, forKey: .E7)
+                    hModel.mqttChangeSubscription(macAddress: macAddress, deviceCode: deviceCode)
                     Task {
                         let electricityUsageResult = await hModel.electricityUsageData(aDeviceCode: currentSelectDeviceCode)
                         if electricityUsageResult.isLogout {
@@ -167,7 +180,6 @@ struct HomeInfoView: View {
                             }
                         }else{
                             if electricityUsageResult.isSuccess {
-                                creditAmount = electricityUsageResult.usageData?.credit_amount ?? ""
                                 rate = electricityUsageResult.usageData?.rate ?? "0.0"
                                 todayValue = electricityUsageResult.usageData?.consumption?.today_value ?? ""
                                 todayAmount = electricityUsageResult.usageData?.consumption?.today_amount ?? ""
@@ -218,10 +230,24 @@ struct HomeInfoView: View {
                                 devices = chargers
                                 currentSelectDeviceCode = devices[0].device_code ?? ""
                                 currentSelectChargerName = devices[0].charger_name ?? ""
-                                
+                                let encryptDeviceCode = EvAES.encryptText(value: currentSelectDeviceCode)
+                                let encryptMacAddress = EvAES.encryptText(value: devices[0].mac_address ?? "")
+                                UserDefaults.EvInfo.save(value: encryptMacAddress, forKey: .E7)
+                                UserDefaults.EvInfo.save(value: encryptDeviceCode, forKey: .E8)
+                                hModel.mqttConnect()
+
+                                MqttManager.shared.onErrorAlert = { massage in
+                                    showAlertView = true
+                                    showAlertViewMsg = massage
+                                    // 三秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                        withAnimation {
+                                            showAlertView = false
+                                        }
+                                    }
+                                }
                                 let electricityUsageResult = await hModel.electricityUsageData(aDeviceCode: currentSelectDeviceCode)
                                 if electricityUsageResult.isSuccess {
-                                    creditAmount = electricityUsageResult.usageData?.credit_amount ?? ""
                                     rate = electricityUsageResult.usageData?.rate ?? "0.0"
                                     todayValue = electricityUsageResult.usageData?.consumption?.today_value ?? ""
                                     todayAmount = electricityUsageResult.usageData?.consumption?.today_amount ?? ""
@@ -239,12 +265,17 @@ struct HomeInfoView: View {
                                         }
                                     }
                                 }
+                            }else{
+                                UserDefaults.EvInfo.remove(forKey: .E8)
                             }
                         }else{
                             isHaveDevice = false
                         }
                     }
                 }
+            }
+            .onDisappear {
+                MqttManager.shared.disconnect()
             }
             // 用 overlay 蓋在最上層
             .overlay {
@@ -292,31 +323,38 @@ struct HomeInfoView: View {
                                     .frame(width: 25)
                                 Image("MainPiggyBank")
                                     .foregroundStyle(Color.white)
-                                Text("$\(creditAmount)")
+                                Text("$\(hModel.creditValue)")
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                 Spacer()
                                     .frame(width: 30)
                                 Button(action: {
-                                    
+                                    withAnimation {
+                                        goNextCreditPage = true
+                                        
+                                        showTabBar(false)
+                                    }
                                 }, label: {
                                     Text("Credit")
-                                        .frame(maxWidth: .infinity)
+                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                                         .foregroundStyle(Color.white)
                                         .background(
-                                            Color(red: 123/255, green: 88/255, blue: 219/255),
+                                            Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
                                             in: RoundedRectangle(
                                                 cornerRadius: 16,
                                                 style: .continuous
                                             )
                                         )
                                 })
+                                .padding(.leading,10)
+                                .padding(.top,10)
+                                .padding(.bottom,10)
                                 Spacer()
-                                    .frame(width: 30)
+                                    .frame(width: 20)
                             }
                         }
                         Spacer()
-                            .frame(width: 150)
+                            .frame(width: 110)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -378,7 +416,7 @@ struct HomeInfoView: View {
                                     .foregroundStyle(Color.white)
                                 Spacer()
                                     .frame(width: 15)
-                                Text("$\(creditAmount)")
+                                Text("$\(hModel.creditValue)")
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                 
@@ -410,7 +448,7 @@ struct HomeInfoView: View {
                             }
                         }
                         Spacer()
-                            .frame(width: 150)
+                            .frame(width: 110)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -422,7 +460,7 @@ struct HomeInfoView: View {
                             .frame(width: 20)
                         Text("當前費率")
                             .foregroundStyle(.white)
-                        Text("$4.2")
+                        Text("$\(rate)")
                             .foregroundStyle(.white)
                         Text("元/度")
                             .foregroundStyle(.white)
@@ -470,31 +508,38 @@ struct HomeInfoView: View {
                                     .frame(width: 25)
                                 Image("MainPiggyBank")
                                     .foregroundStyle(Color.white)
-                                Text("$\(creditAmount)")
+                                Text("$\(hModel.creditValue)")
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                 Spacer()
                                     .frame(width: 30)
                                 Button(action: {
-                                    
+                                    withAnimation {
+                                        goNextCreditPage = true
+                                        
+                                        showTabBar(false)
+                                    }
                                 }, label: {
                                     Text("Credit")
-                                        .frame(maxWidth: .infinity)
+                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                                         .foregroundStyle(Color.white)
                                         .background(
-                                            Color(red: 123/255, green: 88/255, blue: 219/255),
+                                            Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
                                             in: RoundedRectangle(
                                                 cornerRadius: 16,
                                                 style: .continuous
                                             )
                                         )
                                 })
+                                .padding(.leading,10)
+                                .padding(.top,10)
+                                .padding(.bottom,10)
                                 Spacer()
-                                    .frame(width: 30)
+                                    .frame(width: 20)
                             }
                         }
                         Spacer()
-                            .frame(width: 150)
+                            .frame(width: 110)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -504,7 +549,7 @@ struct HomeInfoView: View {
                             .frame(width: 20)
                         Text("當前費率")
                             .foregroundStyle(.white)
-                        Text("$4.2")
+                        Text("$\(rate)")
                             .foregroundStyle(.white)
                         Text("元/度")
                             .foregroundStyle(.white)
@@ -553,7 +598,7 @@ struct HomeInfoView: View {
                                     .frame(width: 25)
                                 Image("MainPiggyBank")
                                     .foregroundStyle(Color.white)
-                                Text("$\(creditAmount)")
+                                Text("$\(hModel.creditValue)")
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                 Spacer()
@@ -601,31 +646,38 @@ struct HomeInfoView: View {
                                     .frame(width: 25)
                                 Image("MainPiggyBank")
                                     .foregroundStyle(Color.white)
-                                Text("$\(creditAmount)")
+                                Text("$\(hModel.creditValue)")
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                 Spacer()
                                     .frame(width: 30)
                                 Button(action: {
-                                    
+                                    withAnimation {
+                                        goNextCreditPage = true
+                                        
+                                        showTabBar(false)
+                                    }
                                 }, label: {
                                     Text("Credit")
-                                        .frame(maxWidth: .infinity)
+                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                                         .foregroundStyle(Color.white)
                                         .background(
-                                            Color(red: 123/255, green: 88/255, blue: 219/255),
+                                            Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
                                             in: RoundedRectangle(
                                                 cornerRadius: 16,
                                                 style: .continuous
                                             )
                                         )
                                 })
+                                .padding(.leading,10)
+                                .padding(.top,10)
+                                .padding(.bottom,10)
                                 Spacer()
-                                    .frame(width: 30)
+                                    .frame(width: 20)
                             }
                         }
                         Spacer()
-                            .frame(width: 150)
+                            .frame(width: 110)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -660,7 +712,7 @@ struct HomeInfoView: View {
                     VStack (alignment: .leading){
                         HStack {
                             Spacer()
-                                .frame(width: 25)
+                                .frame(width: 20)
                             Text("RealTimePower")
                                 .foregroundColor(.white)
                                 .bold()
@@ -669,12 +721,12 @@ struct HomeInfoView: View {
                             .frame(height: 30)
                         HStack (alignment: .lastTextBaseline){
                             Spacer()
-                                .frame(width: 25)
-                            Text("7.5")
+                                .frame(width: 20)
+                            Text(hModel.meterPowerValue)
                                 .foregroundStyle(.white)
                                 .font(.largeTitle)
                             Spacer()
-                                .frame(width: 25)
+                                .frame(width: 20)
                             Text("kW")
                                 .foregroundStyle(.white)
                                 .font(.callout)
@@ -710,7 +762,7 @@ struct HomeInfoView: View {
                     VStack (alignment: .leading){
                         HStack {
                             Spacer()
-                                .frame(width: 25)
+                                .frame(width: 20)
                             Text("ThisElectricity")
                                 .foregroundColor(.white)
                                 .bold()
@@ -719,12 +771,12 @@ struct HomeInfoView: View {
                             .frame(height: 30)
                         HStack (alignment: .lastTextBaseline){
                             Spacer()
-                                .frame(width: 25)
-                            Text("180")
+                                .frame(width: 20)
+                            Text(hModel.meterUseValue)
                                 .foregroundStyle(.white)
                                 .font(.largeTitle)
                             Spacer()
-                                .frame(width: 25)
+                                .frame(width: 20)
                             Text("ElectricityUnit")
                                 .foregroundStyle(.white)
                                 .font(.callout)
@@ -747,7 +799,7 @@ struct HomeInfoView: View {
                         HStack (alignment: .lastTextBaseline){
                             Spacer()
                                 .frame(width: 25)
-                            Text("180")
+                            Text(hModel.computeEstimatedAmount(rate: rate, meterUse: hModel.meterUseValue))
                                 .foregroundStyle(.white)
                                 .font(.largeTitle)
                             Spacer()
@@ -786,7 +838,7 @@ struct HomeInfoView: View {
                     Spacer()
                         .frame(height: 20)
                     HStack (alignment: .lastTextBaseline){
-                        Text("44.1")
+                        Text("--")
                             .foregroundStyle(.white)
                             .font(.largeTitle)
                         Text("度")
@@ -802,7 +854,7 @@ struct HomeInfoView: View {
                     Spacer()
                         .frame(height: 20)
                     HStack (alignment: .lastTextBaseline){
-                        Text("180")
+                        Text("--")
                             .foregroundStyle(.white)
                             .font(.largeTitle)
                         Text("元")

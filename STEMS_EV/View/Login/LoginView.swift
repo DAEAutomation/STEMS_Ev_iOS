@@ -115,7 +115,7 @@ struct LoginView: View {
                             ))
                         
                     }, oneBtnText: "LoginWithFaceID", twoBtnText: "LoginWithAccountPassword", oneBtnAction: {
-                        session.login()
+//                        session.login()
                         isShowingBottomSheet = false
                     }, twoBtnAction: {
                         isShowingBottomSheet = false

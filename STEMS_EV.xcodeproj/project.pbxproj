@@ -10,6 +10,8 @@
 		AD0B3B5C2E84E77500B9FA74 /* KeychainSwift in Frameworks */ = {isa = PBXBuildFile; productRef = AD0B3B5B2E84E77500B9FA74 /* KeychainSwift */; };
 		AD6497122E7E78EB00D5332E /* MBProgressHUD in Frameworks */ = {isa = PBXBuildFile; productRef = AD6497112E7E78EB00D5332E /* MBProgressHUD */; };
 		AD6497932E838A7D00D5332E /* CryptoSwift in Frameworks */ = {isa = PBXBuildFile; productRef = AD6497922E838A7D00D5332E /* CryptoSwift */; };
+		AD67B4ED2E950D66007CD15C /* CocoaMQTT in Frameworks */ = {isa = PBXBuildFile; productRef = AD67B4EC2E950D66007CD15C /* CocoaMQTT */; };
+		AD67B4EF2E950D66007CD15C /* CocoaMQTTWebSocket in Frameworks */ = {isa = PBXBuildFile; productRef = AD67B4EE2E950D66007CD15C /* CocoaMQTTWebSocket */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -29,6 +31,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AD67B4EF2E950D66007CD15C /* CocoaMQTTWebSocket in Frameworks */,
+				AD67B4ED2E950D66007CD15C /* CocoaMQTT in Frameworks */,
 				AD0B3B5C2E84E77500B9FA74 /* KeychainSwift in Frameworks */,
 				AD6497122E7E78EB00D5332E /* MBProgressHUD in Frameworks */,
 				AD6497932E838A7D00D5332E /* CryptoSwift in Frameworks */,
@@ -77,6 +81,8 @@
 				AD6497112E7E78EB00D5332E /* MBProgressHUD */,
 				AD6497922E838A7D00D5332E /* CryptoSwift */,
 				AD0B3B5B2E84E77500B9FA74 /* KeychainSwift */,
+				AD67B4EC2E950D66007CD15C /* CocoaMQTT */,
+				AD67B4EE2E950D66007CD15C /* CocoaMQTTWebSocket */,
 			);
 			productName = STEMS_EV;
 			productReference = AD8591FF2E30CDC600B512CC /* STEMS_EV.app */;
@@ -111,6 +117,7 @@
 				AD6497102E7E78EB00D5332E /* XCRemoteSwiftPackageReference "MBProgressHUD" */,
 				AD6497912E838A7D00D5332E /* XCRemoteSwiftPackageReference "CryptoSwift" */,
 				AD0B3B5A2E84E77500B9FA74 /* XCRemoteSwiftPackageReference "keychain-swift" */,
+				AD67B4EB2E950D66007CD15C /* XCRemoteSwiftPackageReference "CocoaMQTT" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = AD8592002E30CDC600B512CC /* Products */;
@@ -270,11 +277,12 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = GRV8UPTTB3;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "STEMS-EV-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "STEMS EV";
 				INFOPLIST_KEY_NSCameraUsageDescription = "We need to access your camera for scanning QR code";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -301,11 +309,12 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = GRV8UPTTB3;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "STEMS-EV-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "STEMS EV";
 				INFOPLIST_KEY_NSCameraUsageDescription = "We need to access your camera for scanning QR code";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -374,6 +383,14 @@
 				minimumVersion = 1.9.0;
 			};
 		};
+		AD67B4EB2E950D66007CD15C /* XCRemoteSwiftPackageReference "CocoaMQTT" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/emqx/CocoaMQTT";
+			requirement = {
+				kind = exactVersion;
+				version = 2.1.6;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -391,6 +408,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = AD6497912E838A7D00D5332E /* XCRemoteSwiftPackageReference "CryptoSwift" */;
 			productName = CryptoSwift;
+		};
+		AD67B4EC2E950D66007CD15C /* CocoaMQTT */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AD67B4EB2E950D66007CD15C /* XCRemoteSwiftPackageReference "CocoaMQTT" */;
+			productName = CocoaMQTT;
+		};
+		AD67B4EE2E950D66007CD15C /* CocoaMQTTWebSocket */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AD67B4EB2E950D66007CD15C /* XCRemoteSwiftPackageReference "CocoaMQTT" */;
+			productName = CocoaMQTTWebSocket;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

@@ -20,6 +20,8 @@ class AuthenticationManager: ObservableObject {
     private let passwordKey = "saved_password"
     private let accessTokenKey = "access_token"
     private let refreshTokenKey = "refresh_token"
+    private let mqttUserNameKey = "mqtt_username"
+    private let mqttPasswordKey = "mqtt_password"
     
     init() {
         // 設定 Keychain 存取群組 (可選)
@@ -72,6 +74,22 @@ class AuthenticationManager: ObservableObject {
     // MARK: - 讀取 Refresh Token
     func getRefreshToken() -> String? {
         return keychain.get(refreshTokenKey)
+    }
+    
+    // MARK: - 儲存Mqtt使用者憑證
+    func saveMqttCredentials(username: String, password: String) {
+        keychain.set(username, forKey: mqttUserNameKey)
+        keychain.set(password, forKey: mqttPasswordKey)
+    }
+    
+    // MARK: - 讀取 Mqtt Username
+    func getMqttUserName() -> String? {
+        return keychain.get(mqttUserNameKey)
+    }
+    
+    // MARK: - 讀取 Mqtt Passwork
+    func getMqttPassword() -> String? {
+        return keychain.get(mqttPasswordKey)
     }
     
     

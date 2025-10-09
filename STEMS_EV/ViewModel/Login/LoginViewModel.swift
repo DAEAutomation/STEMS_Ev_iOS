@@ -55,6 +55,19 @@ class LoginViewModel: ObservableObject {
                         
                         let memberID = success.data?.id ?? 0
                         UserDefaults.EvInfo.save(value: memberID, forKey: .E6)
+                        
+                        let mqttUserName = success.data?.mqtt?.server?.username ?? ""
+                        let mqttPassword = success.data?.mqtt?.server?.password ?? ""
+                        self.authManager.saveMqttCredentials(username: mqttUserName, password: mqttPassword)
+                        
+                        let chaegers = success.data?.chargers?.count ?? 0
+                        if chaegers > 0 {
+                            let chaegerArray = success.data?.chargers
+                            let macAddress = chaegerArray?[0].mac_address ?? ""
+                            let encryMacAddress = EvAES.encryptText(value: macAddress)
+                            UserDefaults.EvInfo.save(value: encryMacAddress, forKey: .E7)
+                        }
+                        
                         return (true, "")
                     }else{
                         return (false, "登入資料為空")

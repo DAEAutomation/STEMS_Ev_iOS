@@ -85,7 +85,7 @@ struct DeviceManagementView: View {
                                         VStack (alignment: .leading){
                                             Spacer()
                                                 .frame(height: 15)
-                                            Text(devices[index].field_name ?? "")
+                                            Text("\(devices[index].field_name ?? "") - \(devices[index].charger_name ?? "")")
                                                 .foregroundStyle(Color.white)
                                                 .font(.title3)
                                             Spacer()

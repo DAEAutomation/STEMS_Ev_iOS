@@ -10,19 +10,61 @@ import MBProgressHUD
 
 class HomeInfoViewModel: ObservableObject {
     
+    @Published var mode: Int = 0
+    @Published var creditValue: String = ""
+    @Published var meterPowerValue: String = ""
+    @Published var meterUseValue: String = ""
+    @Published var meterUseMoney: String = ""
+    
     private let authManager = AuthenticationManager.shared
     
-    func getAccountName() -> String {
-        let name:String = UserDefaults.EvInfo.string(forKey: .E2) ?? ""
-        let decyptName:String = EvAES.decryptText(value: name)
-        return decyptName
+    init() {
+        MqttManager.shared.setupMQTT()
+        
+        let name = NSNotification.Name(rawValue: "MQTTReceiveMode")
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleNotification(_:)),
+            name: name,
+            object: nil
+        )
     }
+    
+    
     
     func getInfo() {
         
         print(">> Home email = \(authManager.getUserName())")
         print(">> Home accessToken = \(authManager.getAccessToken())")
         print(">> Home refreshToken = \(authManager.getRefreshToken())")
+    }
+    
+    
+    // 連接到 MQTT Broker
+    
+    func mqttConnect() {
+        do {
+            try MqttManager.shared.connectToServer()
+        }catch{
+            print("connect to mqtt server error")
+        }
+    }
+    
+    func mqttChangeSubscription(macAddress:String, deviceCode:String) {
+        MqttManager.shared.changeSubscription(macAddress: macAddress, newDeviceCode: deviceCode)
+    }
+    
+    func mqttDisconnect() {
+        MqttManager.shared.disconnect()
+    }
+    
+    
+    //MARK: - Get Data
+    
+    func getAccountName() -> String {
+        let name:String = UserDefaults.EvInfo.string(forKey: .E2) ?? ""
+        let decyptName:String = EvAES.decryptText(value: name)
+        return decyptName
     }
     
     @MainActor
@@ -71,6 +113,27 @@ class HomeInfoViewModel: ObservableObject {
         case .failure(let message):
             return (false, message, false, nil)
         }
+    }
+    
+    @objc func handleNotification(_ notification: Notification) {
+        guard let userInfo = notification.userInfo as? [String: AnyObject],
+              let timestamp = userInfo["timestamp"] as? String,
+              let deviceCode = userInfo["device_code"] as? String,
+              let deviceMode = userInfo["device_mode"] as? String,
+              let depositValue = userInfo["deposit_value"] as? String,
+              let meterPower = userInfo["meter_power"] as? String,
+              let meterUse = userInfo["meter_use"] as? String else {return}
+        mode = Int(deviceMode) ?? 0
+        creditValue = depositValue
+        meterPowerValue = meterPower
+        meterUseValue = meterUse
+    }
+    
+    func computeEstimatedAmount(rate:String, meterUse:String) -> String {
+        let rateF = Double(rate) ?? 0.0
+        let value:Double = ((Double(meterUse) ?? 0.0) * rateF)
+        
+        return String(value)
     }
     
     

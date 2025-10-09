@@ -38,9 +38,11 @@ class TokenManager {
             let logoutSuccess = try await NetworkController.shared.accountLogout(rToken: rToken, aEmail: aEmail)
             if logoutSuccess.result == true {
                 self.authManager.clearAllTokenData()
+                MqttManager.shared.disconnect()
             }
         }catch{
             self.authManager.clearAllTokenData()
+            MqttManager.shared.disconnect()
         }
     }
 }
