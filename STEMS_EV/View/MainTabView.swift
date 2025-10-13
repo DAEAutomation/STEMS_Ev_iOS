@@ -9,7 +9,7 @@ import SwiftUI
 
 enum Tab {
     case home
-    case message
+    case notification
     case function
 }
 
@@ -28,8 +28,8 @@ struct MainTabView: View {
                 HomeInfoView { value in
                     isShowTabBar = value
                 }
-            case .message:
-                MessageView{ value in
+            case .notification:
+                NotificationView{ value in
                     isShowTabBar = value
                 }
             case .function:
@@ -49,9 +49,9 @@ struct MainTabView: View {
                         homePage()
                     }
                     
-                case .message:
+                case .notification:
                     if isShowTabBar {
-                        messagePage()
+                        notificationPage()
                     }
                     
                 case .function:
@@ -98,7 +98,7 @@ struct MainTabView: View {
                     }
                     Spacer().frame(width: 30)
                     Button(action: {
-                        selectedTab = .message
+                        selectedTab = .notification
                     }, label: {
                         Image("BellRinging_ligh")
                     })
@@ -119,7 +119,7 @@ struct MainTabView: View {
         }
     }
     
-    fileprivate func messagePage() -> some View {
+    fileprivate func notificationPage() -> some View {
         HStack {
             Spacer()
                 .frame(width: 60)
@@ -145,14 +145,14 @@ struct MainTabView: View {
                             .frame(height: 50)
                         HStack {
                             Image("BellRinging_dark")
-                            Text("Message")
+                            Text("Notification")
                                 .foregroundColor(.black)
                                 .font(.callout)
                                 .bold()
                         }
                     }
                     .onTapGesture {
-                        selectedTab = .message
+                        selectedTab = .notification
                     }
                     Spacer().frame(width: 20)
                     Button(action: {
@@ -192,7 +192,7 @@ struct MainTabView: View {
                     })
                     Spacer().frame(width: 20)
                     Button(action: {
-                        selectedTab = .message
+                        selectedTab = .notification
                     }, label: {
                         Image("BellRinging_ligh")
                     })
