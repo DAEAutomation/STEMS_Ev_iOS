@@ -214,8 +214,8 @@ class MqttManager: CocoaMQTTDelegate {
         
         // 建立 API Key 和主題
         let apiKeySeed = decryptTopic
-        let apiKey = apiKeySeed + "+\(macAddress)"
-        let topic = "\(apiKeySeed)/\(macAddress)/server/\(memberID)/request/\(action)"
+        let apiKey = apiKeySeed + "+\(decryptMacAddress)"
+        let topic = "\(apiKeySeed)/\(decryptMacAddress)/server/\(memberID)/request/\(action)"
         
         // AES 加密
         let keyBytes = apiKey.bytes.sha256()
@@ -277,22 +277,38 @@ class MqttManager: CocoaMQTTDelegate {
     private func sendLocalNotification(title: String, body: String = "", insertToHistory: Bool = false) {
         notificationQueue.async { [weak self] in
             guard let self = self else { return }
-            
-            // 每次建立新的通知內容
-            let content = UNMutableNotificationContent()
-            content.title = title
-            content.body = body
-            content.sound = .default
-            
-            // 使用唯一識別碼
-            let identifier = UUID().uuidString
-            let request = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
-            
-            UNUserNotificationCenter.current().add(request) { error in
-                if let error = error {
-                    print("❌ 通知發送失敗: \(error)")
-                } else {
-                    print("✅ 通知已發送: \(title)")
+            // 1. 先檢查權限
+            UNUserNotificationCenter.current().getNotificationSettings { settings in
+                print("📱 權限狀態: \(settings.authorizationStatus)")
+                
+                guard settings.authorizationStatus == .authorized else {
+                    print("❌ 沒有通知權限")
+                    return
+                }
+                
+                // 2. 發送通知
+                let content = UNMutableNotificationContent()
+                content.title = title
+                content.body = body
+                content.sound = .default
+                
+                let request = UNNotificationRequest(
+                    identifier: UUID().uuidString,
+                    content: content,
+                    trigger: nil
+                )
+                
+                UNUserNotificationCenter.current().add(request) { error in
+                    if let error = error {
+                        print("❌ 失敗: \(error)")
+                    } else {
+                        print("✅ 已發送")
+                        
+                        // 3. 檢查待發送的通知
+                        UNUserNotificationCenter.current().getPendingNotificationRequests { requests in
+                            print("📋 待發送通知數量: \(requests.count)")
+                        }
+                    }
                 }
             }
             
@@ -437,7 +453,7 @@ class MqttManager: CocoaMQTTDelegate {
                 )
                 
                 // 根據主題處理特定訊息
-                processMessageByTopic(message.topic, jsonData: jsonData, mqttTopic: decryptTopic, macAddress: macAddress, id: memberID)
+                processMessageByTopic(message.topic, jsonData: jsonData, mqttTopic: decryptTopic, macAddress: decryptMacAddress, id: memberID)
                 
             } catch {
                 print("❌ 訊息處理錯誤: \(error)")
@@ -498,7 +514,8 @@ class MqttManager: CocoaMQTTDelegate {
     private func processMessageByTopic(_ topic: String, jsonData: [String: Any], mqttTopic: String, macAddress: String, id: String) {
         let topicServer = "\(mqttTopic)/\(macAddress)/\(id)/server"
         let appLang = "zh-Hant"
-        
+        print("📨 收到訊息，主題: \(topic)")
+        print("收到訊息 Json: \(jsonData)" )
         switch topic {
         case "\(topicServer)/request/transaction-receipted":
             // 交易回執
@@ -517,7 +534,8 @@ class MqttManager: CocoaMQTTDelegate {
             handleRefundTransactionFinished(jsonData)
             
         default:
-            print("📨 收到訊息，主題: \(topic)")
+            print("未進入case - 收到訊息 Json: \(jsonData)" )
+            print("未進入case - 收到訊息，主題: \(topic)")
         }
     }
     
@@ -563,6 +581,7 @@ class MqttManager: CocoaMQTTDelegate {
     ///   - jsonData: JSON 資料
     ///   - appLang: 應用程式語言
     private func handleTransactionReceipted(_ jsonData: [String: Any], appLang: String) {
+
         guard let amt = jsonData["tx-amt"] as? Int,
               let resultCode = jsonData["tx-response-code"] as? String,
               resultCode == "0000",
@@ -577,14 +596,15 @@ class MqttManager: CocoaMQTTDelegate {
         // 組合付款文字
         let paymentText: String
         if appLang == "en" {
-            let prefix = state == .received ? "received_payment".localized() : "topping_up_amount".localized()
-            paymentText = "\(prefix) : " + "yuan_nt_cash".localized() + "\(amt)"
+            let prefix = state == .received ? "ReceivedPayment".localized() : "ToppingUpAmount".localized()
+            paymentText = "\(prefix) : " + "CurrencyUnit".localized() + "\(amt)"
         } else {
-            let prefix = state == .received ? "received_payment".localized() : "topping_up_amount".localized()
-            paymentText = "\(prefix) : \(amt) " + "yuan_nt_cash".localized()
+            let prefix = state == .received ? "ReceivedPayment".localized() : "ToppingUpAmount".localized()
+            paymentText = "\(prefix) : \(amt) " + "CurrencyUnit".localized()
         }
         
         let date = formatTimestamp(timestamp)
+        print(">>>>\(paymentText)")
         sendLocalNotification(title: date, body: paymentText, insertToHistory: true)
     }
     
@@ -633,9 +653,9 @@ class MqttManager: CocoaMQTTDelegate {
             let paymentText: String
             
             if appLang == "en" {
-                paymentText = "refund_report_amount".localized() + " : " + "yuan_nt_cash".localized() + " \(paymentTypeStr) \(amt)"
+                paymentText = "refund_report_amount".localized() + " : " + "CurrencyUnit".localized() + " \(paymentTypeStr) \(amt)"
             } else {
-                paymentText = "refund_report_amount".localized() + " : \(paymentTypeStr) \(amt) " + "yuan_nt_cash".localized()
+                paymentText = "refund_report_amount".localized() + " : \(paymentTypeStr) \(amt) " + "CurrencyUnit".localized()
             }
             
             let date = formatTimestamp(timestamp)
@@ -726,7 +746,7 @@ class MqttManager: CocoaMQTTDelegate {
             print("📡 MQTT 已斷線")
         }
         MBProgressHUD.clearHUD()
-        onErrorAlert?("斷線：Q4")
+//        onErrorAlert?("斷線：Q4")
     }
 }
 

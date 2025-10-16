@@ -120,3 +120,16 @@
 "EnterPassword" = "輸入密碼";
 "PasswordsDoNotMatch" = "輸入密碼不相符";
 "Notification" = "通知";
+"FollowTopUpMachineInstructions" = "請依照儲值機指示操作";
+"VerifyAmountBelow" = "並核對下方金額";
+"CurrentTopUpAmount" = "本次儲值金額";
+"KioskNoError" = "儲值機號碼錯誤";
+"ConncetionFailed" = "連線失敗";
+"KioskConnected" = "連線成功";
+"FollowTheInstructionsByKiosk" = "請依儲值機指示操作";
+"MaxTopUpAmountIs" = "最高儲值金額為";
+"ReceivedPayment" = "已收款";
+"ToppingUpAmount" = "儲值中，儲值金額";
+"TransactionCancellation" = "交易取消";
+"TransactionSuccessful" = "交易完成";
+"SelectParkingForTopUp" = "選擇欲儲值車位";

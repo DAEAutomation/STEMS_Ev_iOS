@@ -241,7 +241,7 @@ struct FunctionInfoView: View {
                 })
             }
             .navigationDestination(isPresented: $goNextCreditPage) {
-                CreditInfoView(dismissAction: {
+                CreditDeciceListView(dismissAction: {
                     showTabBar(true) //顯示TabBar
                 })
             }

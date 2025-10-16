@@ -145,9 +145,10 @@ struct HomeInfoView: View {
                     .padding(.bottom)
                 }
                 .navigationDestination(isPresented: $goNextCreditPage) {
-                    CreditInfoView(dismissAction: {
+                    CreditBindingView(goToCreditBindingPage: $goNextCreditPage, crediitValue: hModel.creditValue, chargerName: currentSelectChargerName, currentDeviceCode: currentSelectDeviceCode , dismissAction: {
                         showTabBar(true) //顯示TabBar
                     })
+                    
                 }
                 .navigationDestination(isPresented: $goNextBindingPage) {
                     BindingView(dismissAction: {
@@ -205,6 +206,7 @@ struct HomeInfoView: View {
                 })
             }
             .onAppear {
+                showTabBar(true) //顯示TabBar
                 Task {
                     let result = await dModel.fetchMultipleDevice()
                     if result.isLogout {
@@ -275,7 +277,12 @@ struct HomeInfoView: View {
                 }
             }
             .onDisappear {
-                MqttManager.shared.disconnect()
+                if goNextCreditPage {
+                    
+                }else{
+                    MqttManager.shared.disconnect()
+                }
+                
             }
             // 用 overlay 蓋在最上層
             .overlay {

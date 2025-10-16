@@ -40,7 +40,7 @@ class HomeInfoViewModel: ObservableObject {
     }
     
     
-    // 連接到 MQTT Broker
+    //MARK: - 連接到 MQTT Broker
     
     func mqttConnect() {
         do {

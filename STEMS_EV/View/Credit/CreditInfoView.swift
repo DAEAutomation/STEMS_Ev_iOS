@@ -10,12 +10,20 @@ import SwiftUI
 struct CreditInfoView: View {
 
     @StateObject private var cModel = CreditInfoViewModel()
-    @State private var qrOrInput: Bool = true //true:QR false:Input
-    @State private var isShowingBottomSheet = false
+    @StateObject private var cbModel = CreditBindingViewModel()
+    @State var connectedSuccessMsg: String = ""
+    @State var creditValue: String = ""
+    @State var depositName: String = ""
+    @State var chargerName: String = ""
+    @State var currentDeviceCode: String = ""
+    @State var maxCreditValue: String = ""
+    @State var topUpAmount: String = "0"
     @FocusState var isInputActive: Bool
     @Environment(\.dismiss) private var dismiss
-    var dismissAction: () -> Void
-    @State private var isScanning = true   // 控制是否掃描中
+    @State private var showAlertView: Bool = false
+    @State private var showAlertViewMsg: String = ""
+    let dismissToHomePage: () -> Void
+
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
@@ -33,249 +41,189 @@ struct CreditInfoView: View {
                 Spacer()
             }
             
-            if qrOrInput {
-                // 系統內建掃描器
-                DataScannerRepresentable(onRecognize: { value in
-                    if let value = value {
-                        if value != "" {
-                            isShowingBottomSheet = true
-                        }
-                    }
-                    
-                }, isScanning: $isScanning) 
-                .ignoresSafeArea()
-            }
             VStack {
-                // <-----QR掃描頁面----->
-                if qrOrInput {
-                    
-                    Spacer()
-                        .frame(height: 10)
-                    ZStack {
-                        HStack {
-                            Button(action: {
-                                dismiss()
-                                dismissAction()
-                            },
-                                   label: {
-                                Image("ArrowBendUpLeft")
-                            })
-                            Spacer()
-                        }
-                        .padding(.leading,10)
-                    }
-                    Spacer()
-                        .frame(height: 30)
+                Spacer()
+                    .frame(height: 10)
+                ZStack {
+                    Text("TopUpMachineTopUp")
+                        .foregroundStyle(.white)
+                        .font(.title3)
+                        .bold()
                     HStack {
-                        Spacer()
-                            .frame(width: 30)
-                        Text("Balance")
-                            .font(.title)
-                            .bold()
-                            .foregroundStyle(.white)
-                        Text("$1000")
-                            .font(.title)
-                            .bold()
-                            .foregroundStyle(.white)
-                        Spacer()
-                    }
-                    HStack {
-                        Spacer()
-                            .frame(width: 30)
-                        Text("B1-1311")
-                            .font(.title3)
-                            .foregroundStyle(Color.white)
-                    
-                        Spacer()
-                    }
-                    
-                    VStack {
-                        Spacer()
-                            .frame(height: 50)
-            
-                        Text("ScanTopUpQRCode")
-                            .foregroundStyle(.white)
-                            .font(.callout)
-                        Spacer()
-                            .frame(height: 50)
-                        HStack {
-                            Spacer()
-                                .frame(width: 50)
-                            CornerOverlay(color: Color(red: 255/255, green: 255/255, blue: 255/255))
-                            Spacer()
-                                .frame(width: 50)
-                        }
-                    }
-                    Spacer()
-                    
-                    //tab頁面切換
-                    HStack (spacing: 0){
                         Button(action: {
-                            withAnimation {
-                                qrOrInput = true
-                            }
-                        }, label: {
-                            Text("ScanTopUp")
-                                .foregroundStyle(.black)
-                                .font(.title3)
-                                .bold()
-                                .frame(maxWidth: .infinity, maxHeight: 100)
-                                
+                            dismiss()
+                        },
+                               label: {
+                            Image("ArrowBendUpLeft")
                         })
-                        .background(Color(red: 217/255, green: 217/255, blue: 217/255))
-                        
-                        Button(action: {
-                            withAnimation {
-                                qrOrInput = false
-                            }
-                        }, label: {
-                            Text("BindWithNumber")
+                        Spacer()
+                    }
+                    .padding(.leading,10)
+                    
+                    
+                }
+                Spacer()
+                    .frame(height: 30)
+                HStack {
+                    Spacer()
+                        .frame(width: 20)
+                    Text(depositName)
+                        .font(.title)
+                        .bold()
+                        .foregroundStyle(.white)
+                    Spacer()
+                }
+                HStack {
+                    Spacer()
+                        .frame(width: 20)
+                    Text(chargerName)
+                        .font(.title3)
+                        .foregroundStyle(Color.white)
+                
+                    Spacer()
+                }
+                Spacer()
+                    .frame(height: 50)
+                HStack () {
+                    Spacer()
+                        .frame(width: 20)
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 30)
+                            .fill(grayColorHalfOpacity)
+                            .frame(height: 60)
+                        HStack {
+                            Spacer()
+                                .frame(width: 25)
+                            Image("MainPiggyBank")
+                                .foregroundStyle(Color.white)
+                            Text("$")
                                 .foregroundStyle(.white)
                                 .font(.title3)
-                                .bold()
-                                .frame(maxWidth: .infinity, maxHeight: 100)
-                        })
-                        .background(Color(red: 62/255, green: 62/255, blue: 62/255))
-                    }
-                    
-                }else {
-                    // <-----輸入號碼頁面----->
-                    Spacer()
-                        .frame(height: 10)
-                    ZStack {
-                        Text("TopUpMachineTopUp")
-                            .foregroundStyle(.white)
-                            .font(.title3)
-                            .bold()
-                        HStack {
-                            Button(action: {
-                                dismiss()
-                                dismissAction()
-                            },
-                                   label: {
-                                Image("ArrowBendUpLeft")
-                            })
+                            Text(creditValue)
+                                .foregroundStyle(.white)
+                                .font(.title3)
+                            Spacer()
+                                .frame(width: 30)
+                            
                             Spacer()
                         }
-                        .padding(.leading,10)
-                        
-                        
                     }
                     Spacer()
-                        .frame(height: 30)
-                    HStack {
-                        Spacer()
-                            .frame(width: 30)
-                        Text("Balance")
-                            .font(.title)
-                            .bold()
-                            .foregroundStyle(.white)
-                        Text("$1000")
-                            .font(.title)
-                            .bold()
-                            .foregroundStyle(.white)
-                        Spacer()
-                    }
-                    HStack {
-                        Spacer()
-                            .frame(width: 30)
-                        Text("B1-1311")
-                            .font(.title3)
-                            .foregroundStyle(Color.white)
-                    
-                        Spacer()
-                    }
-                    Spacer()
-                        .frame(height: 50)
-                    VStack {
-                        ZStack (alignment: .leading){
-                            if cModel.deviceCode.isEmpty{
-                                Text("EnterTopUpMachineNumber")
-                                    .font(.callout)
-                                    .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
-                                    .padding(.leading,20)
-                            }
-                            TextField("",text:$cModel.deviceCode)
-                                .focused($isInputActive)
-                                .foregroundColor(.white)
-                                .submitLabel(.done)
-                                .padding(.leading,20)
+                        .frame(width: 30)
+                    Image("SCK400")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 120) // 調整大小
 
+                    Spacer()
+                        .frame(width: 20)
+                }
+                Spacer()
+                    .frame(height: 30)
+                
+                HStack {
+                    Spacer()
+                        .frame(width: 20)
+                    Text("FollowTopUpMachineInstructions")
+                        .foregroundStyle(.white)
+                        .font(.title3)
+                    Spacer()
+                }
+                HStack {
+                    Spacer()
+                        .frame(width: 20)
+                    Text("VerifyAmountBelow")
+                        .foregroundStyle(.white)
+                        .font(.title3)
+                    Spacer()
+                }
+                Spacer()
+                    .frame(height: 30)
+                ZStack {
+                    RoundedRectangle(cornerRadius: 30)
+                        .fill(grayColorHalfOpacity)
+                        .frame(height: 150)
+                    
+                    HStack {
+                        Spacer()
+                            .frame(width: 30)
+                        VStack (alignment: .leading){
+                            Text("CurrentTopUpAmount")
+                                .foregroundStyle(.white)
+                            Spacer()
+                                .frame(height: 30)
+                            HStack (alignment: .lastTextBaseline){
+                                Text("$")
+                                    .foregroundStyle(.white)
+                                    .font(.callout)
+                                Text(String(cModel.topUpAmount))
+                                    .foregroundStyle(.white)
+                                    .font(.largeTitle)
+                                Text("/")
+                                    .foregroundStyle(.white)
+                                    .font(.callout)
+                                Text("$")
+                                    .foregroundStyle(.white)
+                                    .font(.callout)
+                                Text(maxCreditValue)
+                                    .foregroundStyle(.white)
+                                    .font(.callout)
+                            }
                         }
                         Spacer()
-                            .frame(height: 10)
-                        Rectangle()
-                            .frame(height: 1)
-                            .foregroundColor(.white)
-                            .padding(.leading, 16)
-                            .padding(.trailing, 16)
-                        Spacer()
-                            .frame(height: 60)
-                        
-                        Button(action: {
-                            cModel.credit()
-                            isShowingBottomSheet = true
-                        }, label: {
-                            Text("BindConnection")
-                                .frame(maxWidth: .infinity, maxHeight: 40)
-                                .foregroundStyle(Color.white)
-                                .background(
-                                    Gradient(colors: [Color(red: 96/255, green: 188/255, blue: 229/255), Color(red: 114/255, green: 83/255, blue: 199/255)]),
-                                    in: RoundedRectangle(
-                                        cornerRadius: 7,
-                                        style: .continuous
-                                    )
-                                )
-                                .padding(.leading,30)
-                                .padding(.trailing,30)
-                        })
-                        
-                        Spacer()
-                        //tab頁面切換
-                        HStack (spacing: 0){
-                            Button(action: {
-                                withAnimation {
-                                    qrOrInput = true
-                                }
-                            }, label: {
-                                Text("ScanTopUp")
-                                    .foregroundStyle(.white)
-                                    .font(.title3)
-                                    .bold()
-                                    .frame(maxWidth: .infinity, maxHeight: 100)
-                                    
-                            })
-                            .background(Color(red: 62/255, green: 62/255, blue: 62/255))
-                            
-                            
-                            Button(action: {
-                                withAnimation {
-                                    qrOrInput = false
-                                }
-                            }, label: {
-                                Text("BindWithNumber")
-                                    .foregroundStyle(.black)
-                                    .font(.title3)
-                                    .bold()
-                                    .frame(maxWidth: .infinity, maxHeight: 100)
-                            })
-                            .background(Color(red: 217/255, green: 217/255, blue: 217/255))
+                           
+                    }
+                }.padding(EdgeInsets(top: 0, leading: 15, bottom: 0, trailing: 15))
+                
+                Spacer()
+            }
+            .ignoresSafeArea(edges: .bottom)
+        }
+        .onAppear {
+            showAlertView = true
+            showAlertViewMsg = connectedSuccessMsg
+            // 三秒後自動關閉
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                withAnimation {
+                    showAlertView = false
+                    
+                }
+            }
+
+        }
+        // 監聽 ViewModel 的錯誤狀態
+        .onChange(of: cModel.shouldShowAlert) { newValue in
+            if newValue {
+                showAlertView = true
+                showAlertViewMsg = cModel.alertMessage
+                cbModel.shouldShowError = false // 重置狀態
+                // 三秒後自動關閉
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                    withAnimation {
+                        showAlertView = false
+                        if cModel.alertMessage == "TransactionCancellation".localized() {
+                            dismiss()
+                        }else if cModel.alertMessage == "TransactionSuccessful".localized() {
+                            dismissToHomePage()
                         }
                     }
                 }
             }
-            .ignoresSafeArea(edges: .bottom)
-            
-            BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(ScannerSheetWithInputView(projectName: "台科電", deviceName: "B1-1111", oneBtnAction: { inputCode in
-               
-            }, twoBtnAction: {
-                isShowingBottomSheet = false
-            })), onDismiss: {})
         }
         .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
+        // 用 overlay 蓋在最上層
+        .overlay {
+            if showAlertView {
+                // Alert 本體
+                AlertView(alertMessage: showAlertViewMsg)
+                    .transition(.scale) // 動畫效果
+                    .zIndex(1) // 確保在最上層
+            }
+        }
+        .animation(.easeInOut, value: showAlertView)
     }
 }
 
 #Preview {
-    CreditInfoView(dismissAction: {})
+    CreditInfoView( dismissToHomePage: {})
 }
