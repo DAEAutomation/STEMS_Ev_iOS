@@ -11,7 +11,17 @@ import MBProgressHUD
 class DeviceViewModel: ObservableObject {
     
     private let authManager = AuthenticationManager.shared
+    @Published var creditValue: String = ""
     
+    init () {
+        let name = NSNotification.Name(rawValue: "MQTTReceiveMode")
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleNotification(_:)),
+            name: name,
+            object: nil
+        )
+    }
     
     @MainActor
     func fetchSingleDevice(deviceCode:String) async -> (isSuccess: Bool, message: String, isLogout: Bool) {
@@ -111,6 +121,18 @@ class DeviceViewModel: ObservableObject {
         case .failure(let message):
             return (false, message, false, nil)
         }
+    }
+    
+    @objc func handleNotification(_ notification: Notification) {
+        guard let userInfo = notification.userInfo as? [String: AnyObject],
+              let timestamp = userInfo["timestamp"] as? String,
+              let deviceCode = userInfo["device_code"] as? String,
+              let deviceMode = userInfo["device_mode"] as? String,
+              let depositValue = userInfo["deposit_value"] as? String,
+              let meterPower = userInfo["meter_power"] as? String,
+              let meterUse = userInfo["meter_use"] as? String else {return}
+        creditValue = depositValue
+
     }
     
     // MARK: - private：執行單次請求

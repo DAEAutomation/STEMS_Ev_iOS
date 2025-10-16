@@ -12,7 +12,7 @@ struct FunctionInfoView: View {
     @State private var goNextSettingPage = false
     @State private var goNextDevicePage = false
     @State private var goNextCreditPage = false
-    
+    @Environment(\.openURL) private var openURL
     let showTabBar: (Bool) -> Void
     var onLogout: (() -> Void)?   // callback
     
@@ -184,7 +184,16 @@ struct FunctionInfoView: View {
                                                 .frame(height: 15)
                                         }
                                         Spacer()
-                                        Image("PhoneOutgoing")
+                                        Button(action: {
+                                            withAnimation {
+                                                if let url = URL(string: "telprompt://0277420333") {
+                                                    openURL(url)
+                                                }
+                                            }
+                                        }) {
+                                            Image("PhoneOutgoing")
+                                        }
+                                        
                                         Spacer()
                                             .frame(width: 30)
                                     }
@@ -211,7 +220,15 @@ struct FunctionInfoView: View {
                                                 .frame(height: 15)
                                         }
                                         Spacer()
-                                        Image("UserCirclePlus")
+                                        Button(action: {
+                                            withAnimation {
+                                                if let url = URL(string: "https://line.me/R/ti/p/@hxf3482n") {
+                                                    openURL(url)
+                                                }
+                                            }
+                                        }) {
+                                            Image("UserCirclePlus")
+                                        }
                                         Spacer()
                                             .frame(width: 30)
                                     }

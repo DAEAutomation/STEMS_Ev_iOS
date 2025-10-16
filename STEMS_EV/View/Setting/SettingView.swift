@@ -12,6 +12,7 @@ struct SettingView: View {
     @State var isShowingBottomSheet = false
     @State private var goNextPageByName = false
     @State private var goNextPageByAuthentication = false
+    @State private var goNextPageOther = false
     @State private var accountName:String = ""
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject var session: SessionManager
@@ -302,6 +303,29 @@ struct SettingView: View {
                             }
                         }
                         .padding(EdgeInsets(top: 0, leading: 5, bottom: 0, trailing: 5))
+                        
+                        //<-----其它----->
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 20)
+                                .fill(grayColorHalfOpacity)
+                                .frame(height: 80)
+                            HStack {
+                                Spacer()
+                                    .frame(width: 30)
+                                Text("Other")
+                                    .foregroundStyle(Color.white)
+                                    .font(.title3)
+                                Spacer()
+                                Image("CaretRight")
+                                Spacer()
+                                    .frame(width : 20)
+                                
+                            }
+                        }
+                        .padding(EdgeInsets(top: 0, leading: 5, bottom: 0, trailing: 5))
+                        .onTapGesture {
+                            goNextPageOther = true
+                        }
 
                         //<-----登出----->
                         ZStack {
@@ -333,6 +357,9 @@ struct SettingView: View {
             .navigationDestination(isPresented: $goNextPageByAuthentication) {
 //                ChangePwView() // 跳轉至『變更密碼』頁面
                 ChangePwAuthenticationView()
+            }
+            .navigationDestination(isPresented: $goNextPageOther) {
+                OtherView() // 跳轉至『其它』頁面
             }
             .onAppear {
                 accountName = sModel.getAccountName()

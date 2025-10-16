@@ -18,6 +18,8 @@ extension UserDefaults {
             case E6
             case E7
             case E8
+            case E9
+            case E10
         }
     }
     

@@ -82,4 +82,15 @@ class LoginViewModel: ObservableObject {
             }
         }
     }
+    
+    func setRememberLoginInfo(flag: Bool) {
+        if flag == true {
+            accountTf = authManager.getUserName() ?? ""
+            pwTf = authManager.getPassword() ?? ""
+        }else{
+            accountTf = ""
+            pwTf = ""
+        }
+        
+    }
 }

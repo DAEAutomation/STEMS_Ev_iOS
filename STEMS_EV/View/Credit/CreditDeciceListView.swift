@@ -9,7 +9,7 @@ import SwiftUI
 
 struct CreditDeciceListView: View {
     @StateObject private var dModel = DeviceViewModel()
-    @StateObject private var hModel = HomeInfoViewModel()
+//    @StateObject private var hModel = HomeInfoViewModel()
     @State private var isShowingBottomSheet = false
     @State private var isHaveDevice = false
     @State private var devices:[MultipleChargerData] = []
@@ -91,7 +91,7 @@ struct CreditDeciceListView: View {
                                         HStack {
                                             Image("MainPiggyBank")
                                                 .foregroundStyle(Color.white)
-                                            Text("$\(hModel.creditValue)")
+                                            Text("$\(dModel.creditValue)")
                                                 .foregroundStyle(.white)
                                                 .font(.title3)
                                             Spacer()
@@ -109,7 +109,7 @@ struct CreditDeciceListView: View {
                             }
                             .padding(EdgeInsets(top: 0, leading: 5, bottom: 0, trailing: 5))
                             .onTapGesture {
-                                hModel.mqttConnect()
+//                                hModel.mqttConnect()
                                 MqttManager.shared.onErrorAlert = { massage in
                                     showAlertView = true
                                     showAlertViewMsg = massage
@@ -167,7 +167,7 @@ struct CreditDeciceListView: View {
                 }
             }
             .navigationDestination(isPresented: $goNextCreditPage) {
-                CreditBindingView(goToCreditBindingPage: $goNextCreditPage, crediitValue: hModel.creditValue, chargerName: selectChargerName, currentDeviceCode: selectDeviceCode , dismissAction: {
+                CreditBindingView(goToCreditBindingPage: $goNextCreditPage, crediitValue: dModel.creditValue, chargerName: selectChargerName, currentDeviceCode: selectDeviceCode , dismissAction: {
                     
                 })
             }

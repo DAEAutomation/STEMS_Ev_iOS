@@ -18,11 +18,12 @@ struct LoginView: View {
     @State private var goNextRegisterVerificationPage = false
     @EnvironmentObject var session: SessionManager
     
-    @StateObject private var siModel = LoginViewModel()
+    @StateObject private var lModel = LoginViewModel()
     @StateObject private var suModel = SignUpViewModel()
     @FocusState private var isInputActive: Bool
     @State private var presentingModal_forgot = false
     @State private var isOn = false
+    @State private var rememberMeTag:Bool = false
     @State private var isLogin = false
     @State private var isShowingPassword: Bool = false
     @State private var loginOrRegister = false
@@ -217,13 +218,13 @@ struct LoginView: View {
             Spacer()
                 .frame(height: 45)
             ZStack (alignment: .leading){
-                if siModel.accountTf.isEmpty{
+                if lModel.accountTf.isEmpty{
                     Text("Account")
                         .font(.callout)
                         .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
                         .padding(.leading,20)
                 }
-                TextField("",text:$siModel.accountTf)
+                TextField("",text:$lModel.accountTf)
                     .focused($isInputActive)
                     .foregroundColor(.white)
                     .padding(.leading,20)
@@ -245,13 +246,13 @@ struct LoginView: View {
                     if isShowingPassword {
                         VStack {
                             ZStack (alignment: .leading){
-                                if siModel.pwTf.isEmpty{
+                                if lModel.pwTf.isEmpty{
                                     Text("Password")
                                         .font(.callout)
                                         .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
                                         .padding(.leading,20)
                                 }
-                                TextField("".localized(),text:$siModel.pwTf)
+                                TextField("".localized(),text:$lModel.pwTf)
                                     .focused($isInputActive)
                                     .foregroundColor(.white)
                                     .padding(.leading,20)
@@ -270,13 +271,13 @@ struct LoginView: View {
                     }else{
                         VStack {
                             ZStack (alignment: .leading){
-                                if siModel.pwTf.isEmpty{
+                                if lModel.pwTf.isEmpty{
                                     Text("Password")
                                         .font(.callout)
                                         .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
                                         .padding(.leading,20)
                                 }
-                                SecureField("".localized(),text:$siModel.pwTf)
+                                SecureField("".localized(),text:$lModel.pwTf)
                                     .focused($isInputActive)
                                     .foregroundColor(.white)
                                     .padding(.leading,20)
@@ -311,9 +312,10 @@ struct LoginView: View {
                 
                 Button(action: {
                     Task {
-                        let signInResult = await siModel.signIn()
+                        let signInResult = await lModel.signIn()
                         if signInResult.isSuccess {
                             session.login()
+                            UserDefaults.EvInfo.save(value: rememberMeTag, forKey: .E9)
                         }else{
                             showAlertView = true
                             showAlertViewMsg = signInResult.message
@@ -360,7 +362,20 @@ struct LoginView: View {
                         .foregroundStyle(.white)
                 })
                 .toggleStyle(iOSCheckboxToggleStyle())
-                
+                .onChange(of: isOn) { newValue in
+                    // 在這裡執行你的動作
+                    print("Toggle 狀態改變：\(newValue)")
+                    rememberMeTag = newValue
+                    // 執行其他邏輯
+                    if newValue {
+                        // 開啟時的動作
+                        
+                        
+                    } else {
+                        // 關閉時的動作
+                        
+                    }
+                }
                 Spacer()
                     .frame(maxWidth: .infinity)
                 
@@ -391,6 +406,16 @@ struct LoginView: View {
         .cornerRadius(30)
         .padding(.leading,30)
         .padding(.trailing,30)
+        .onAppear {
+            let rememberMe = UserDefaults.EvInfo.boolValue(for: .E9) ?? false
+            if rememberMe == true {
+                lModel.setRememberLoginInfo(flag: rememberMe)
+                isOn = true
+            }else{
+                lModel.setRememberLoginInfo(flag: rememberMe)
+                isOn = false
+            }
+        }
     }
     
     fileprivate func registerView() -> some View {

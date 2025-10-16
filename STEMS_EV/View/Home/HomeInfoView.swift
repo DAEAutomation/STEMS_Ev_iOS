@@ -276,14 +276,6 @@ struct HomeInfoView: View {
                     }
                 }
             }
-            .onDisappear {
-                if goNextCreditPage {
-                    
-                }else{
-                    MqttManager.shared.disconnect()
-                }
-                
-            }
             // 用 overlay 蓋在最上層
             .overlay {
                 if showAlertView {
