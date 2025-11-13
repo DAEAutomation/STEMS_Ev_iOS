@@ -15,6 +15,8 @@ class HomeInfoViewModel: ObservableObject {
     @Published var meterPowerValue: String = ""
     @Published var meterUseValue: String = ""
     @Published var meterUseMoney: String = ""
+    @Published var chagerStartTime: Date?
+    @Published var isRunning = false
     
     private let authManager = AuthenticationManager.shared
     
@@ -127,6 +129,7 @@ class HomeInfoViewModel: ObservableObject {
         creditValue = depositValue
         meterPowerValue = meterPower
         meterUseValue = meterUse
+        setStartTimeFromString()
     }
     
     func computeEstimatedAmount(rate:String, meterUse:String) -> String {
@@ -136,6 +139,23 @@ class HomeInfoViewModel: ObservableObject {
         return String(value)
     }
     
+    func setStartTimeFromString() {
+        let selectedFormat = "yyyy-MM-dd HH:mm:ss"
+        let formatter = DateFormatter()
+        formatter.dateFormat = selectedFormat
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+
+        // 直接解析完整的日期時間字串
+        if let date = formatter.date(from: "2025-10-17 10:19:30") {
+            chagerStartTime = date
+            
+            // 重要：設定完開始時間後，要將 isRunning 設為 true 才會開始計時
+            isRunning = true
+            
+            // 如果需要，重置累積時間
+
+        }
+    }
     
     //MARK: - private：執行單次請求
     

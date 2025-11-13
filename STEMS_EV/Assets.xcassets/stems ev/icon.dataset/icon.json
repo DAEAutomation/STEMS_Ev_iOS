@@ -1,0 +1,157 @@
+{
+  "fill" : {
+    "solid" : "display-p3:0.30654,0.29009,0.59611,1.00000"
+  },
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "fill-specializations" : [
+            {
+              "appearance" : "tinted",
+              "value" : "none"
+            }
+          ],
+          "glass" : false,
+          "image-name" : "ev2 2.png",
+          "name" : "ev2 2"
+        },
+        {
+          "fill-specializations" : [
+            {
+              "appearance" : "dark",
+              "value" : {
+                "linear-gradient" : [
+                  "display-p3:0.31808,0.30226,0.60003,1.00000",
+                  "display-p3:0.00000,0.00000,0.00000,1.00000"
+                ],
+                "orientation" : {
+                  "start" : {
+                    "x" : -0.42870885675603687,
+                    "y" : 0.562102710204693
+                  },
+                  "stop" : {
+                    "x" : 1.4112002632834695,
+                    "y" : 0.5645681712981968
+                  }
+                }
+              }
+            },
+            {
+              "appearance" : "tinted",
+              "value" : {
+                "linear-gradient" : [
+                  "extended-srgb:0.00000,0.47843,1.00000,1.00000",
+                  "display-p3:0.02249,0.02282,0.02429,1.00000"
+                ],
+                "orientation" : {
+                  "start" : {
+                    "x" : 0.1085762977600098,
+                    "y" : 0.6753699121760869
+                  },
+                  "stop" : {
+                    "x" : 0.8836022723804821,
+                    "y" : 0.6915126365545354
+                  }
+                }
+              }
+            }
+          ],
+          "glass" : false,
+          "image-name" : "ev4.png",
+          "name" : "ev4",
+          "opacity-specializations" : [
+            {
+              "appearance" : "tinted",
+              "value" : 1
+            }
+          ],
+          "position" : {
+            "scale" : 1.1,
+            "translation-in-points" : [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "glass" : false,
+          "hidden" : false,
+          "image-name" : "ev1 2.png",
+          "name" : "ev1 2"
+        },
+        {
+          "blend-mode" : "normal",
+          "fill-specializations" : [
+            {
+              "value" : "none"
+            },
+            {
+              "appearance" : "dark",
+              "value" : {
+                "linear-gradient" : [
+                  "display-p3:0.14118,0.14118,0.14118,1.00000",
+                  "display-p3:0.31808,0.30226,0.60003,1.00000"
+                ],
+                "orientation" : {
+                  "start" : {
+                    "x" : 0.04231348904696382,
+                    "y" : 0.4203536255006706
+                  },
+                  "stop" : {
+                    "x" : 1.544581586664373,
+                    "y" : 0.3443551657423518
+                  }
+                }
+              }
+            },
+            {
+              "appearance" : "tinted",
+              "value" : {
+                "linear-gradient" : [
+                  "display-p3:0.24212,0.24212,0.24212,0.00000",
+                  "display-p3:0.38702,0.39418,0.40336,1.00000"
+                ],
+                "orientation" : {
+                  "start" : {
+                    "x" : -0.20155837319113987,
+                    "y" : 0.3776640602345223
+                  },
+                  "stop" : {
+                    "x" : 1.3261169086803088,
+                    "y" : 0.3599032456933269
+                  }
+                }
+              }
+            }
+          ],
+          "glass" : false,
+          "hidden" : false,
+          "image-name" : "ev3 2.png",
+          "name" : "ev3 2",
+          "position" : {
+            "scale" : 1.1,
+            "translation-in-points" : [
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.5
+      }
+    }
+  ],
+  "supported-platforms" : {
+    "circles" : [
+      "watchOS"
+    ],
+    "squares" : "shared"
+  }
+}

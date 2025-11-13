@@ -28,6 +28,9 @@ struct HomeInfoView: View {
     @State private var yesterdayAmount:String = ""
     @State private var currentMonthValue:String = ""
     @State private var currentMonthAmount:String = ""
+    @State private var startTime: Date?
+    @State private var accumulatedTime: TimeInterval = 0
+
     @EnvironmentObject var session: SessionManager
     private let authManager = AuthenticationManager.shared
     let showTabBar: (Bool) -> Void
@@ -36,6 +39,7 @@ struct HomeInfoView: View {
         GridItem(.flexible(), spacing: 10),
         GridItem(.flexible())
     ]
+    
     
     
     var body: some View {
@@ -387,7 +391,6 @@ struct HomeInfoView: View {
                 }
             case .charging:
                 Group {
-                    
                     //充電中
                     // <-----充電狀態----->
                     HStack (alignment: .lastTextBaseline){
@@ -748,9 +751,15 @@ struct HomeInfoView: View {
                         HStack (alignment: .lastTextBaseline){
                             Spacer()
                                 .frame(width: 25)
-                            Text("01:20:30")
-                                .foregroundStyle(.white)
-                                .font(.largeTitle)
+//                            Text("01:20:30")
+//                                .foregroundStyle(.white)
+//                                .font(.largeTitle)
+                            TimelineView(.animation) { context in
+                                let elapsed = computeElapsedTime(at: context.date)
+                                Text(timeString(from: elapsed))
+                                    .foregroundStyle(.white)
+                                    .font(.largeTitle)
+                            }
                             
                             Spacer()
                         }
@@ -1037,6 +1046,24 @@ struct HomeInfoView: View {
             }
         }
         .padding()
+    }
+    
+    //MARK: - Assistant Methods
+    
+    func computeElapsedTime(at currentDate: Date) -> TimeInterval {
+        if let startTime = hModel.chagerStartTime, hModel.isRunning {
+            return currentDate.timeIntervalSince(startTime) + accumulatedTime
+        }
+        return accumulatedTime
+    }
+    
+    func timeString(from timeInterval: TimeInterval) -> String {
+        let hours = Int(timeInterval) / 3600
+        let minutes = Int(timeInterval) % 3600 / 60
+        let seconds = Int(timeInterval) % 60
+        let milliseconds = Int((timeInterval.truncatingRemainder(dividingBy: 1)) * 100)
+        
+        return String(format: "%02d:%02d:%02d", hours, minutes, seconds)
     }
     
 }
