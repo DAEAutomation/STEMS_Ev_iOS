@@ -463,6 +463,27 @@ struct NetworkController {
         }
     }
     
+    // 刪除帳號
+    func deleteAccount(aToken:String, rToken:String, aEmail:String) async throws -> EvConfig {
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(aToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = "d=destroy&refresh-token=\(rToken)&email=\(aEmail)".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvConfig.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+        
+    }
+    
     //MARK: - 通知
     
     func fetchNotification(accessToken:String, email:String, memberID:Int) async throws -> EvNotification {

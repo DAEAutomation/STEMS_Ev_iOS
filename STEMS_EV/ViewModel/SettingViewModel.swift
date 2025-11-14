@@ -183,6 +183,54 @@ class SettingViewModel: ObservableObject {
         }
     }
     
+    @MainActor
+    func deleteAccount() async -> (isSuccess: Bool, message: String, isLogout: Bool)  {
+        let rToken:String = authManager.getRefreshToken() ?? ""
+        // 檢查必要的認證資訊
+        guard let aToken = authManager.getAccessToken(),
+              let aEmail = authManager.getUserName() else {
+            return (false, "請重新登入", true)
+        }
+
+        MBProgressHUD.showWait()
+        defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+        
+        // 第一次嘗試請求
+        let firstResult = await performDeleteAccount(accessToken: aToken, refreshToken: rToken, email: aEmail)
+        switch firstResult.status {
+        case .success:
+            
+            return (true, "", false)
+            
+        case .tokenExpired:
+            // Token 過期，嘗試刷新
+            let refreshSuccess = await TokenManager.shared.refreshTokenIfNeeded(aToken: aToken, rToken: rToken, aEmail: aEmail)
+            guard refreshSuccess else {
+                return (false, "請重新登入", true)
+            }
+            
+            // 使用新的 token 重新請求
+            guard let newAccessToken = authManager.getAccessToken() else {
+                return (false, "請重新登入", true)
+            }
+            
+            let retryResult = await performDeleteAccount(accessToken: newAccessToken, refreshToken: rToken, email: aEmail)
+            switch retryResult.status {
+            case .success:
+                
+                
+                return (true, "", false)
+            case .tokenExpired:
+                return (false, "請重新登入", true)
+            case .failure(let message):
+                return (false, message, false)
+            }
+            
+        case .failure(let message):
+            return (false, message, false)
+        }
+    }
+    
     func getAccountName() -> String {
         let name:String = UserDefaults.EvInfo.string(forKey: .E2) ?? ""
         let decyptName:String = EvAES.decryptText(value: name)
@@ -263,6 +311,25 @@ class SettingViewModel: ObservableObject {
                 return ConfigResult(status: .failure(errorMessage), data: nil)
             }
         }catch {
+            return ConfigResult(status: .failure(error.localizedDescription), data: nil)
+        }
+    }
+    
+    //刪除帳號
+    private func performDeleteAccount(accessToken: String, refreshToken:String, email: String) async -> ConfigResult {
+        do {
+            let success = try await NetworkController.shared.deleteAccount(aToken: accessToken, rToken: refreshToken, aEmail: email)
+            if success.result == true {
+                return ConfigResult(status: .success, data: success.data)
+            }else{
+                // 檢查是否為 token 過期錯誤
+                if let errorCode = success.data?.error_code, errorCode == 440 {
+                    return ConfigResult(status: .tokenExpired, data: nil)
+                }
+                let errorMessage = success.message ?? "請求失敗"
+                return ConfigResult(status: .failure(errorMessage), data: nil)
+            }
+        }catch{
             return ConfigResult(status: .failure(error.localizedDescription), data: nil)
         }
     }

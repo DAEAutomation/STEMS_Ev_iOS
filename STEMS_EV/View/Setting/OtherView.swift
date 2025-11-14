@@ -8,14 +8,8 @@
 import SwiftUI
 
 struct OtherView: View {
-    @StateObject private var dModel = DeviceViewModel()
-    @StateObject private var bModel = BindingViewModel()
+    @StateObject private var sModel = SettingViewModel()
     @State private var isShowingBottomSheet = false
-    @State private var isHaveDevice = false
-    @State private var devices:[MultipleChargerData] = []
-    @State private var selectDeviceCode: String = ""
-    @State private var selectChargerID: Int = 0
-    @State private var selectChargerName: String = ""
     @Environment(\.dismiss) private var dismiss
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
@@ -90,6 +84,45 @@ struct OtherView: View {
                 
             }
             BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "ConfirmDeleteAccount".localized(), oneBtnText: "DeleteAccount", twoBtnText: "Cancel", oneBtnColor: Color.red, oneBtnAction: {
+                Task {
+                    let result = await sModel.deleteAccount()
+                    if result.isLogout {
+                        // true -> Refresh Token 過期 -> 重新登入
+                        let aRtoken = authManager.getRefreshToken() ?? ""
+                        let aEmail = authManager.getUserName() ?? ""
+                        _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                        showAlertView = true
+                        showAlertViewMsg = result.message
+                        // 三秒後自動關閉
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                            withAnimation {
+                                showAlertView = false
+                                session.logout()
+                            }
+                        }
+                    }else{
+                        if result.isSuccess {
+                            showAlertView = true
+                            showAlertViewMsg = "DeleteSuccess".localized()
+                            // 三秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                withAnimation {
+                                    showAlertView = false
+                                    session.logout()
+                                }
+                            }
+                        }else{
+                            showAlertView = true
+                            showAlertViewMsg = result.message
+                            // 三秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                withAnimation {
+                                    showAlertView = false
+                                }
+                            }
+                        }
+                    }
+                }
                 
             }, twoBtnAction: {
                 isShowingBottomSheet.toggle()

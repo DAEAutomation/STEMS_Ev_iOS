@@ -136,3 +136,4 @@
 "Other" = "其它";
 "DeleteAccount" = "刪除此帳戶";
 "ConfirmDeleteAccount" = "確定要刪除帳戶？\n＊刪除後將無法進行復原";
+"DeleteSuccess" = "刪除成功";

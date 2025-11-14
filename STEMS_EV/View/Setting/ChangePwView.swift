@@ -233,6 +233,7 @@ struct ChangePwView: View {
                                 DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                                     withAnimation {
                                         showAlertView = false
+                                        session.logout()
                                     }
                                 }
                             }else{
