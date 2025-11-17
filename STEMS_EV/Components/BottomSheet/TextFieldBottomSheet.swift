@@ -15,8 +15,10 @@ struct oneTextFieldBottomSheetContentView: View {
     var titleContent: String
     var oneBtnText: String
     var twoBtnText: String
+    var placeholder: String
+    var isPassword: Bool
     var oneBtnColor: Color
-    var oneBtnAction: (() -> ())
+    var oneBtnAction: ((_ input: String) -> ())
     var twoBtnAction: (() -> ())
     
     var body: some View {
@@ -39,15 +41,62 @@ struct oneTextFieldBottomSheetContentView: View {
             Spacer()
                 .frame(height: 30)
             
-            TextField("請輸入...", text: $text)
-                .textFieldStyle(.roundedBorder)
-                .padding(.horizontal)
-            
+            //判斷是否是用於輸入密碼 TextField
+            if isPassword {
+                HStack {
+                    Spacer()
+                        .frame(width: 20)
+                    
+                    SecureField("", text: $text, prompt: Text(placeholder).foregroundColor(Color(red: 170/255, green: 170/255, blue: 170/255)))
+                        .padding()
+                        .submitLabel(.done)
+                        .foregroundStyle(Color.white)
+                    // 四角圓弧 背景色
+                        .background(
+                            RoundedRectangle(cornerRadius: 7)
+                                .fill(Color(red: 81/255, green: 81/255, blue: 81/255))
+                        )
+                    // 四角圓弧 邊框
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 7)
+                                .stroke(Color.white, lineWidth: 2)
+                        )
+                       
+                    
+                    Spacer()
+                        .frame(width: 20)
+                }
+            }else{
+                HStack {
+                    Spacer()
+                        .frame(width: 20)
+                    
+                    TextField("", text: $text, prompt: Text(placeholder).foregroundColor(Color(red: 170/255, green: 170/255, blue: 170/255)))
+                        .padding()
+                        .submitLabel(.done)
+                        .foregroundStyle(Color.white)
+                    // 四角圓弧 背景色
+                        .background(
+                            RoundedRectangle(cornerRadius: 7)
+                                .fill(Color(red: 81/255, green: 81/255, blue: 81/255))
+                        )
+                    // 四角圓弧 邊框
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 7)
+                                .stroke(Color.white, lineWidth: 2)
+                        )
+                       
+                    
+                    Spacer()
+                        .frame(width: 20)
+                }
+            }
+
             Spacer()
                 .frame(height: 30)
             
             Button(action: {
-                oneBtnAction()
+                oneBtnAction(text)
             }, label: {
                 Text(oneBtnText.localized())
                     .frame(maxWidth: .infinity, maxHeight: 40)
@@ -78,6 +127,7 @@ struct oneTextFieldBottomSheetContentView: View {
         }
         .background(grayColor)
         .padding(.bottom, keyboard.keyboardHeight > 0 ? keyboard.keyboardHeight : 42)
+        .ignoresSafeArea(.keyboard) 
         .animation(.easeOut(duration: 0.3), value: keyboard.keyboardHeight)
         .cornerRadius(16, corners: [.topLeft, .topRight])
     }
@@ -117,4 +167,8 @@ struct threeTextFieldBottomSheetContentView: View {
         .background(Color.white)
         .cornerRadius(16, corners: [.topLeft, .topRight])
     }
+}
+
+#Preview {
+    oneTextFieldBottomSheetContentView(titleContent: "ddddd", oneBtnText: "aaa", twoBtnText: "ssss", placeholder: "", isPassword: false, oneBtnColor: Color.blue, oneBtnAction: {input in }, twoBtnAction: {})
 }

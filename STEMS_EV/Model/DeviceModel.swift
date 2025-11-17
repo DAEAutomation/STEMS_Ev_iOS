@@ -117,3 +117,20 @@ struct MultipleDeviceResult {
     let data: EvMultipleDevice?
 }
 
+
+struct EvUpdateSingleDevice: Codable {
+    var result: Bool?
+    var message: String?
+    var data: UpdateError?
+}
+
+struct UpdateError: Codable {
+    var error_code: Int?
+}
+
+struct UpdateResult {
+    let status: RequestResult
+    let data: UpdateError?
+}
+
+

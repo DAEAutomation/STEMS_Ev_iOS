@@ -10,10 +10,13 @@ import SwiftUI
 struct HomeInfoView: View {
     @StateObject private var hModel = HomeInfoViewModel()
     @StateObject private var dModel = DeviceViewModel()
+    @StateObject private var sModel = SettingViewModel()
  
     @State private var goNextBindingPage = false
     @State private var goNextCreditPage = false
     @State private var isShowingBottomSheet = false
+    @State private var isPasswordPowerOnShowingBottomSheet = false
+    @State private var isPasswordPowerOffShowingBottomSheet = false
     @State private var isHaveDevice = false
     @State private var devices:[MultipleChargerData] = []
     @State private var currentSelectDeviceCode:String = ""
@@ -81,7 +84,9 @@ struct HomeInfoView: View {
                             if hModel.mode == 0 || hModel.mode == 1 {
                                 Button(action: {
                                     withAnimation {
-
+                                        hModel.mqttDisconnect()
+                                        isPasswordPowerOffShowingBottomSheet = true
+                                        showTabBar(false)
                                     }
                                 }) {
                                     Image("Power")
@@ -159,6 +164,7 @@ struct HomeInfoView: View {
                         showTabBar(true) //顯示TabBar
                     })
                 }
+                //選擇綁定裝置
                 BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(BindDeviceListBottomSheet(devices: devices,title: "MyParkingSpace".localized(),currentSelectDeviceCode: currentSelectDeviceCode, didSelect: { deviceCode,chargerName,macAddress in
                     currentSelectDeviceCode = deviceCode
                     currentSelectChargerName = chargerName
@@ -206,6 +212,199 @@ struct HomeInfoView: View {
                     }
                     
                 })), onDismiss: {
+                    showTabBar(true)
+                })
+                
+                //開機密碼驗證
+                BottomSheet(isShowing: $isPasswordPowerOnShowingBottomSheet, content: AnyView(oneTextFieldBottomSheetContentView(titleContent: "EnterPassword".localized(), oneBtnText: "OpenCharger".localized(), twoBtnText: "Cancel".localized(), placeholder: "EnterPassword".localized(), isPassword: true, oneBtnColor: Color(red: 0/255, green: 163/255, blue: 106/255), oneBtnAction: { input in
+                    if input.isEmpty {
+                        showAlertView = true
+                        showAlertViewMsg = "PasswordNotEntered".localized()
+                        // 三秒後自動關閉
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                            withAnimation {
+                                showAlertView = false
+                            }
+                        }
+                    }else{
+                        sModel.checkPwTf = input
+                        Task {
+                            //密碼驗證
+                            let result = await sModel.pwAuthentication()
+                            if result.isLogout {
+                                // true -> Refresh Token 過期 -> 重新登入
+                                let aRtoken = authManager.getRefreshToken() ?? ""
+                                let aEmail = authManager.getUserName() ?? ""
+                                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                                showAlertView = true
+                                showAlertViewMsg = result.message
+                                // 三秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                    withAnimation {
+                                        showAlertView = false
+                                        session.logout()
+                                    }
+                                }
+                            }else{
+                                if result.isSuccess {
+                                    // 發出關機命令
+                                    let result = await dModel.updateSingleDevice(deviceCode: currentSelectDeviceCode, mode: 3)
+                                    if result.isLogout {
+                                        // true -> Refresh Token 過期 -> 重新登入
+                                        let aRtoken = authManager.getRefreshToken() ?? ""
+                                        let aEmail = authManager.getUserName() ?? ""
+                                        _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                                        showAlertView = true
+                                        showAlertViewMsg = result.message
+                                        // 三秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                            withAnimation {
+                                                showAlertView = false
+                                                session.logout()
+                                            }
+                                        }
+                                    }else{
+                                        if result.isSuccess {
+                                            showAlertView = true
+                                            showAlertViewMsg = "ExecuteSuccess".localized()
+                                            // 三秒後自動關閉
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                                withAnimation {
+                                                    showAlertView = false
+                                                    hModel.mqttConnect()
+                                                    isPasswordPowerOnShowingBottomSheet = false
+                                                    showTabBar(true)
+                                                }
+                                            }
+                                            
+                                        }else{
+                                            showAlertView = true
+                                            showAlertViewMsg = result.message
+                                            // 三秒後自動關閉
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                                withAnimation {
+                                                    showAlertView = false
+                                                }
+                                            }
+                                        }
+                                    }
+                                }else{
+                                    showAlertView = true
+                                    showAlertViewMsg = result.message
+                                    // 三秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                        withAnimation {
+                                            showAlertView = false
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    
+                }, twoBtnAction: {
+                    hModel.mqttConnect()
+                    isPasswordPowerOnShowingBottomSheet = false
+                    showTabBar(true)
+                })), onDismiss: {
+                    hModel.mqttConnect()
+                    showTabBar(true)
+                })
+                
+                //關機密碼驗證
+                BottomSheet(isShowing: $isPasswordPowerOffShowingBottomSheet, content: AnyView(oneTextFieldBottomSheetContentView(titleContent: "EnterPassword".localized(), oneBtnText: "CloseCharger".localized(), twoBtnText: "Cancel".localized(), placeholder: "EnterPassword".localized(), isPassword: true, oneBtnColor: Color(red: 245/255, green: 84/255, blue: 84/255), oneBtnAction: { input in
+                    if input.isEmpty {
+                        showAlertView = true
+                        showAlertViewMsg = "PasswordNotEntered".localized()
+                        // 三秒後自動關閉
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                            withAnimation {
+                                showAlertView = false
+                            }
+                        }
+                    }else{
+                        sModel.checkPwTf = input
+                        Task {
+                            //密碼驗證
+                            let result = await sModel.pwAuthentication()
+                            if result.isLogout {
+                                // true -> Refresh Token 過期 -> 重新登入
+                                let aRtoken = authManager.getRefreshToken() ?? ""
+                                let aEmail = authManager.getUserName() ?? ""
+                                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                                showAlertView = true
+                                showAlertViewMsg = result.message
+                                // 三秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                    withAnimation {
+                                        showAlertView = false
+                                        session.logout()
+                                    }
+                                }
+                            }else{
+                                if result.isSuccess {
+                                    // 發出關機命令
+                                    let result = await dModel.updateSingleDevice(deviceCode: currentSelectDeviceCode, mode: 2)
+                                    if result.isLogout {
+                                        // true -> Refresh Token 過期 -> 重新登入
+                                        let aRtoken = authManager.getRefreshToken() ?? ""
+                                        let aEmail = authManager.getUserName() ?? ""
+                                        _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                                        showAlertView = true
+                                        showAlertViewMsg = result.message
+                                        // 三秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                            withAnimation {
+                                                showAlertView = false
+                                                session.logout()
+                                            }
+                                        }
+                                    }else{
+                                        if result.isSuccess {
+                                            showAlertView = true
+                                            showAlertViewMsg = "ExecuteSuccess".localized()
+                                            // 三秒後自動關閉
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                                withAnimation {
+                                                    showAlertView = false
+                                                    hModel.mqttConnect()
+                                                    isPasswordPowerOffShowingBottomSheet = false
+                                                    showTabBar(true)
+                                                }
+                                            }
+                                            
+                                        }else{
+                                            showAlertView = true
+                                            showAlertViewMsg = result.message
+                                            // 三秒後自動關閉
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                                withAnimation {
+                                                    showAlertView = false
+                                                }
+                                            }
+                                        }
+                                    }
+                                }else{
+                                    showAlertView = true
+                                    showAlertViewMsg = result.message
+                                    // 三秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                        withAnimation {
+                                            showAlertView = false
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    
+                    
+                }, twoBtnAction: {
+                    hModel.mqttConnect()
+                    isPasswordPowerOffShowingBottomSheet = false
+                    showTabBar(true)
+                })), onDismiss: {
+                    hModel.mqttConnect()
                     showTabBar(true)
                 })
             }

@@ -137,3 +137,6 @@
 "DeleteAccount" = "刪除此帳戶";
 "ConfirmDeleteAccount" = "確定要刪除帳戶？\n＊刪除後將無法進行復原";
 "DeleteSuccess" = "刪除成功";
+"OpenCharger" = "開啟充電樁";
+"CloseCharger" = "關閉充電樁";
+"ExecuteSuccess" = "執行成功";
