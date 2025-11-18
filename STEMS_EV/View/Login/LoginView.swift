@@ -118,7 +118,7 @@ struct LoginView: View {
 //                        session.login()
                         isShowingBottomSheet = false
                         Task {
-                            let result = await lModel.checkBiometrics()
+                            let result = await lModel.checkBiometricsAndAuthentication()
                             if result.isOK {
                                 let biometricsResult = await lModel.signInByBiometrics()
                                 if biometricsResult.isSuccess {

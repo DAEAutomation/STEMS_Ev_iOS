@@ -11,12 +11,16 @@ struct HomeInfoView: View {
     @StateObject private var hModel = HomeInfoViewModel()
     @StateObject private var dModel = DeviceViewModel()
     @StateObject private var sModel = SettingViewModel()
+    @StateObject private var lModel = LoginViewModel()
  
     @State private var goNextBindingPage = false
     @State private var goNextCreditPage = false
     @State private var isShowingBottomSheet = false
     @State private var isPasswordPowerOnShowingBottomSheet = false
     @State private var isPasswordPowerOffShowingBottomSheet = false
+    @State private var isBiometricsPowerOffShowingBottomSheet = false
+    @State private var isChargingPowerOffShowingBottomSheet = false
+    @State private var isChargingBiometricsPowerOffShowingBottomSheet = false
     @State private var isHaveDevice = false
     @State private var devices:[MultipleChargerData] = []
     @State private var currentSelectDeviceCode:String = ""
@@ -81,12 +85,36 @@ struct HomeInfoView: View {
                                 Image("AddProject")
                             }
                         }else{
-                            if hModel.mode == 0 || hModel.mode == 1 {
+                            if hModel.mode == 0 {
                                 Button(action: {
-                                    withAnimation {
-                                        hModel.mqttDisconnect()
-                                        isPasswordPowerOffShowingBottomSheet = true
-                                        showTabBar(false)
+                                    Task {
+                                        //判斷生物辨識登入是否使用
+                                        let result = await lModel.checkBiometrics()
+                                        if result.isOK {
+                                            isBiometricsPowerOffShowingBottomSheet = true
+                                            showTabBar(false)
+                                        }else{
+                                            hModel.mqttDisconnect()
+                                            isPasswordPowerOffShowingBottomSheet = true
+                                            showTabBar(false)
+                                        }
+                                    }
+                                }) {
+                                    Image("Power")
+                                }
+                            }else if hModel.mode == 1 {
+                                Button(action: {
+                                    Task {
+                                        //判斷生物辨識登入是否使用
+                                        let result = await lModel.checkBiometrics()
+                                        if result.isOK {
+                                            isChargingBiometricsPowerOffShowingBottomSheet = true
+                                            showTabBar(false)
+                                        }else{
+                                            hModel.mqttDisconnect()
+                                            isChargingPowerOffShowingBottomSheet = true
+                                            showTabBar(false)
+                                        }
                                     }
                                 }) {
                                     Image("Power")
@@ -397,8 +425,6 @@ struct HomeInfoView: View {
                             }
                         }
                     }
-                    
-                    
                 }, twoBtnAction: {
                     hModel.mqttConnect()
                     isPasswordPowerOffShowingBottomSheet = false
@@ -407,6 +433,260 @@ struct HomeInfoView: View {
                     hModel.mqttConnect()
                     showTabBar(true)
                 })
+                
+                //有啟用生物辨識功能，跳出關機畫面
+                BottomSheet(isShowing: $isBiometricsPowerOffShowingBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "ConfirmCloseCharger".localized(), oneBtnText: "PowerOff", twoBtnText: "Cancel", oneBtnColor: Color.red, oneBtnAction: {
+                    Task {
+                        let biometricsAuthenticationResult = await lModel.performBiometricsAuthentication()
+                        if biometricsAuthenticationResult.isOK {
+                            let authenticationResult = await sModel.pwAuthenticationByBiometrics()
+                            if authenticationResult.isSuccess {
+                                // 發出關機命令
+                                let result = await dModel.updateSingleDevice(deviceCode: currentSelectDeviceCode, mode: 2)
+                                if result.isLogout {
+                                    // true -> Refresh Token 過期 -> 重新登入
+                                    let aRtoken = authManager.getRefreshToken() ?? ""
+                                    let aEmail = authManager.getUserName() ?? ""
+                                    _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                                    showAlertView = true
+                                    showAlertViewMsg = result.message
+                                    // 三秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                        withAnimation {
+                                            showAlertView = false
+                                            session.logout()
+                                        }
+                                    }
+                                }else{
+                                    if result.isSuccess {
+                                        showAlertView = true
+                                        showAlertViewMsg = "ExecuteSuccess".localized()
+                                        // 三秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                            withAnimation {
+                                                showAlertView = false
+                                                isBiometricsPowerOffShowingBottomSheet = false
+                                                showTabBar(true)
+                                            }
+                                        }
+                                        
+                                    }else{
+                                        showAlertView = true
+                                        showAlertViewMsg = result.message
+                                        // 三秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                            withAnimation {
+                                                showAlertView = false
+                                            }
+                                        }
+                                    }
+                                }
+                            }else{
+                                showAlertView = true
+                                showAlertViewMsg = authenticationResult.message
+                                // 三秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                    withAnimation {
+                                        showAlertView = false
+                                    }
+                                }
+                            }
+                        }else{
+                            showAlertView = true
+                            showAlertViewMsg = biometricsAuthenticationResult.message
+                            // 三秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                withAnimation {
+                                    showAlertView = false
+                                    isBiometricsPowerOffShowingBottomSheet = false
+                                    showTabBar(true)
+                                }
+                            }
+                        }
+                    }
+                    
+                }, twoBtnAction: {
+                    isBiometricsPowerOffShowingBottomSheet = false
+                    showTabBar(true)
+                })), onDismiss: {
+                    isBiometricsPowerOffShowingBottomSheet = false
+                    showTabBar(true)
+                })
+                
+                //充電中，進行關機 (生物辨識)
+                BottomSheet(isShowing: $isChargingBiometricsPowerOffShowingBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "ChargingShutdownWarning".localized(), oneBtnText: "InterruptAndShutdown", twoBtnText: "Cancel", oneBtnColor: Color.red, oneBtnAction: {
+                    Task {
+                        let biometricsAuthenticationResult = await lModel.performBiometricsAuthentication()
+                        if biometricsAuthenticationResult.isOK {
+                            let authenticationResult = await sModel.pwAuthenticationByBiometrics()
+                            if authenticationResult.isSuccess {
+                                // 發出關機命令
+                                let result = await dModel.updateSingleDevice(deviceCode: currentSelectDeviceCode, mode: 2)
+                                if result.isLogout {
+                                    // true -> Refresh Token 過期 -> 重新登入
+                                    let aRtoken = authManager.getRefreshToken() ?? ""
+                                    let aEmail = authManager.getUserName() ?? ""
+                                    _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                                    showAlertView = true
+                                    showAlertViewMsg = result.message
+                                    // 三秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                        withAnimation {
+                                            showAlertView = false
+                                            session.logout()
+                                        }
+                                    }
+                                }else{
+                                    if result.isSuccess {
+                                        showAlertView = true
+                                        showAlertViewMsg = "ExecuteSuccess".localized()
+                                        // 三秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                            withAnimation {
+                                                showAlertView = false
+                                                isChargingBiometricsPowerOffShowingBottomSheet = false
+                                                showTabBar(true)
+                                            }
+                                        }
+                                        
+                                    }else{
+                                        showAlertView = true
+                                        showAlertViewMsg = result.message
+                                        // 三秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                            withAnimation {
+                                                showAlertView = false
+                                            }
+                                        }
+                                    }
+                                }
+                            }else{
+                                showAlertView = true
+                                showAlertViewMsg = authenticationResult.message
+                                // 三秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                    withAnimation {
+                                        showAlertView = false
+                                    }
+                                }
+                            }
+                        }else{
+                            showAlertView = true
+                            showAlertViewMsg = biometricsAuthenticationResult.message
+                            // 三秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                withAnimation {
+                                    showAlertView = false
+                                    isChargingBiometricsPowerOffShowingBottomSheet = false
+                                    showTabBar(true)
+                                }
+                            }
+                        }
+                    }
+                    
+                }, twoBtnAction: {
+                    isChargingBiometricsPowerOffShowingBottomSheet = false
+                    showTabBar(true)
+                })), onDismiss: {
+                    isChargingBiometricsPowerOffShowingBottomSheet = false
+                    showTabBar(true)
+                })
+                
+                //充電中，進行關機 (無啟用生物辨識，輸入密碼樣式)
+                BottomSheet(isShowing: $isChargingPowerOffShowingBottomSheet, content: AnyView(oneTextFieldBottomSheetContentView(titleContent: "ChargingShutdownWarning".localized(), oneBtnText: "InterruptAndShutdown".localized(), twoBtnText: "Cancel".localized(), placeholder: "EnterPassword".localized(), isPassword: true, oneBtnColor: Color(red: 245/255, green: 84/255, blue: 84/255), oneBtnAction: { input in
+                    if input.isEmpty {
+                        showAlertView = true
+                        showAlertViewMsg = "PasswordNotEntered".localized()
+                        // 三秒後自動關閉
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                            withAnimation {
+                                showAlertView = false
+                            }
+                        }
+                    }else{
+                        sModel.checkPwTf = input
+                        Task {
+                            //密碼驗證
+                            let result = await sModel.pwAuthentication()
+                            if result.isLogout {
+                                // true -> Refresh Token 過期 -> 重新登入
+                                let aRtoken = authManager.getRefreshToken() ?? ""
+                                let aEmail = authManager.getUserName() ?? ""
+                                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                                showAlertView = true
+                                showAlertViewMsg = result.message
+                                // 三秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                    withAnimation {
+                                        showAlertView = false
+                                        session.logout()
+                                    }
+                                }
+                            }else{
+                                if result.isSuccess {
+                                    // 發出關機命令
+                                    let result = await dModel.updateSingleDevice(deviceCode: currentSelectDeviceCode, mode: 2)
+                                    if result.isLogout {
+                                        // true -> Refresh Token 過期 -> 重新登入
+                                        let aRtoken = authManager.getRefreshToken() ?? ""
+                                        let aEmail = authManager.getUserName() ?? ""
+                                        _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                                        showAlertView = true
+                                        showAlertViewMsg = result.message
+                                        // 三秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                            withAnimation {
+                                                showAlertView = false
+                                                session.logout()
+                                            }
+                                        }
+                                    }else{
+                                        if result.isSuccess {
+                                            showAlertView = true
+                                            showAlertViewMsg = "ExecuteSuccess".localized()
+                                            // 三秒後自動關閉
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                                withAnimation {
+                                                    showAlertView = false
+                                                    hModel.mqttConnect()
+                                                    isChargingPowerOffShowingBottomSheet = false
+                                                    showTabBar(true)
+                                                }
+                                            }
+                                            
+                                        }else{
+                                            showAlertView = true
+                                            showAlertViewMsg = result.message
+                                            // 三秒後自動關閉
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                                withAnimation {
+                                                    showAlertView = false
+                                                }
+                                            }
+                                        }
+                                    }
+                                }else{
+                                    showAlertView = true
+                                    showAlertViewMsg = result.message
+                                    // 三秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                        withAnimation {
+                                            showAlertView = false
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }, twoBtnAction: {
+                    hModel.mqttConnect()
+                    isChargingPowerOffShowingBottomSheet = false
+                    showTabBar(true)
+                })), onDismiss: {
+                    hModel.mqttConnect()
+                    showTabBar(true)
+                })
+                
             }
             .onAppear {
                 showTabBar(true) //顯示TabBar

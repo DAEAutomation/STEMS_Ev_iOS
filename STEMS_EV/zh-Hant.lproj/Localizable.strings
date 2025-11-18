@@ -143,3 +143,7 @@
 "ExecuteSuccess" = "執行成功";
 "BiometricNotSupportedOrDisabled" = "此裝置不支援生物辨識或未開啟";
 "BiometricLoginNotEnabled" = "尚未啟用生物辨識登入功能";
+"ConfirmCloseCharger" = "是否關閉充電樁？";
+"PowerOff" = "關機";
+"ChargingShutdownWarning" = "裝置尚在充電，關機將會中斷充電，\n是否仍要繼續？";
+"InterruptAndShutdown" = "中斷並關機";

@@ -164,7 +164,7 @@ class LoginViewModel: ObservableObject {
     }
     
     @MainActor
-    func checkBiometrics() async -> (isOK: Bool, message: String) {
+    func checkBiometricsAndAuthentication() async -> (isOK: Bool, message: String) {
         let localAuthContext = LAContext()
         var authError: NSError?
         let reason = "需要驗證您的身份以登入應用程式"
@@ -173,7 +173,7 @@ class LoginViewModel: ObservableObject {
                 do {
                     // 使用 async/await 方式
                     let success = try await localAuthContext.evaluatePolicy(
-                        .deviceOwnerAuthenticationWithBiometrics,
+                        .deviceOwnerAuthentication,
                         localizedReason: reason
                     )
                     
@@ -192,6 +192,44 @@ class LoginViewModel: ObservableObject {
             }
         }else{
             return (false, "BiometricNotSupportedOrDisabled".localized())
+        }
+    }
+    
+    @MainActor
+    func checkBiometrics() async -> (isOK: Bool, message: String) {
+        let localAuthContext = LAContext()
+        var authError: NSError?
+        if localAuthContext.canEvaluatePolicy(LAPolicy.deviceOwnerAuthenticationWithBiometrics, error: &authError) {
+            if UserDefaults.EvInfo.boolValue(for: .E10) == true {
+                return (true, "")
+                
+            }else{
+                return (false, "BiometricLoginNotEnabled".localized())
+            }
+        }else{
+            return (false, "BiometricNotSupportedOrDisabled".localized())
+        }
+    }
+    
+    @MainActor
+    func performBiometricsAuthentication() async -> (isOK: Bool, message: String) {
+        let localAuthContext = LAContext()
+        let reason = "需要驗證您的身份以登入應用程式"
+        do {
+            // 使用 async/await 方式
+            let success = try await localAuthContext.evaluatePolicy(
+                .deviceOwnerAuthentication,
+                localizedReason: reason
+            )
+            
+            if success {
+                return (true, "")
+            } else {
+                return (false, "驗證失敗")
+            }
+        } catch {
+            let message = error.localizedDescription
+            return (false, message)
         }
     }
 }
