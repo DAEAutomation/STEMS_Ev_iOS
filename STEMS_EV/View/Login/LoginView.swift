@@ -94,7 +94,6 @@ struct LoginView: View {
                         }
                         Spacer()
                             .frame(height: 120)
-                        
                     }
                     
                     VStack {
@@ -118,12 +117,42 @@ struct LoginView: View {
                     }, oneBtnText: "LoginWithFaceID", twoBtnText: "LoginWithAccountPassword", oneBtnAction: {
 //                        session.login()
                         isShowingBottomSheet = false
+                        Task {
+                            let result = await lModel.checkBiometrics()
+                            if result.isOK {
+                                let biometricsResult = await lModel.signInByBiometrics()
+                                if biometricsResult.isSuccess {
+                                    session.login()
+                                }else{
+                                    showAlertView = true
+                                    showAlertViewMsg = biometricsResult.message
+                                    // 三秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                        withAnimation {
+                                            showAlertView = false
+                                        }
+                                    }
+                                }
+                            }else{
+                                showAlertView = true
+                                showAlertViewMsg = result.message
+                                // 三秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                    withAnimation {
+                                        showAlertView = false
+                                    }
+                                }
+                            }
+                        }
+                        
+                        
                     }, twoBtnAction: {
                         isShowingBottomSheet = false
                     })), onDismiss: {})
                     .fullScreenCover(isPresented: $session.isLoggedIn, content: {
                         MainTabView()
                     })
+
                     
                     
                     

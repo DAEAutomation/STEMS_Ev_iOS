@@ -7,6 +7,7 @@
 
 import SwiftUI
 import MBProgressHUD
+import LocalAuthentication
 
 class SettingViewModel: ObservableObject {
     
@@ -18,6 +19,7 @@ class SettingViewModel: ObservableObject {
     @Published var confirmNewPwTf: String = ""
     
     @Published var checkPwTf: String = ""
+    
     
     private let authManager = AuthenticationManager.shared
 
@@ -98,6 +100,8 @@ class SettingViewModel: ObservableObject {
             switch firstResult.status {
             case .success:
                 
+                authManager.saveCredentials(username: aEmail, password: confirmNewPwTf)
+                
                 return (true, "", false)
                 
             case .tokenExpired:
@@ -115,7 +119,7 @@ class SettingViewModel: ObservableObject {
                 let retryResult = await performChangePassword(accessToken: newAccessToken, email: aEmail, aPw: confirmNewPwTf)
                 switch retryResult.status {
                 case .success:
-                    
+                    authManager.saveCredentials(username: aEmail, password: confirmNewPwTf)
                     
                     return (true, "", false)
                 case .tokenExpired:
@@ -247,6 +251,31 @@ class SettingViewModel: ObservableObject {
             let encryptUserName = EvAES.encryptText(value: aName)
             UserDefaults.EvInfo.save(value: encryptUserName, forKey: .E2)
         }
+    }
+    
+    func saveFaceIDLoginFlag(value: Bool) {
+        UserDefaults.EvInfo.save(value: value, forKey: .E10)
+    }
+    
+    func checkFaceIDLogin(value: Bool) -> String {
+        var message:String = ""
+        let localAuthContext = LAContext()
+        var authError: NSError?
+        if localAuthContext.canEvaluatePolicy(LAPolicy.deviceOwnerAuthenticationWithBiometrics, error: &authError) {
+            if value == true {
+                message = "EnableTouchFaceIDLogin"
+            }else{
+                message = "DisableTouchFaceIDLogin"
+            }
+        }else{
+            if value == true {
+                message = "BiometricNotSupportedOrDisabled"
+            }else{
+                message = "DisableTouchFaceIDLogin"
+            }
+            
+        }
+        return message
     }
     
 

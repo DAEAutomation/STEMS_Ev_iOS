@@ -14,8 +14,15 @@ struct SettingView: View {
     @State private var goNextPageByAuthentication = false
     @State private var goNextPageOther = false
     @State private var accountName:String = ""
+    @State private var isOn = UserDefaults.EvInfo.boolValue(for: .E10) ?? false
+    @State private var isPasswordFaceIDOpenShowingBottomSheet = false
+    @State private var isPasswordFaceIDCloseShowingBottomSheet = false
+    @State private var isPasswordCloseShowingBottomSheet = false
+    @State private var showAlertView: Bool = false
+    @State private var showAlertViewMsg: String = ""
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject var session: SessionManager
+    private let authManager = AuthenticationManager.shared
     var dismissAction: () -> Void
     var onLogout: (() -> Void)?   // callback
     var body: some View {
@@ -202,8 +209,18 @@ struct SettingView: View {
                                     Spacer()
                                         .frame(height: 15)
                                 }
+ 
+                                
                                 Spacer()
                             }
+                            Toggle("", isOn: Binding(
+                                get: { isOn },
+                                set: { newValue in
+                                    isOn = newValue
+                                    handleToggleChange(newValue)
+                                }
+                            ))
+                            .padding(.trailing,15)
                         }
                         .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
 
@@ -363,7 +380,7 @@ struct SettingView: View {
             }
             .onAppear {
                 accountName = sModel.getAccountName()
-                
+                loadFromUserDefaults()
             }
            
             BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "ConfirmLogout".localized(), oneBtnText: "Logout", twoBtnText: "Cancel", oneBtnColor: Color.red, oneBtnAction: {
@@ -375,10 +392,249 @@ struct SettingView: View {
             }, twoBtnAction: {
                 isShowingBottomSheet.toggle()
             })), onDismiss: {})
+            
+            //開啟FaceID密碼驗證
+            BottomSheet(isShowing: $isPasswordFaceIDOpenShowingBottomSheet, content: AnyView(oneTextFieldGradientBottomSheetContentView(titleContent: "EnableTouchFaceIDLogin".localized(), oneBtnText: "Confirm".localized(), twoBtnText: "Cancel".localized(), placeholder: "EnterPassword".localized(), isPassword: true, oneBtnAction: { input in
+                if input.isEmpty {
+                    showAlertView = true
+                    showAlertViewMsg = "PasswordNotEntered".localized()
+                    // 三秒後自動關閉
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                        withAnimation {
+                            showAlertView = false
+                        }
+                    }
+                }else{
+                    sModel.checkPwTf = input
+                    Task {
+                        //密碼驗證
+                        let result = await sModel.pwAuthentication()
+                        if result.isLogout {
+                            // true -> Refresh Token 過期 -> 重新登入
+                            let aRtoken = authManager.getRefreshToken() ?? ""
+                            let aEmail = authManager.getUserName() ?? ""
+                            _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                            showAlertView = true
+                            showAlertViewMsg = result.message
+                            // 三秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                withAnimation {
+                                    showAlertView = false
+                                    session.logout()
+                                }
+                            }
+                        }else{
+                            if result.isSuccess {
+                                // 設定開啟
+                                sModel.saveFaceIDLoginFlag(value: true)
+                                if result.isLogout {
+                                    // true -> Refresh Token 過期 -> 重新登入
+                                    let aRtoken = authManager.getRefreshToken() ?? ""
+                                    let aEmail = authManager.getUserName() ?? ""
+                                    _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                                    showAlertView = true
+                                    showAlertViewMsg = result.message
+                                    // 三秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                        withAnimation {
+                                            showAlertView = false
+                                            session.logout()
+                                        }
+                                    }
+                                }else{
+                                    if result.isSuccess {
+                                        showAlertView = true
+                                        showAlertViewMsg = "ExecuteSuccess".localized()
+                                        // 三秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                            withAnimation {
+                                                showAlertView = false
+                                                
+                                                isPasswordFaceIDOpenShowingBottomSheet = false
+                                            
+                                            }
+                                        }
+                                        
+                                    }else{
+                                        showAlertView = true
+                                        showAlertViewMsg = result.message
+                                        // 三秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                            withAnimation {
+                                                showAlertView = false
+                                            }
+                                        }
+                                    }
+                                }
+                            }else{
+                                showAlertView = true
+                                showAlertViewMsg = result.message
+                                // 三秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                    withAnimation {
+                                        showAlertView = false
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                
+                
+            }, twoBtnAction: {
+                isPasswordFaceIDOpenShowingBottomSheet = false
+                isOn = false
+                sModel.saveFaceIDLoginFlag(value: false)
+            })), onDismiss: {
+                isPasswordFaceIDOpenShowingBottomSheet = false
+                isOn = false
+                sModel.saveFaceIDLoginFlag(value: false)
+            })
+            
+            
+            //關閉FaceID密碼驗證
+            BottomSheet(isShowing: $isPasswordFaceIDCloseShowingBottomSheet, content: AnyView(oneTextFieldGradientBottomSheetContentView(titleContent: "DisableTouchFaceIDLogin".localized(), oneBtnText: "Confirm".localized(), twoBtnText: "Cancel".localized(), placeholder: "EnterPassword".localized(), isPassword: true, oneBtnAction: { input in
+                if input.isEmpty {
+                    showAlertView = true
+                    showAlertViewMsg = "PasswordNotEntered".localized()
+                    // 三秒後自動關閉
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                        withAnimation {
+                            showAlertView = false
+                        }
+                    }
+                }else{
+                    sModel.checkPwTf = input
+                    Task {
+                        //密碼驗證
+                        let result = await sModel.pwAuthentication()
+                        if result.isLogout {
+                            // true -> Refresh Token 過期 -> 重新登入
+                            let aRtoken = authManager.getRefreshToken() ?? ""
+                            let aEmail = authManager.getUserName() ?? ""
+                            _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                            showAlertView = true
+                            showAlertViewMsg = result.message
+                            // 三秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                withAnimation {
+                                    showAlertView = false
+                                    session.logout()
+                                }
+                            }
+                        }else{
+                            if result.isSuccess {
+                                // 設定開啟
+                                sModel.saveFaceIDLoginFlag(value: false)
+                                if result.isLogout {
+                                    // true -> Refresh Token 過期 -> 重新登入
+                                    let aRtoken = authManager.getRefreshToken() ?? ""
+                                    let aEmail = authManager.getUserName() ?? ""
+                                    _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                                    showAlertView = true
+                                    showAlertViewMsg = result.message
+                                    // 三秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                        withAnimation {
+                                            showAlertView = false
+                                            session.logout()
+                                        }
+                                    }
+                                }else{
+                                    if result.isSuccess {
+                                        showAlertView = true
+                                        showAlertViewMsg = "ExecuteSuccess".localized()
+                                        // 三秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                            withAnimation {
+                                                showAlertView = false
+                                                
+                                                isPasswordFaceIDCloseShowingBottomSheet = false
+                                            
+                                            }
+                                        }
+                                        
+                                    }else{
+                                        showAlertView = true
+                                        showAlertViewMsg = result.message
+                                        // 三秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                            withAnimation {
+                                                showAlertView = false
+                                            }
+                                        }
+                                    }
+                                }
+                            }else{
+                                showAlertView = true
+                                showAlertViewMsg = result.message
+                                // 三秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                    withAnimation {
+                                        showAlertView = false
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                
+                
+            }, twoBtnAction: {
+                isPasswordFaceIDCloseShowingBottomSheet = false
+                isOn = true
+                sModel.saveFaceIDLoginFlag(value: true)
+            })), onDismiss: {
+                isPasswordFaceIDCloseShowingBottomSheet = false
+                isOn = true
+                sModel.saveFaceIDLoginFlag(value: true)
+                
+            })
         }
         .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
+        // 用 overlay 蓋在最上層
+        .overlay {
+            if showAlertView {
+                // Alert 本體
+                AlertView(alertMessage: showAlertViewMsg)
+                    .transition(.scale) // 動畫效果
+                    .zIndex(1) // 確保在最上層
+            }
+        }
+        .animation(.easeInOut, value: showAlertView)
+    }
+    
+    
+    
+    fileprivate func handleToggleChange(_ value: Bool) {
+        print("Toggle 變更為: \(value)")
+        
+        let message = sModel.checkFaceIDLogin(value: value)
+        if message == "EnableTouchFaceIDLogin" {
+            isPasswordFaceIDOpenShowingBottomSheet = true
+        }else if message == "DisableTouchFaceIDLogin" {
+            isPasswordFaceIDCloseShowingBottomSheet = true
+        }else if message == "BiometricNotSupportedOrDisabled" {
+            showAlertView = true
+            showAlertViewMsg = "BiometricNotSupportedOrDisabled".localized()
+            // 三秒後自動關閉
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                withAnimation {
+                    showAlertView = false
+                    sModel.saveFaceIDLoginFlag(value: false)
+                    isOn = false
+                }
+            }
+        }else if message == "DisableTouchFaceIDLogin" {
+            isPasswordFaceIDCloseShowingBottomSheet = true
+            
+        }
+    }
+    fileprivate func loadFromUserDefaults() {
+        isOn = UserDefaults.EvInfo.boolValue(for: .E10) ?? false
     }
 }
+
 
 
 

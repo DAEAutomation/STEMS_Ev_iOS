@@ -32,7 +32,8 @@
 "Name" = "名稱";
 "ChangePassword" = "變更密碼";
 "EnableTouchFaceIDLogin" = "開啟 Touch/Face ID登入";
-"AgreeTouchFaceIDLogin" = "啟用 Touch/Face ID登入表示您同意以下";
+"DisableTouchFaceIDLogin" = "關閉 Touch/Face ID登入";
+"AgreeTouchFaceIDLogin" = "啟用即表示您同意以下";
 "TermsOfUse" = "使用須知";
 "ProfileSettings" = "個人設定";
 "AccountSettings" = "帳戶設定";
@@ -140,3 +141,5 @@
 "OpenCharger" = "開啟充電樁";
 "CloseCharger" = "關閉充電樁";
 "ExecuteSuccess" = "執行成功";
+"BiometricNotSupportedOrDisabled" = "此裝置不支援生物辨識或未開啟";
+"BiometricLoginNotEnabled" = "尚未啟用生物辨識登入功能";
