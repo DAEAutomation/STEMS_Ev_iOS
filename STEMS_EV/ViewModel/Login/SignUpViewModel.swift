@@ -90,28 +90,44 @@ class SignUpViewModel: ObservableObject {
     
     // 完成註冊userName及密碼
     @MainActor
-    func registerInfo(aEmail:String) async -> (isSuccess: Bool, message: String) {
+    func registerInfo(aEmail:String) async -> (isSuccess: Bool, message: String, errorTag: Int) {
         if userNameTf.isEmpty {
-            return(false,"UsernameNotEntered".localized())
+            return(false,"UsernameNotEntered".localized(),1)
+        }else if userNameTf.count > 20 {
+            return(false,"UsernameMax20Chars".localized(),1)
         }else if pwTf.isEmpty {
-            return(false,"PasswordNotEntered".localized())
-        }else if pwTf != confirmPwTf {
-            return(false,"PasswordIncorrect".localized())
+            return(false,"PasswordNotEntered".localized(),2)
+        }else if pwTf.count < 8 || pwTf.count > 20 {
+            return(false,"PasswordRule".localized(),2)
+        }else if confirmPwTf.isEmpty {
+            return(false,"PasswordNotEntered".localized(),3)
         }else{
-            MBProgressHUD.showWait()
-            defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
-            do {
-                // 等待網路請求完成
-                let success = try await NetworkController.shared.signUpInfo(email: aEmail, userName: userNameTf, password: confirmPwTf)
-                if success.result == true {
-                    return (true, "")
-                } else {
-                    return (false, success.message ?? "未知錯誤")
+            if !validateInput(pwTf) {
+                return(false,"PasswordRule".localized(),2)
+            }else if pwTf != confirmPwTf {
+                return(false,"PasswordsDoNotMatch".localized(),3)
+            }else{
+                MBProgressHUD.showWait()
+                defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+                do {
+                    // 等待網路請求完成
+                    let success = try await NetworkController.shared.signUpInfo(email: aEmail, userName: userNameTf, password: confirmPwTf)
+                    if success.result == true {
+                        return (true, "",0)
+                    } else {
+                        return (false, success.message ?? "未知錯誤",0)
+                    }
+                    
+                }catch {
+                    return (false, error.localizedDescription,0)
                 }
-                
-            }catch {
-                return (false, error.localizedDescription)
             }
         }
+    }
+    
+    fileprivate func validateInput(_ text: String) -> Bool {
+        // 使用單一正則表達式（較複雜但一次完成）
+        let pattern = "^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9]).+$"
+        return text.range(of: pattern, options: .regularExpression) != nil
     }
 }

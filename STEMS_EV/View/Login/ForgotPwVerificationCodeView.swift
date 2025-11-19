@@ -19,11 +19,25 @@ struct ForgotPwVerificationCodeView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
+    @State private var isInputError: Bool = false
+    @State private var isInputErrorMsg: String = "InvalidVerificationCode".localized()
     var body: some View {
         ZStack {
             Color.black
                 .ignoresSafeArea()
-            
+            // 右上角浮水印
+            VStack {
+                HStack {
+                    Spacer()
+                    Image("BackgroundCircles")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 200) // 調整大小
+                        .padding(.top, 0)
+                        .padding(.trailing, 0)
+                }
+                Spacer()
+            }
             VStack {
                 Spacer()
                     .frame(height: 10)
@@ -81,6 +95,12 @@ struct ForgotPwVerificationCodeView: View {
                                         .focused($focusedField, equals: .field1)
                                         .foregroundColor(.white)
                                         .keyboardType(.numberPad) // 顯示數字鍵盤
+                                        .onChange(of: focusedField) { newFocus in
+                                            // 當焦點移到 field1 時
+                                            if newFocus == .field1 {
+                                                isInputError = false
+                                            }
+                                        }
                                         .onChange(of: fpModel.oneNumberTf) { newValue in
                                             // 過濾非數字並限制一位數
                                             let filtered = newValue.filter { $0.isNumber }
@@ -101,11 +121,19 @@ struct ForgotPwVerificationCodeView: View {
                                 }
                                 Spacer()
                                     .frame(height: 10)
-                                Rectangle()
-                                    .frame(height: 1)
-                                    .foregroundColor(.white)
-                                    .padding(.leading, 5)
-                                    .padding(.trailing, 5)
+                                if isInputError {
+                                    Rectangle()
+                                        .frame(height: 1)
+                                        .foregroundColor(Color(red: 245/255, green: 84/255, blue: 84/255))
+                                        .padding(.leading, 5)
+                                        .padding(.trailing, 5)
+                                }else{
+                                    Rectangle()
+                                        .frame(height: 1)
+                                        .foregroundColor(.white)
+                                        .padding(.leading, 5)
+                                        .padding(.trailing, 5)
+                                }
                                 
                             }
                             VStack {
@@ -123,6 +151,12 @@ struct ForgotPwVerificationCodeView: View {
                                         .focused($focusedField, equals: .field2)
                                         .foregroundColor(.white)
                                         .keyboardType(.numberPad) // 顯示數字鍵盤
+                                        .onChange(of: focusedField) { newFocus in
+                                            // 當焦點移到 field2 時
+                                            if newFocus == .field2 {
+                                                isInputError = false
+                                            }
+                                        }
                                         .onChange(of: fpModel.twoNumberTf) { newValue in
                                             // 過濾非數字並限制一位數
                                             let filtered = newValue.filter { $0.isNumber }
@@ -142,11 +176,19 @@ struct ForgotPwVerificationCodeView: View {
                                 }
                                 Spacer()
                                     .frame(height: 10)
-                                Rectangle()
-                                    .frame(height: 1)
-                                    .foregroundColor(.white)
-                                    .padding(.leading, 5)
-                                    .padding(.trailing, 5)
+                                if isInputError {
+                                    Rectangle()
+                                        .frame(height: 1)
+                                        .foregroundColor(Color(red: 245/255, green: 84/255, blue: 84/255))
+                                        .padding(.leading, 5)
+                                        .padding(.trailing, 5)
+                                }else{
+                                    Rectangle()
+                                        .frame(height: 1)
+                                        .foregroundColor(.white)
+                                        .padding(.leading, 5)
+                                        .padding(.trailing, 5)
+                                }
                                 
                             }
                             
@@ -165,6 +207,12 @@ struct ForgotPwVerificationCodeView: View {
                                         .focused($focusedField, equals: .field3)
                                         .foregroundColor(.white)
                                         .keyboardType(.numberPad) // 顯示數字鍵盤
+                                        .onChange(of: focusedField) { newFocus in
+                                            // 當焦點移到 field3 時
+                                            if newFocus == .field3 {
+                                                isInputError = false
+                                            }
+                                        }
                                         .onChange(of: fpModel.threeNumberTf) { newValue in
                                             // 過濾非數字並限制一位數
                                             let filtered = newValue.filter { $0.isNumber }
@@ -184,11 +232,19 @@ struct ForgotPwVerificationCodeView: View {
                                 }
                                 Spacer()
                                     .frame(height: 10)
-                                Rectangle()
-                                    .frame(height: 1)
-                                    .foregroundColor(.white)
-                                    .padding(.leading, 5)
-                                    .padding(.trailing, 5)
+                                if isInputError {
+                                    Rectangle()
+                                        .frame(height: 1)
+                                        .foregroundColor(Color(red: 245/255, green: 84/255, blue: 84/255))
+                                        .padding(.leading, 5)
+                                        .padding(.trailing, 5)
+                                }else{
+                                    Rectangle()
+                                        .frame(height: 1)
+                                        .foregroundColor(.white)
+                                        .padding(.leading, 5)
+                                        .padding(.trailing, 5)
+                                }
                                 
                             }
                             
@@ -207,6 +263,12 @@ struct ForgotPwVerificationCodeView: View {
                                         .focused($focusedField, equals: .field4)
                                         .foregroundColor(.white)
                                         .keyboardType(.numberPad) // 顯示數字鍵盤
+                                        .onChange(of: focusedField) { newFocus in
+                                            // 當焦點移到 field4 時
+                                            if newFocus == .field4 {
+                                                isInputError = false
+                                            }
+                                        }
                                         .onChange(of: fpModel.fourNumberTf) { newValue in
                                             // 過濾非數字並限制一位數
                                             let filtered = newValue.filter { $0.isNumber }
@@ -223,15 +285,34 @@ struct ForgotPwVerificationCodeView: View {
                                 }
                                 Spacer()
                                     .frame(height: 10)
-                                Rectangle()
-                                    .frame(height: 1)
-                                    .foregroundColor(.white)
-                                    .padding(.leading, 5)
-                                    .padding(.trailing, 5)
+                                if isInputError {
+                                    Rectangle()
+                                        .frame(height: 1)
+                                        .foregroundColor(Color(red: 245/255, green: 84/255, blue: 84/255))
+                                        .padding(.leading, 5)
+                                        .padding(.trailing, 5)
+                                }else{
+                                    Rectangle()
+                                        .frame(height: 1)
+                                        .foregroundColor(.white)
+                                        .padding(.leading, 5)
+                                        .padding(.trailing, 5)
+                                }
                                 
                             }
                             Spacer()
                                 .frame(width: 35)
+                        }
+                    }
+                    if isInputError {
+                        HStack {
+                            Spacer()
+                                .frame(width: 35)
+                            Text(isInputErrorMsg)
+                                .font(.body)
+                                .bold()
+                                .foregroundStyle(Color(red: 245/255, green: 84/255, blue: 84/255))
+                            Spacer()
                         }
                     }
                     Spacer()
@@ -243,16 +324,18 @@ struct ForgotPwVerificationCodeView: View {
                             Task {
                                 let result = await fpModel.verifyCode(mParameter: "forgot", aEmail: email)
                                 if result.isSuccess {
-                                    goNextPage = true
-                                }else{
                                     showAlertView = true
-                                    showAlertViewMsg = result.message
+                                    showAlertViewMsg = "EmailVerifySuccess".localized()
                                     // 三秒後自動關閉
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                         withAnimation {
                                             showAlertView = false
+                                            goNextPage = true
                                         }
                                     }
+                                }else{
+                                    isInputError = true
+                                    isInputErrorMsg = result.message
                                 }
                             }
                         }, label: {

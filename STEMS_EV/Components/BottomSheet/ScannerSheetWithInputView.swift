@@ -10,7 +10,7 @@ import SwiftUI
 struct ScannerSheetWithInputView: View {
     @State private var text: String = ""
     @ObservedObject private var keyboard = KeyboardObserver()
-    
+    @FocusState private var isInputActive: Bool
     var projectName: String
     var deviceName: String
     var oneBtnAction: ((_ inputCode: String) -> ())
@@ -58,7 +58,9 @@ struct ScannerSheetWithInputView: View {
                 TextField("", text: $text, prompt: Text("請輸入充電樁配對碼").foregroundColor(Color(red: 170/255, green: 170/255, blue: 170/255)))
                     .padding()
                     .submitLabel(.done)
+                    .focused($isInputActive)
                     .foregroundStyle(Color.white)
+                    .keyboardType(.numberPad)
                 // 四角圓弧 背景色
                     .background(
                         RoundedRectangle(cornerRadius: 7)
@@ -113,6 +115,14 @@ struct ScannerSheetWithInputView: View {
         .padding(.bottom, keyboard.keyboardHeight > 0 ? keyboard.keyboardHeight : 42)
         .animation(.easeOut(duration: 0.3), value: keyboard.keyboardHeight)
         .cornerRadius(16, corners: [.topLeft, .topRight])
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") {
+                    isInputActive = false
+                }
+            }
+        }
     }
 }
 

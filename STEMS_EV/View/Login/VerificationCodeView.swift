@@ -21,12 +21,26 @@ struct VerificationCodeView: View {
     @Binding var registerDoneTag: Bool
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
+    @State private var isInputError: Bool = false
+    @State private var isInputErrorMsg: String = "InvalidVerificationCode".localized()
     
     var body: some View {
         ZStack {
             Color.black
                 .ignoresSafeArea()
-            
+            // 右上角浮水印
+            VStack {
+                HStack {
+                    Spacer()
+                    Image("BackgroundCircles")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 200) // 調整大小
+                        .padding(.top, 0)
+                        .padding(.trailing, 0)
+                }
+                Spacer()
+            }
             VStack {
                 Spacer()
                     .frame(height: 10)
@@ -84,6 +98,12 @@ struct VerificationCodeView: View {
                                         .focused($focusedField, equals: .field1)
                                         .foregroundColor(.white)
                                         .keyboardType(.numberPad) // 顯示數字鍵盤
+                                        .onChange(of: focusedField) { newFocus in
+                                            // 當焦點移到 field1 時
+                                            if newFocus == .field1 {
+                                                isInputError = false
+                                            }
+                                        }
                                         .onChange(of: suModel.oneNumberTf) { newValue in
                                             // 過濾非數字並限制一位數
                                             let filtered = newValue.filter { $0.isNumber }
@@ -104,12 +124,19 @@ struct VerificationCodeView: View {
                                 }
                                 Spacer()
                                     .frame(height: 10)
-                                Rectangle()
-                                    .frame(height: 1)
-                                    .foregroundColor(.white)
-                                    .padding(.leading, 5)
-                                    .padding(.trailing, 5)
-                                
+                                if isInputError {
+                                    Rectangle()
+                                        .frame(height: 1)
+                                        .foregroundColor(Color(red: 245/255, green: 84/255, blue: 84/255))
+                                        .padding(.leading, 5)
+                                        .padding(.trailing, 5)
+                                }else{
+                                    Rectangle()
+                                        .frame(height: 1)
+                                        .foregroundColor(.white)
+                                        .padding(.leading, 5)
+                                        .padding(.trailing, 5)
+                                }
                             }
                             VStack {
                                 // <-----第二碼----->
@@ -126,6 +153,12 @@ struct VerificationCodeView: View {
                                         .focused($focusedField, equals: .field2)
                                         .foregroundColor(.white)
                                         .keyboardType(.numberPad) // 顯示數字鍵盤
+                                        .onChange(of: focusedField) { newFocus in
+                                            // 當焦點移到 field2 時
+                                            if newFocus == .field2 {
+                                                isInputError = false
+                                            }
+                                        }
                                         .onChange(of: suModel.twoNumberTf) { newValue in
                                             // 過濾非數字並限制一位數
                                             let filtered = newValue.filter { $0.isNumber }
@@ -145,11 +178,19 @@ struct VerificationCodeView: View {
                                 }
                                 Spacer()
                                     .frame(height: 10)
-                                Rectangle()
-                                    .frame(height: 1)
-                                    .foregroundColor(.white)
-                                    .padding(.leading, 5)
-                                    .padding(.trailing, 5)
+                                if isInputError {
+                                    Rectangle()
+                                        .frame(height: 1)
+                                        .foregroundColor(Color(red: 245/255, green: 84/255, blue: 84/255))
+                                        .padding(.leading, 5)
+                                        .padding(.trailing, 5)
+                                }else{
+                                    Rectangle()
+                                        .frame(height: 1)
+                                        .foregroundColor(.white)
+                                        .padding(.leading, 5)
+                                        .padding(.trailing, 5)
+                                }
                                 
                             }
                             
@@ -168,6 +209,12 @@ struct VerificationCodeView: View {
                                         .focused($focusedField, equals: .field3)
                                         .foregroundColor(.white)
                                         .keyboardType(.numberPad) // 顯示數字鍵盤
+                                        .onChange(of: focusedField) { newFocus in
+                                            // 當焦點移到 field3 時
+                                            if newFocus == .field3 {
+                                                isInputError = false
+                                            }
+                                        }
                                         .onChange(of: suModel.threeNumberTf) { newValue in
                                             // 過濾非數字並限制一位數
                                             let filtered = newValue.filter { $0.isNumber }
@@ -187,11 +234,19 @@ struct VerificationCodeView: View {
                                 }
                                 Spacer()
                                     .frame(height: 10)
-                                Rectangle()
-                                    .frame(height: 1)
-                                    .foregroundColor(.white)
-                                    .padding(.leading, 5)
-                                    .padding(.trailing, 5)
+                                if isInputError {
+                                    Rectangle()
+                                        .frame(height: 1)
+                                        .foregroundColor(Color(red: 245/255, green: 84/255, blue: 84/255))
+                                        .padding(.leading, 5)
+                                        .padding(.trailing, 5)
+                                }else{
+                                    Rectangle()
+                                        .frame(height: 1)
+                                        .foregroundColor(.white)
+                                        .padding(.leading, 5)
+                                        .padding(.trailing, 5)
+                                }
                                 
                             }
                             
@@ -210,6 +265,12 @@ struct VerificationCodeView: View {
                                         .focused($focusedField, equals: .field4)
                                         .foregroundColor(.white)
                                         .keyboardType(.numberPad) // 顯示數字鍵盤
+                                        .onChange(of: focusedField) { newFocus in
+                                            // 當焦點移到 field4 時
+                                            if newFocus == .field4 {
+                                                isInputError = false
+                                            }
+                                        }
                                         .onChange(of: suModel.fourNumberTf) { newValue in
                                             // 過濾非數字並限制一位數
                                             let filtered = newValue.filter { $0.isNumber }
@@ -226,11 +287,19 @@ struct VerificationCodeView: View {
                                 }
                                 Spacer()
                                     .frame(height: 10)
-                                Rectangle()
-                                    .frame(height: 1)
-                                    .foregroundColor(.white)
-                                    .padding(.leading, 5)
-                                    .padding(.trailing, 5)
+                                if isInputError {
+                                    Rectangle()
+                                        .frame(height: 1)
+                                        .foregroundColor(Color(red: 245/255, green: 84/255, blue: 84/255))
+                                        .padding(.leading, 5)
+                                        .padding(.trailing, 5)
+                                }else{
+                                    Rectangle()
+                                        .frame(height: 1)
+                                        .foregroundColor(.white)
+                                        .padding(.leading, 5)
+                                        .padding(.trailing, 5)
+                                }
                                 
                             }
                             Spacer()
@@ -238,7 +307,22 @@ struct VerificationCodeView: View {
                         }
                     }
                     Spacer()
-                        .frame(height: 60)
+                        .frame(height: 15)
+                    if isInputError {
+                        HStack {
+                            Spacer()
+                                .frame(width: 35)
+                            Text(isInputErrorMsg)
+                                .font(.body)
+                                .bold()
+                                .foregroundStyle(Color(red: 245/255, green: 84/255, blue: 84/255))
+                            Spacer()
+                        }
+                    }
+                    
+                    Spacer()
+                        .frame(height: 55)
+                    
                     HStack {
                         Spacer()
                             .frame(width: 25)
@@ -246,16 +330,18 @@ struct VerificationCodeView: View {
                             Task {
                                 let result = await suModel.verifyCode(mParameter: "register", aEmail: email)
                                 if result.isSuccess {
-                                    path.append(.third)
-                                }else{
                                     showAlertView = true
-                                    showAlertViewMsg = result.message
+                                    showAlertViewMsg = "EmailVerifySuccess".localized()
                                     // 三秒後自動關閉
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                         withAnimation {
                                             showAlertView = false
+                                            path.append(.third)
                                         }
                                     }
+                                }else{
+                                    isInputError = true
+                                    isInputErrorMsg = result.message
                                 }
                             }
                             

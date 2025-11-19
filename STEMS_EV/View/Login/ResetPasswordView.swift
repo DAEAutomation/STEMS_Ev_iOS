@@ -18,11 +18,27 @@ struct ResetPasswordView: View {
     @EnvironmentObject var session: SessionManager
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
+    @State private var isNewPwInputError: Bool = false
+    @State private var isNewPwInputErrorMsg: String = ""
+    @State private var isConfirmNewPwInputError: Bool = false
+    @State private var isConfirmNewPwInputErrorMsg: String = ""
     var body: some View {
         ZStack {
             Color.black
                 .ignoresSafeArea()
-            
+            // 右上角浮水印
+            VStack {
+                HStack {
+                    Spacer()
+                    Image("BackgroundCircles")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 200) // 調整大小
+                        .padding(.top, 0)
+                        .padding(.trailing, 0)
+                }
+                Spacer()
+            }
             VStack {
                 Spacer()
                     .frame(height: 10)
@@ -74,11 +90,6 @@ struct ResetPasswordView: View {
                                         
                                         Spacer()
                                             .frame(height: 10)
-                                        Rectangle()
-                                            .frame(height: 1)
-                                            .foregroundColor(.white)
-                                            .padding(.leading, 16)
-                                            .padding(.trailing, 16)
                                     }
                                     
                                 }else{
@@ -98,11 +109,7 @@ struct ResetPasswordView: View {
                                         
                                         Spacer()
                                             .frame(height: 10)
-                                        Rectangle()
-                                            .frame(height: 1)
-                                            .foregroundColor(.white)
-                                            .padding(.leading, 16)
-                                            .padding(.trailing, 16)
+                                        
                                     }
                                 }
                             }
@@ -115,81 +122,123 @@ struct ResetPasswordView: View {
                             }
                             .padding(.trailing, 25)
                         }
-                        HStack {
-                            Spacer()
-                                .frame(width: 20)
-                            Text("PasswordRule")
-                                .foregroundStyle(Color(red: 151/255, green: 151/255, blue: 151/255))
-                                .font(.caption)
-                            Spacer()
-                        }
                         
-                    }
-                    
-                    
-                    ZStack(alignment: .trailing) {
-                        Group {
-                            if isShowingConfirmNewPw {
-                                VStack {
-                                    ZStack (alignment: .leading){
-                                        if fpModel.confirmNewPwTf.isEmpty{
-                                            Text("ReenterNewPassword")
-                                                .font(.callout)
-                                                .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
-                                                .padding(.leading,20)
-                                        }
-                                        TextField("".localized(),text:$fpModel.confirmNewPwTf)
-                                            .focused($isInputActive)
-                                            .foregroundColor(.white)
-                                            .padding(.leading,20)
-                                    }
-                                    
-                                    Spacer()
-                                        .frame(height: 10)
-                                    Rectangle()
-                                        .frame(height: 1)
-                                        .foregroundColor(.white)
-                                        .padding(.leading, 16)
-                                        .padding(.trailing, 16)
-                                }
-                                
-                            }else{
-                                VStack {
-                                    ZStack (alignment: .leading){
-                                        if fpModel.confirmNewPwTf.isEmpty{
-                                            Text("ReenterNewPassword")
-                                                .font(.callout)
-                                                .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
-                                                .padding(.leading,20)
-                                        }
-                                        SecureField("".localized(),text:$fpModel.confirmNewPwTf)
-                                            .focused($isInputActive)
-                                            .foregroundColor(.white)
-                                            .padding(.leading,20)
-                                    }
-                                    
-                                    Spacer()
-                                        .frame(height: 10)
-                                    Rectangle()
-                                        .frame(height: 1)
-                                        .foregroundColor(.white)
-                                        .padding(.leading, 16)
-                                        .padding(.trailing, 16)
-                                    
-                                }
+                        if isNewPwInputError {
+                            Rectangle()
+                                .frame(height: 1)
+                                .foregroundColor(Color(red: 245/255, green: 84/255, blue: 84/255))
+                                .padding(.leading, 16)
+                                .padding(.trailing, 16)
+                            
+                            HStack {
+                                Spacer()
+                                    .frame(width: 20)
+                                Text(isNewPwInputErrorMsg)
+                                    .font(.body)
+                                    .bold()
+                                    .foregroundStyle(Color(red: 245/255, green: 84/255, blue: 84/255))
+                                Spacer()
+                            }
+                        }else{
+                            Rectangle()
+                                .frame(height: 1)
+                                .foregroundColor(.white)
+                                .padding(.leading, 16)
+                                .padding(.trailing, 16)
+                            
+                            HStack {
+                                Spacer()
+                                    .frame(width: 20)
+                                Text("PasswordRule")
+                                    .font(.caption)
+                                    .foregroundStyle(Color(red: 151/255, green: 151/255, blue: 151/255))
+                                Spacer()
                             }
                         }
                         
-                        Button(action: {
-                            isShowingConfirmNewPw.toggle()
-                        }) {
-                            Image(systemName: self.isShowingConfirmNewPw ? "eye" : "eye.slash")
-                                .accentColor(.gray)
-                        }
-                        .padding(25)
-                        
-                        
                     }
+                    Spacer()
+                        .frame(height: 30)
+                    
+                    VStack {
+                        ZStack(alignment: .trailing) {
+                            Group {
+                                if isShowingConfirmNewPw {
+                                    VStack {
+                                        ZStack (alignment: .leading){
+                                            if fpModel.confirmNewPwTf.isEmpty{
+                                                Text("ReenterNewPassword")
+                                                    .font(.callout)
+                                                    .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
+                                                    .padding(.leading,20)
+                                            }
+                                            TextField("".localized(),text:$fpModel.confirmNewPwTf)
+                                                .focused($isInputActive)
+                                                .foregroundColor(.white)
+                                                .padding(.leading,20)
+                                        }
+                                        
+                                        Spacer()
+                                            .frame(height: 10)
+                                    }
+                                    
+                                }else{
+                                    VStack {
+                                        ZStack (alignment: .leading){
+                                            if fpModel.confirmNewPwTf.isEmpty{
+                                                Text("ReenterNewPassword")
+                                                    .font(.callout)
+                                                    .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
+                                                    .padding(.leading,20)
+                                            }
+                                            SecureField("".localized(),text:$fpModel.confirmNewPwTf)
+                                                .focused($isInputActive)
+                                                .foregroundColor(.white)
+                                                .padding(.leading,20)
+                                        }
+                                        
+                                        Spacer()
+                                            .frame(height: 10)
+                                        
+                                    }
+                                }
+                            }
+                            
+                            Button(action: {
+                                isShowingConfirmNewPw.toggle()
+                            }) {
+                                Image(systemName: self.isShowingConfirmNewPw ? "eye" : "eye.slash")
+                                    .accentColor(.gray)
+                            }
+                            .padding(.trailing, 25)
+                        }
+                        
+                        if isConfirmNewPwInputError {
+                            Rectangle()
+                                .frame(height: 1)
+                                .foregroundColor(Color(red: 245/255, green: 84/255, blue: 84/255))
+                                .padding(.leading, 16)
+                                .padding(.trailing, 16)
+                            
+                            HStack {
+                                Spacer()
+                                    .frame(width: 20)
+                                Text(isConfirmNewPwInputErrorMsg)
+                                    .font(.body)
+                                    .bold()
+                                    .foregroundStyle(Color(red: 245/255, green: 84/255, blue: 84/255))
+                                Spacer()
+                            }
+                        }else{
+                            Rectangle()
+                                .frame(height: 1)
+                                .foregroundColor(.white)
+                                .padding(.leading, 16)
+                                .padding(.trailing, 16)
+                        }
+                    }
+                    
+                    
                     
                     Spacer()
                         .frame(height: 50)
@@ -210,14 +259,7 @@ struct ResetPasswordView: View {
                                         }
                                     }
                                 }else{
-                                    showAlertView = true
-                                    showAlertViewMsg = result.message
-                                    // 三秒後自動關閉
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
-                                        withAnimation {
-                                            showAlertView = false
-                                        }
-                                    }
+                                    self.displayErrorText(tag: result.errorTag, errorMsg: result.message)
                                 }
                             }
                         }, label: {
@@ -280,6 +322,35 @@ struct ResetPasswordView: View {
             }
         }
         .animation(.easeInOut, value: showAlertView)
+    }
+    
+    fileprivate func displayErrorText(tag:Int, errorMsg:String) {
+        switch tag {
+        case 0:
+            isNewPwInputError = false
+            isConfirmNewPwInputError = false
+            showAlertView = true
+            showAlertViewMsg = errorMsg
+            // 三秒後自動關閉
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                withAnimation {
+                    showAlertView = false
+                }
+            }
+            break
+        case 1:
+            isNewPwInputError = true
+            isConfirmNewPwInputError = false
+            isNewPwInputErrorMsg = errorMsg
+            break
+        case 2:
+            isNewPwInputError = false
+            isConfirmNewPwInputError = true
+            isConfirmNewPwInputErrorMsg = errorMsg
+            break
+        default:
+            break
+        }
     }
 }
 

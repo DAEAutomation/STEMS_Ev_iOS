@@ -104,12 +104,14 @@
 "ReceiveDataError" = "error in receving data from server";
 "EmailNotEntered" = "尚未輸入Email";
 "VerificationCodeNotEntered" = "尚未輸入驗證碼";
-"UsernameNotEntered" = "尚未輸入使用者名稱";
+"UsernameNotEntered" = "尚未輸入用戶名稱";
 "PasswordNotEntered" = "尚未輸入密碼";
 "NewPasswordNotEntered" = "尚未輸入新密碼";
+"ReenterNewPasswordNotEntered" = "尚未再次輸入新密碼";
 "PasswordIncorrect" = "密碼輸入有誤";
 "RegisterSuccess" = "註冊成功";
 "VerificationCodeSent" = "驗證碼已寄到信箱，請立即輸入驗證碼";
+"EmailVerifySuccess" = "E-mail驗證成功！";
 "ChangeSuccess" = "變更成功";
 "AccountNotEntered" = "尚未輸入帳號";
 "NotBound" = "尚未綁定";
@@ -147,3 +149,5 @@
 "PowerOff" = "關機";
 "ChargingShutdownWarning" = "裝置尚在充電，關機將會中斷充電，\n是否仍要繼續？";
 "InterruptAndShutdown" = "中斷並關機";
+"InvalidVerificationCode" = "驗證碼輸入錯誤!";
+"UsernameMax20Chars" = "用戶名稱最多20個字";

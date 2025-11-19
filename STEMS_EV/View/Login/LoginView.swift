@@ -258,6 +258,7 @@ struct LoginView: View {
                     .foregroundColor(.white)
                     .padding(.leading,20)
                     .submitLabel(.done)
+                    .keyboardType(.emailAddress)
             }
             Spacer()
                 .frame(height: 10)
@@ -463,6 +464,7 @@ struct LoginView: View {
                     .foregroundColor(.white)
                     .padding(.leading,20)
                     .submitLabel(.done)
+                    .keyboardType(.emailAddress)
                 
             }
             Spacer()

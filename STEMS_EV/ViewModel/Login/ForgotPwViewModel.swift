@@ -91,28 +91,40 @@ class ForgotPwViewModel: ObservableObject {
     
     // 完成忘記密碼
     @MainActor
-    func resetPasswordInfo(aEmail:String) async -> (isSuccess: Bool, message: String) {
+    func resetPasswordInfo(aEmail:String) async -> (isSuccess: Bool, message: String, errorTag: Int) {
         if newPwTf.isEmpty {
-            return(false,"NewPasswordNotEntered".localized())
+            return(false,"NewPasswordNotEntered".localized(),1)
+        }else if newPwTf.count < 8 || newPwTf.count > 20 {
+            return(false,"PasswordRule".localized(),1)
         }else if confirmNewPwTf.isEmpty {
-            return(false,"PasswordIncorrect".localized())
-        }else if newPwTf != confirmNewPwTf {
-            return(false,"PasswordIncorrect".localized())
+            return(false,"ReenterNewPasswordNotEntered".localized(),2)
         }else{
-            MBProgressHUD.showWait()
-            defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
-            do {
-                // 等待網路請求完成
-                let success = try await NetworkController.shared.resetPasswordInfo(email: aEmail, password: confirmNewPwTf)
-                if success.result == true {
-                    return (true, "")
-                } else {
-                    return (false, success.message ?? "未知錯誤")
+            if !validateInput(newPwTf) {
+                return(false,"PasswordRule".localized(),1)
+            }else if newPwTf != confirmNewPwTf {
+                return(false,"PasswordsDoNotMatch".localized(),2)
+            }else{
+                MBProgressHUD.showWait()
+                defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+                do {
+                    // 等待網路請求完成
+                    let success = try await NetworkController.shared.resetPasswordInfo(email: aEmail, password: confirmNewPwTf)
+                    if success.result == true {
+                        return (true, "",0)
+                    } else {
+                        return (false, success.message ?? "未知錯誤",0)
+                    }
+                    
+                }catch {
+                    return (false, error.localizedDescription,0)
                 }
-                
-            }catch {
-                return (false, error.localizedDescription)
             }
         }
+    }
+    
+    fileprivate func validateInput(_ text: String) -> Bool {
+        // 使用單一正則表達式（較複雜但一次完成）
+        let pattern = "^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9]).+$"
+        return text.range(of: pattern, options: .regularExpression) != nil
     }
 }
