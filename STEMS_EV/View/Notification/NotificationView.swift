@@ -107,8 +107,8 @@ struct NotificationView: View {
                             _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
                             showAlertView = true
                             showAlertViewMsg = result.message
-                            // 三秒後自動關閉
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                            // 1.5秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                 withAnimation {
                                     showAlertView = false
                                     session.logout()
@@ -123,8 +123,8 @@ struct NotificationView: View {
                             }else{
                                 showAlertView = true
                                 showAlertViewMsg = result.message
-                                // 三秒後自動關閉
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                // 1.5秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                     withAnimation {
                                         showAlertView = false
                                     }
@@ -150,7 +150,7 @@ struct NotificationView: View {
                 if showAlertView {
                     // Alert 本體
                     AlertView(alertMessage: showAlertViewMsg)
-                        .transition(.scale) // 動畫效果
+                        .transition(.opacity) // 動畫效果
                         .zIndex(1) // 確保在最上層
                 }
             }

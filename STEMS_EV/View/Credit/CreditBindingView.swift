@@ -299,8 +299,8 @@ struct CreditBindingView: View {
                 showAlertView = true
                 showAlertViewMsg = cbModel.errorMessage
                 cbModel.shouldShowError = false // 重置狀態
-                // 三秒後自動關閉
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                // 1.5秒後自動關閉
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                     withAnimation {
                         showAlertView = false
                         isScanning = true
@@ -314,7 +314,7 @@ struct CreditBindingView: View {
             if showAlertView {
                 // Alert 本體
                 AlertView(alertMessage: showAlertViewMsg)
-                    .transition(.scale) // 動畫效果
+                    .transition(.opacity) // 動畫效果
                     .zIndex(1) // 確保在最上層
             }
         }

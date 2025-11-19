@@ -54,8 +54,8 @@ struct BindingView: View {
                                 _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
                                 showAlertView = true
                                 showAlertViewMsg = result.message
-                                // 三秒後自動關閉
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                // 1.5秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                     withAnimation {
                                         showAlertView = false
                                         session.logout()
@@ -79,8 +79,8 @@ struct BindingView: View {
                                                 _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
                                                 showAlertView = true
                                                 showAlertViewMsg = result.message
-                                                // 三秒後自動關閉
-                                                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                                // 1.5秒後自動關閉
+                                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                                     withAnimation {
                                                         showAlertView = false
                                                         session.logout()
@@ -90,8 +90,8 @@ struct BindingView: View {
                                                 if bindResult.isSuccess {
                                                     showAlertView = true
                                                     showAlertViewMsg = "BindSuccess".localized()
-                                                    // 三秒後自動關閉
-                                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                                    // 1.5秒後自動關閉
+                                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                                         withAnimation {
                                                             showAlertView = false
                                                             dismiss()
@@ -101,8 +101,8 @@ struct BindingView: View {
                                                 }else{
                                                     showAlertView = true
                                                     showAlertViewMsg = bindResult.message
-                                                    // 三秒後自動關閉
-                                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                                    // 1.5秒後自動關閉
+                                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                                         withAnimation {
                                                             showAlertView = false
                                                             isScanning = true //再次啟動掃描
@@ -115,8 +115,8 @@ struct BindingView: View {
                                 }else{
                                     showAlertView = true
                                     showAlertViewMsg = result.message
-                                    // 三秒後自動關閉
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                    // 1.5秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                         withAnimation {
                                             showAlertView = false
                                             isScanning = true //再次啟動掃描
@@ -261,8 +261,8 @@ struct BindingView: View {
                                 _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
                                 showAlertView = true
                                 showAlertViewMsg = result.message
-                                // 三秒後自動關閉
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                // 1.5秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                     withAnimation {
                                         showAlertView = false
                                         session.logout()
@@ -286,8 +286,8 @@ struct BindingView: View {
                                                 _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
                                                 showAlertView = true
                                                 showAlertViewMsg = result.message
-                                                // 三秒後自動關閉
-                                                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                                // 1.5秒後自動關閉
+                                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                                     withAnimation {
                                                         showAlertView = false
                                                         session.logout()
@@ -297,8 +297,8 @@ struct BindingView: View {
                                                 if bindResult.isSuccess {
                                                     showAlertView = true
                                                     showAlertViewMsg = "BindSuccess".localized()
-                                                    // 三秒後自動關閉
-                                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                                    // 1.5秒後自動關閉
+                                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                                         withAnimation {
                                                             showAlertView = false
                                                             dismiss()
@@ -308,8 +308,8 @@ struct BindingView: View {
                                                 }else{
                                                     showAlertView = true
                                                     showAlertViewMsg = bindResult.message
-                                                    // 三秒後自動關閉
-                                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                                    // 1.5秒後自動關閉
+                                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                                         withAnimation {
                                                             showAlertView = false
                                                             isScanning = true //再次啟動掃描
@@ -322,8 +322,8 @@ struct BindingView: View {
                                 }else{
                                     showAlertView = true
                                     showAlertViewMsg = result.message
-                                    // 三秒後自動關閉
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                    // 1.5秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                         withAnimation {
                                             showAlertView = false
                                             isScanning = true //再次啟動掃描
@@ -395,8 +395,8 @@ struct BindingView: View {
                         _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
                         showAlertView = true
                         showAlertViewMsg = result.message
-                        // 三秒後自動關閉
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                        // 1.5秒後自動關閉
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                             withAnimation {
                                 showAlertView = false
                                 session.logout()
@@ -406,8 +406,8 @@ struct BindingView: View {
                         if result.isSuccess {
                             showAlertView = true
                             showAlertViewMsg = "BindSuccess".localized()
-                            // 三秒後自動關閉
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                            // 1.5秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                 withAnimation {
                                     showAlertView = false
                                     dismiss()
@@ -417,8 +417,8 @@ struct BindingView: View {
                         }else{
                             showAlertView = true
                             showAlertViewMsg = result.message
-                            // 三秒後自動關閉
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                            // 1.5秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                 withAnimation {
                                     showAlertView = false
                                 }
@@ -444,7 +444,7 @@ struct BindingView: View {
             if showAlertView {
                 // Alert 本體
                 AlertView(alertMessage: showAlertViewMsg)
-                    .transition(.scale) // 動畫效果
+                    .transition(.opacity) // 動畫效果
                     .zIndex(1) // 確保在最上層
             }
         }

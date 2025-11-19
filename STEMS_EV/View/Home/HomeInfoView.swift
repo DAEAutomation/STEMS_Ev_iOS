@@ -210,8 +210,8 @@ struct HomeInfoView: View {
                             _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
                             showAlertView = true
                             showAlertViewMsg = electricityUsageResult.message
-                            // 三秒後自動關閉
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                            // 1.5秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                 withAnimation {
                                     showAlertView = false
                                     session.logout()
@@ -229,8 +229,8 @@ struct HomeInfoView: View {
                             }else{
                                 showAlertView = true
                                 showAlertViewMsg = electricityUsageResult.message
-                                // 三秒後自動關閉
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                // 1.5秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                     withAnimation {
                                         showAlertView = false
                                     }
@@ -248,8 +248,8 @@ struct HomeInfoView: View {
                     if input.isEmpty {
                         showAlertView = true
                         showAlertViewMsg = "PasswordNotEntered".localized()
-                        // 三秒後自動關閉
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                        // 1.5秒後自動關閉
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                             withAnimation {
                                 showAlertView = false
                             }
@@ -266,8 +266,8 @@ struct HomeInfoView: View {
                                 _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
                                 showAlertView = true
                                 showAlertViewMsg = result.message
-                                // 三秒後自動關閉
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                // 1.5秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                     withAnimation {
                                         showAlertView = false
                                         session.logout()
@@ -284,8 +284,8 @@ struct HomeInfoView: View {
                                         _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
                                         showAlertView = true
                                         showAlertViewMsg = result.message
-                                        // 三秒後自動關閉
-                                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                        // 1.5秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                             withAnimation {
                                                 showAlertView = false
                                                 session.logout()
@@ -295,8 +295,8 @@ struct HomeInfoView: View {
                                         if result.isSuccess {
                                             showAlertView = true
                                             showAlertViewMsg = "ExecuteSuccess".localized()
-                                            // 三秒後自動關閉
-                                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                            // 1.5秒後自動關閉
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                                 withAnimation {
                                                     showAlertView = false
                                                     hModel.mqttConnect()
@@ -308,8 +308,8 @@ struct HomeInfoView: View {
                                         }else{
                                             showAlertView = true
                                             showAlertViewMsg = result.message
-                                            // 三秒後自動關閉
-                                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                            // 1.5秒後自動關閉
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                                 withAnimation {
                                                     showAlertView = false
                                                 }
@@ -319,8 +319,8 @@ struct HomeInfoView: View {
                                 }else{
                                     showAlertView = true
                                     showAlertViewMsg = result.message
-                                    // 三秒後自動關閉
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                    // 1.5秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                         withAnimation {
                                             showAlertView = false
                                         }
@@ -344,8 +344,8 @@ struct HomeInfoView: View {
                     if input.isEmpty {
                         showAlertView = true
                         showAlertViewMsg = "PasswordNotEntered".localized()
-                        // 三秒後自動關閉
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                        // 1.5秒後自動關閉
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                             withAnimation {
                                 showAlertView = false
                             }
@@ -362,8 +362,8 @@ struct HomeInfoView: View {
                                 _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
                                 showAlertView = true
                                 showAlertViewMsg = result.message
-                                // 三秒後自動關閉
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                // 1.5秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                     withAnimation {
                                         showAlertView = false
                                         session.logout()
@@ -380,8 +380,8 @@ struct HomeInfoView: View {
                                         _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
                                         showAlertView = true
                                         showAlertViewMsg = result.message
-                                        // 三秒後自動關閉
-                                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                        // 1.5秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                             withAnimation {
                                                 showAlertView = false
                                                 session.logout()
@@ -391,8 +391,8 @@ struct HomeInfoView: View {
                                         if result.isSuccess {
                                             showAlertView = true
                                             showAlertViewMsg = "ExecuteSuccess".localized()
-                                            // 三秒後自動關閉
-                                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                            // 1.5秒後自動關閉
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                                 withAnimation {
                                                     showAlertView = false
                                                     hModel.mqttConnect()
@@ -404,8 +404,8 @@ struct HomeInfoView: View {
                                         }else{
                                             showAlertView = true
                                             showAlertViewMsg = result.message
-                                            // 三秒後自動關閉
-                                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                            // 1.5秒後自動關閉
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                                 withAnimation {
                                                     showAlertView = false
                                                 }
@@ -415,8 +415,8 @@ struct HomeInfoView: View {
                                 }else{
                                     showAlertView = true
                                     showAlertViewMsg = result.message
-                                    // 三秒後自動關閉
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                    // 1.5秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                         withAnimation {
                                             showAlertView = false
                                         }
@@ -450,8 +450,8 @@ struct HomeInfoView: View {
                                     _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
                                     showAlertView = true
                                     showAlertViewMsg = result.message
-                                    // 三秒後自動關閉
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                    // 1.5秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                         withAnimation {
                                             showAlertView = false
                                             session.logout()
@@ -461,8 +461,8 @@ struct HomeInfoView: View {
                                     if result.isSuccess {
                                         showAlertView = true
                                         showAlertViewMsg = "ExecuteSuccess".localized()
-                                        // 三秒後自動關閉
-                                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                        // 1.5秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                             withAnimation {
                                                 showAlertView = false
                                                 isBiometricsPowerOffShowingBottomSheet = false
@@ -473,8 +473,8 @@ struct HomeInfoView: View {
                                     }else{
                                         showAlertView = true
                                         showAlertViewMsg = result.message
-                                        // 三秒後自動關閉
-                                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                        // 1.5秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                             withAnimation {
                                                 showAlertView = false
                                             }
@@ -484,8 +484,8 @@ struct HomeInfoView: View {
                             }else{
                                 showAlertView = true
                                 showAlertViewMsg = authenticationResult.message
-                                // 三秒後自動關閉
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                // 1.5秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                     withAnimation {
                                         showAlertView = false
                                     }
@@ -494,8 +494,8 @@ struct HomeInfoView: View {
                         }else{
                             showAlertView = true
                             showAlertViewMsg = biometricsAuthenticationResult.message
-                            // 三秒後自動關閉
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                            // 1.5秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                 withAnimation {
                                     showAlertView = false
                                     isBiometricsPowerOffShowingBottomSheet = false
@@ -529,8 +529,8 @@ struct HomeInfoView: View {
                                     _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
                                     showAlertView = true
                                     showAlertViewMsg = result.message
-                                    // 三秒後自動關閉
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                    // 1.5秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                         withAnimation {
                                             showAlertView = false
                                             session.logout()
@@ -540,8 +540,8 @@ struct HomeInfoView: View {
                                     if result.isSuccess {
                                         showAlertView = true
                                         showAlertViewMsg = "ExecuteSuccess".localized()
-                                        // 三秒後自動關閉
-                                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                        // 1.5秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                             withAnimation {
                                                 showAlertView = false
                                                 isChargingBiometricsPowerOffShowingBottomSheet = false
@@ -552,8 +552,8 @@ struct HomeInfoView: View {
                                     }else{
                                         showAlertView = true
                                         showAlertViewMsg = result.message
-                                        // 三秒後自動關閉
-                                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                        // 1.5秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                             withAnimation {
                                                 showAlertView = false
                                             }
@@ -563,8 +563,8 @@ struct HomeInfoView: View {
                             }else{
                                 showAlertView = true
                                 showAlertViewMsg = authenticationResult.message
-                                // 三秒後自動關閉
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                // 1.5秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                     withAnimation {
                                         showAlertView = false
                                     }
@@ -573,8 +573,8 @@ struct HomeInfoView: View {
                         }else{
                             showAlertView = true
                             showAlertViewMsg = biometricsAuthenticationResult.message
-                            // 三秒後自動關閉
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                            // 1.5秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                 withAnimation {
                                     showAlertView = false
                                     isChargingBiometricsPowerOffShowingBottomSheet = false
@@ -597,8 +597,8 @@ struct HomeInfoView: View {
                     if input.isEmpty {
                         showAlertView = true
                         showAlertViewMsg = "PasswordNotEntered".localized()
-                        // 三秒後自動關閉
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                        // 1.5秒後自動關閉
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                             withAnimation {
                                 showAlertView = false
                             }
@@ -615,8 +615,8 @@ struct HomeInfoView: View {
                                 _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
                                 showAlertView = true
                                 showAlertViewMsg = result.message
-                                // 三秒後自動關閉
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                // 1.5秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                     withAnimation {
                                         showAlertView = false
                                         session.logout()
@@ -633,8 +633,8 @@ struct HomeInfoView: View {
                                         _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
                                         showAlertView = true
                                         showAlertViewMsg = result.message
-                                        // 三秒後自動關閉
-                                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                        // 1.5秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                             withAnimation {
                                                 showAlertView = false
                                                 session.logout()
@@ -644,8 +644,8 @@ struct HomeInfoView: View {
                                         if result.isSuccess {
                                             showAlertView = true
                                             showAlertViewMsg = "ExecuteSuccess".localized()
-                                            // 三秒後自動關閉
-                                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                            // 1.5秒後自動關閉
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                                 withAnimation {
                                                     showAlertView = false
                                                     hModel.mqttConnect()
@@ -657,8 +657,8 @@ struct HomeInfoView: View {
                                         }else{
                                             showAlertView = true
                                             showAlertViewMsg = result.message
-                                            // 三秒後自動關閉
-                                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                            // 1.5秒後自動關閉
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                                 withAnimation {
                                                     showAlertView = false
                                                 }
@@ -668,8 +668,8 @@ struct HomeInfoView: View {
                                 }else{
                                     showAlertView = true
                                     showAlertViewMsg = result.message
-                                    // 三秒後自動關閉
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                    // 1.5秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                         withAnimation {
                                             showAlertView = false
                                         }
@@ -699,8 +699,8 @@ struct HomeInfoView: View {
                         _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
                         showAlertView = true
                         showAlertViewMsg = result.message
-                        // 三秒後自動關閉
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                        // 1.5秒後自動關閉
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                             withAnimation {
                                 showAlertView = false
                                 session.logout()
@@ -724,8 +724,8 @@ struct HomeInfoView: View {
                                 MqttManager.shared.onErrorAlert = { massage in
                                     showAlertView = true
                                     showAlertViewMsg = massage
-                                    // 三秒後自動關閉
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                    // 1.5秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                         withAnimation {
                                             showAlertView = false
                                         }
@@ -743,8 +743,8 @@ struct HomeInfoView: View {
                                 }else{
                                     showAlertView = true
                                     showAlertViewMsg = electricityUsageResult.message
-                                    // 三秒後自動關閉
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                    // 1.5秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                         withAnimation {
                                             showAlertView = false
                                         }
@@ -764,7 +764,7 @@ struct HomeInfoView: View {
                 if showAlertView {
                     // Alert 本體
                     AlertView(alertMessage: showAlertViewMsg)
-                        .transition(.scale) // 動畫效果
+                        .transition(.opacity) // 動畫效果
                         .zIndex(1) // 確保在最上層
                 }
             }
