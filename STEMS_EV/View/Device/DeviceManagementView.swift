@@ -118,7 +118,7 @@ struct DeviceManagementView: View {
                                     }
                                     
                                 }
-                                .padding(EdgeInsets(top: 0, leading: 5, bottom: 0, trailing: 5))
+                                .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
                                 .onTapGesture {
                                     
                                 }
@@ -166,12 +166,15 @@ struct DeviceManagementView: View {
                                 devices = chargers
                             }
                         }else{
-                            showAlertView = true
-                            showAlertViewMsg = result.message
-                            // 1.5秒後自動關閉
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                withAnimation {
-                                    showAlertView = false
+                            //暫時解法
+                            if result.message != "使用者未綁定電表!" {
+                                showAlertView = true
+                                showAlertViewMsg = result.message
+                                // 1.5秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                    withAnimation {
+                                        showAlertView = false
+                                    }
                                 }
                             }
                         }

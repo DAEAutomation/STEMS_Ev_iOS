@@ -755,6 +755,17 @@ struct HomeInfoView: View {
                             }
                         }else{
                             isHaveDevice = false
+                            //暫時解法
+                            if result.message != "使用者未綁定電表!" {
+                                showAlertView = true
+                                showAlertViewMsg = result.message
+                                // 1.5秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                    withAnimation {
+                                        showAlertView = false
+                                    }
+                                }
+                            }
                         }
                     }
                 }
