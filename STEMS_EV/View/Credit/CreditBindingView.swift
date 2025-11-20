@@ -10,6 +10,8 @@ import SwiftUI
 struct CreditBindingView: View {
     
     @StateObject private var cbModel = CreditBindingViewModel()
+    @StateObject private var dModel = DeviceViewModel()
+//    @StateObject private var hModel = HomeInfoViewModel()
     @Binding var goToCreditBindingPage: Bool
     @State private var qrOrInput: Bool = true //true:QR false:Input
     @State private var isShowingBottomSheet = false
@@ -18,7 +20,6 @@ struct CreditBindingView: View {
     @State private var goNextCreditInfoPageDepositName: String = ""
     @State private var goNextCreditInfoPageDepositAmount: String = ""
     @State private var goNextCreditInfoPageDepositMaxCredit: String = ""
-    @State var crediitValue: String = ""
     @State var chargerName: String = ""
     @State var currentDeviceCode: String = ""
     @FocusState var isInputActive: Bool
@@ -85,7 +86,7 @@ struct CreditBindingView: View {
                             .font(.title)
                             .bold()
                             .foregroundStyle(.white)
-                        Text("$\(crediitValue)")
+                        Text("$\(dModel.creditValue)")
                             .font(.title)
                             .bold()
                             .foregroundStyle(.white)
@@ -182,7 +183,7 @@ struct CreditBindingView: View {
                             .font(.title)
                             .bold()
                             .foregroundStyle(.white)
-                        Text("$\(crediitValue)")
+                        Text("$\(dModel.creditValue)")
                             .font(.title)
                             .bold()
                             .foregroundStyle(.white)

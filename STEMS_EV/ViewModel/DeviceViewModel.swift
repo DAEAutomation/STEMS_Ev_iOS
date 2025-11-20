@@ -183,6 +183,24 @@ class DeviceViewModel: ObservableObject {
 
     }
     
+    //MARK: - 連接到 MQTT Broker
+    
+    func mqttConnect() {
+        do {
+            try MqttManager.shared.connectToServer()
+        }catch{
+            print("connect to mqtt server error")
+        }
+    }
+    
+    func mqttTransaction(depositCode:String, deviceCode:String) {
+        MqttManager.shared.transaction(depositCode: depositCode, deviceCode: deviceCode)
+    }
+    
+    func mqttDisconnect() {
+        MqttManager.shared.disconnect()
+    }
+    
     // MARK: - private：執行單次請求
     
     // Single Device

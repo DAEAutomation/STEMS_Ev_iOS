@@ -9,7 +9,6 @@ import SwiftUI
 
 struct CreditDeciceListView: View {
     @StateObject private var dModel = DeviceViewModel()
-//    @StateObject private var hModel = HomeInfoViewModel()
     @State private var isShowingBottomSheet = false
     @State private var isHaveDevice = false
     @State private var devices:[MultipleChargerData] = []
@@ -81,17 +80,13 @@ struct CreditDeciceListView: View {
                                             Text("\(devices[index].field_name ?? "") ")
                                                 .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
                                                 .font(.subheadline)
-                                    
-                                            Text(devices[index].charger_name ?? "")
-                                                .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
-                                                .font(.subheadline)
                                             Spacer()
                                                 .frame(width: 25)
                                         }
+                                        Spacer()
+                                            .frame(height: 10)
                                         HStack {
-                                            Image("MainPiggyBank")
-                                                .foregroundStyle(Color.white)
-                                            Text("$\(dModel.creditValue)")
+                                            Text(devices[index].charger_name ?? "")
                                                 .foregroundStyle(.white)
                                                 .font(.title3)
                                             Spacer()
@@ -109,7 +104,11 @@ struct CreditDeciceListView: View {
                             }
                             .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
                             .onTapGesture {
-//                                hModel.mqttConnect()
+                                selectDeviceCode = devices[index].device_code ?? ""
+                                selectChargerName = devices[index].charger_name ?? ""
+                                let encryptDeviceCode = EvAES.encryptText(value: selectDeviceCode)
+                                UserDefaults.EvInfo.save(value: encryptDeviceCode, forKey: .E8)
+                                dModel.mqttConnect()
                                 MqttManager.shared.onErrorAlert = { massage in
                                     showAlertView = true
                                     showAlertViewMsg = massage
@@ -120,9 +119,11 @@ struct CreditDeciceListView: View {
                                         }
                                     }
                                 }
-                                goNextCreditPage = true
-                                selectDeviceCode = devices[index].device_code ?? ""
-                                selectChargerName = devices[index].charger_name ?? ""
+                                
+                                MqttManager.shared.onSuccess = {
+                                    goNextCreditPage = true
+                                    
+                                }
                             }
                         }
                     }
@@ -130,6 +131,7 @@ struct CreditDeciceListView: View {
             }
             .onAppear {
                 Task {
+                    dModel.mqttDisconnect()
                     let result = await dModel.fetchMultipleDevice()
                     if result.isLogout {
                         // true -> Refresh Token 過期 -> 重新登入
@@ -167,7 +169,7 @@ struct CreditDeciceListView: View {
                 }
             }
             .navigationDestination(isPresented: $goNextCreditPage) {
-                CreditBindingView(goToCreditBindingPage: $goNextCreditPage, crediitValue: dModel.creditValue, chargerName: selectChargerName, currentDeviceCode: selectDeviceCode , dismissAction: {
+                CreditBindingView(goToCreditBindingPage: $goNextCreditPage, chargerName: selectChargerName, currentDeviceCode: selectDeviceCode , dismissAction: {
                     
                 })
             }

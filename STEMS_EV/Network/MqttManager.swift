@@ -100,6 +100,13 @@ class MqttManager: CocoaMQTTDelegate {
     
     private let authManager = AuthenticationManager.shared
     
+    private var timerWorkItem: DispatchWorkItem?
+    
+    // 紀錄訂閱數量
+    private var expectedSubscriptions: Set<String> = []
+    private var completedSubscriptions: Set<String> = []
+    
+    var onSuccess:(() -> Void)?
     var onErrorAlert: ((String) -> Void)?
     
     // MARK: - MQTT 設定與連線
@@ -134,6 +141,7 @@ class MqttManager: CocoaMQTTDelegate {
     /// - Throws: MQTTError.invalidConfiguration 當 MQTT 未初始化時
     func connectToServer() throws {
         MBProgressHUD.showWait()
+        startTimer()
         guard mqtt != nil else {
             throw MQTTError.invalidConfiguration
         }
@@ -146,6 +154,38 @@ class MqttManager: CocoaMQTTDelegate {
         reconnectTimer?.invalidate()
         reconnectTimer = nil
         reconnectAttempts = 6 //才不會進行重連
+    }
+    
+    //MARK: - 計時器
+    
+    func startTimer() {
+        print("計時器開始")
+        
+        // 取消之前的計時器
+        timerWorkItem?.cancel()
+        
+        // 創建計時器任務
+        let workItem = DispatchWorkItem { [weak self] in
+            print("一分鐘到了！")
+            self?.handleTimeout()
+        }
+        
+        timerWorkItem = workItem
+        
+        // 60秒後執行
+        DispatchQueue.main.asyncAfter(deadline: .now() + 60, execute: workItem)
+    }
+    
+    func stopTimer() {
+        print("計時器停止")
+        timerWorkItem?.cancel()
+        timerWorkItem = nil
+    }
+    
+    private func handleTimeout() {
+        print("執行超時處理")
+        MBProgressHUD.clearHUD()
+        onErrorAlert?("連線錯誤:Q3")
     }
     
     // MARK: - 私有輔助方法
@@ -256,11 +296,19 @@ class MqttManager: CocoaMQTTDelegate {
         mqtt?.unsubscribe("\(decryptTopic)/\(decryptMacAddress)/\(memberID)/#")
         mqtt?.unsubscribe("\(decryptTopic)/\(decryptMacAddress)/all/#")
         mqtt?.unsubscribe("\(decryptTopic)/\(decryptDeviceCode)/server/response/modestatus")
+        expectedSubscriptions.removeAll()
+        
         
         // 訂閱新主題
         mqtt?.subscribe("\(decryptTopic)/\(macAddress)/\(memberID)/#")
         mqtt?.subscribe("\(decryptTopic)/\(macAddress)/all/#")
         mqtt?.subscribe("\(decryptTopic)/\(newDeviceCode)/server/response/modestatus")
+        
+        //紀錄訂閱主題
+        expectedSubscriptions.insert("\(decryptTopic)/\(macAddress)/\(memberID)/#")
+        expectedSubscriptions.insert("\(decryptTopic)/\(macAddress)/all/#")
+        expectedSubscriptions.insert("\(decryptTopic)/\(newDeviceCode)/server/response/modestatus")
+        
         print("🔄 已變更訂閱到: \(macAddress)")
         
         let encryptDeviceCode = EvAES.encryptText(value: newDeviceCode)
@@ -383,6 +431,12 @@ class MqttManager: CocoaMQTTDelegate {
         mqtt.subscribe("\(decryptTopic)/\(decryptMacAddress)/\(memberID)/#")
         mqtt.subscribe("\(decryptTopic)/\(decryptMacAddress)/all/#")
         mqtt.subscribe("\(decryptTopic)/\(decryptDeviceCode)/server/response/modestatus")
+        
+        //紀錄訂閱主題
+        expectedSubscriptions.removeAll()
+        expectedSubscriptions.insert("\(decryptTopic)/\(decryptMacAddress)/\(memberID)/#")
+        expectedSubscriptions.insert("\(decryptTopic)/\(decryptMacAddress)/all/#")
+        expectedSubscriptions.insert("\(decryptTopic)/\(decryptDeviceCode)/server/response/modestatus")
         print("✅ 已訂閱主題")
     }
     
@@ -621,14 +675,14 @@ class MqttManager: CocoaMQTTDelegate {
         }
         
         let date = formatTimestamp(timestamp)
-        let successMessage = "\(date)\n" + "top_up_successful".localized() + " , " + "credits".localized() + " : \(creditValue)"
+        let successMessage = "\(date)\n" + "TopUpSuccessful".localized() + " , " + "credits".localized() + " : \(creditValue)"
         
         // 新增到歷史記錄
         var history = creditValueArray
         history.insert(successMessage, at: 0)
         creditValueArray = history
         
-        sendLocalNotification(title: "top_up_successful".localized())
+        sendLocalNotification(title: "TopUpSuccessful".localized())
     }
     
     /// 處理退款交易回執訊息
@@ -710,11 +764,26 @@ class MqttManager: CocoaMQTTDelegate {
     
     /// 訂閱主題結果
     func mqtt(_ mqtt: CocoaMQTT, didSubscribeTopics success: NSDictionary, failed: [String]) {
+        stopTimer()
         print("✅ 訂閱成功: \(success)")
         if !failed.isEmpty {
             print("❌ 訂閱失敗: \(failed)")
             MBProgressHUD.clearHUD()
             onErrorAlert?("Error：Q5")
+        }else{
+            // 記錄成功的訂閱
+            for (topic, _) in success {
+                if let topicString = topic as? String {
+                    completedSubscriptions.insert(topicString)
+                }
+            }
+            // 檢查是否全部完成
+            if completedSubscriptions == expectedSubscriptions {
+                completedSubscriptions.removeAll()
+                MBProgressHUD.clearHUD()
+                print("所有訂閱都已完成")
+                onSuccess?()
+            }
         }
     }
     

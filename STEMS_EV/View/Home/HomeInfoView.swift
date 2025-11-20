@@ -182,7 +182,7 @@ struct HomeInfoView: View {
                     .padding(.bottom)
                 }
                 .navigationDestination(isPresented: $goNextCreditPage) {
-                    CreditBindingView(goToCreditBindingPage: $goNextCreditPage, crediitValue: hModel.creditValue, chargerName: currentSelectChargerName, currentDeviceCode: currentSelectDeviceCode , dismissAction: {
+                    CreditBindingView(goToCreditBindingPage: $goNextCreditPage, chargerName: currentSelectChargerName, currentDeviceCode: currentSelectDeviceCode , dismissAction: {
                         showTabBar(true) //顯示TabBar
                     })
                     
