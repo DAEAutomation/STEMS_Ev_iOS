@@ -52,8 +52,8 @@ class HomeInfoViewModel: ObservableObject {
         }
     }
     
-    func mqttChangeSubscription(macAddress:String, deviceCode:String) {
-        MqttManager.shared.changeSubscription(macAddress: macAddress, newDeviceCode: deviceCode)
+    func mqttChangeSubscription(macAddress:String, newDeviceCode:String, oldDeviceCode: String) {
+        MqttManager.shared.changeSubscription(macAddress: macAddress, newDeviceCode: newDeviceCode, oldDeviceCode: oldDeviceCode)
     }
     
     func mqttDisconnect() {

@@ -279,11 +279,10 @@ class MqttManager: CocoaMQTTDelegate {
     /// 變更訂閱的 MAC 地址
     /// - Parameter macAddress: 新的 MAC 地址
     /// - Note: 會取消訂閱舊的主題，並訂閱新的主題
-    func changeSubscription(macAddress: String, newDeviceCode: String) {
+    func changeSubscription(macAddress: String, newDeviceCode: String, oldDeviceCode: String) {
         guard let currentMacAddr = UserDefaults.EvInfo.string(forKey: .E7),
               let memberID = UserDefaults.EvInfo.string(forKey: .E6),
-              let topic = UserDefaults.EvInfo.string(forKey: .E3),
-              let deviceCode = UserDefaults.EvInfo.string(forKey: .E8)else {
+              let topic = UserDefaults.EvInfo.string(forKey: .E3)else {
             print("❌ 無法變更訂閱：設定資訊不完整")
             MBProgressHUD.clearHUD()
             onErrorAlert?("連線錯誤:Q3")
@@ -291,11 +290,11 @@ class MqttManager: CocoaMQTTDelegate {
         }
         let decryptTopic = EvAES.decryptText(value: topic)
         let decryptMacAddress = EvAES.decryptText(value: currentMacAddr)
-        let decryptDeviceCode = EvAES.decryptText(value: deviceCode)
+
         // 取消訂閱舊主題
         mqtt?.unsubscribe("\(decryptTopic)/\(decryptMacAddress)/\(memberID)/#")
         mqtt?.unsubscribe("\(decryptTopic)/\(decryptMacAddress)/all/#")
-        mqtt?.unsubscribe("\(decryptTopic)/\(decryptDeviceCode)/server/response/modestatus")
+        mqtt?.unsubscribe("\(decryptTopic)/\(oldDeviceCode)/server/response/modestatus")
         expectedSubscriptions.removeAll()
         
         

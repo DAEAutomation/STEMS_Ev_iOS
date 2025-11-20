@@ -25,6 +25,7 @@ struct HomeInfoView: View {
     @State private var devices:[MultipleChargerData] = []
     @State private var currentSelectDeviceCode:String = ""
     @State private var currentSelectChargerName:String = ""
+    @State private var currentSelectMacAddress:String = ""
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
     
@@ -194,13 +195,23 @@ struct HomeInfoView: View {
                 }
                 //選擇綁定裝置
                 BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(BindDeviceListBottomSheet(devices: devices,title: "MyParkingSpace".localized(),currentSelectDeviceCode: currentSelectDeviceCode, didSelect: { deviceCode,chargerName,macAddress in
+                    
+                    let oldSelectDeviceCode = currentSelectDeviceCode
+                    //新選擇
                     currentSelectDeviceCode = deviceCode
                     currentSelectChargerName = chargerName
+                    currentSelectMacAddress = macAddress
                     isShowingBottomSheet = false
+                    UserDefaults.EvInfo.save(value: true, forKey: .E11)
+  
                     showTabBar(true)
-                    let encryptMacAddress = EvAES.encryptText(value: macAddress)
+                    let encryptDeviceCode = EvAES.encryptText(value: currentSelectDeviceCode)
+                    let encryptMacAddress = EvAES.encryptText(value: currentSelectMacAddress)
+                    let encryptChargerName = EvAES.encryptText(value: currentSelectChargerName)
                     UserDefaults.EvInfo.save(value: encryptMacAddress, forKey: .E7)
-                    hModel.mqttChangeSubscription(macAddress: macAddress, deviceCode: deviceCode)
+                    UserDefaults.EvInfo.save(value: encryptChargerName, forKey: .E12)
+                    UserDefaults.EvInfo.save(value: encryptDeviceCode, forKey: .E8)
+                    hModel.mqttChangeSubscription(macAddress: currentSelectMacAddress, newDeviceCode: currentSelectDeviceCode, oldDeviceCode: oldSelectDeviceCode)
                     Task {
                         let electricityUsageResult = await hModel.electricityUsageData(aDeviceCode: currentSelectDeviceCode)
                         if electricityUsageResult.isLogout {
@@ -713,12 +724,32 @@ struct HomeInfoView: View {
                                 isHaveDevice = true
                                 let chargers:[MultipleChargerData] = result.multipleDeviceData?.chargers ?? []
                                 devices = chargers
-                                currentSelectDeviceCode = devices[0].device_code ?? ""
-                                currentSelectChargerName = devices[0].charger_name ?? ""
+                                //判斷是否選擇過裝置
+                                let isSelect = UserDefaults.EvInfo.boolValue(for: .E11) ?? false
+                                if !isSelect {
+                                    currentSelectDeviceCode = devices[0].device_code ?? ""
+                                    currentSelectChargerName = devices[0].charger_name ?? ""
+                                    currentSelectMacAddress = devices[0].mac_address ?? ""
+                                }else{
+                                    let deviceCode = UserDefaults.EvInfo.string(forKey: .E8) ?? ""
+                                    let macAddress = UserDefaults.EvInfo.string(forKey: .E7) ?? ""
+                                    let chargerName = UserDefaults.EvInfo.string(forKey: .E12) ?? ""
+                                    let decryptDeviceCode = EvAES.decryptText(value: deviceCode)
+                                    let decryptMacAddress = EvAES.decryptText(value: macAddress)
+                                    let decryptChargerName = EvAES.decryptText(value: chargerName)
+                                    currentSelectDeviceCode = decryptDeviceCode
+                                    currentSelectChargerName = decryptChargerName
+                                    currentSelectMacAddress = decryptMacAddress
+                                }
+                                print("c_deviceCode = \(currentSelectDeviceCode)")
+                                print("c_ChargerName = \(currentSelectChargerName)")
+                                print("c_MacAddress = \(currentSelectMacAddress)")
                                 let encryptDeviceCode = EvAES.encryptText(value: currentSelectDeviceCode)
-                                let encryptMacAddress = EvAES.encryptText(value: devices[0].mac_address ?? "")
+                                let encryptMacAddress = EvAES.encryptText(value: currentSelectMacAddress)
+                                let encryptChargerName = EvAES.encryptText(value: currentSelectChargerName)
                                 UserDefaults.EvInfo.save(value: encryptMacAddress, forKey: .E7)
                                 UserDefaults.EvInfo.save(value: encryptDeviceCode, forKey: .E8)
+                                UserDefaults.EvInfo.save(value: encryptChargerName, forKey: .E12)
                                 hModel.mqttConnect()
 
                                 MqttManager.shared.onErrorAlert = { massage in
