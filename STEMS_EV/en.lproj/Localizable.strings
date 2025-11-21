@@ -1,4 +1,4 @@
-/* 
+/*
   Localizable.strings
   STEMS_EV
 
@@ -22,7 +22,7 @@
 "Login" = "登入";
 "RememberMe" = "記住我";
 "ForgotPassword" = "忘記密碼";
-"PasswordRule" = "6~20位數，應包含數字及英文字母";
+"PasswordRule" = "8~20位數，應包含數字及英文字母";
 "ReenterPassword" = "再次輸入密碼";
 "EnterCaptcha" = "請輸入圖形驗證碼";
 "Unbind" = "解除綁定";
@@ -33,7 +33,7 @@
 "ChangePassword" = "變更密碼";
 "EnableTouchFaceIDLogin" = "開啟 Touch/Face ID登入";
 "DisableTouchFaceIDLogin" = "關閉 Touch/Face ID登入";
-"AgreeTouchFaceIDLogin" = "啟用 Touch/Face ID登入表示您同意以下";
+"AgreeTouchFaceIDLogin" = "啟用即表示您同意以下";
 "TermsOfUse" = "使用須知";
 "ProfileSettings" = "個人設定";
 "AccountSettings" = "帳戶設定";
@@ -48,7 +48,7 @@
 "ChangeEmail" = "變更信箱";
 "ChangePassword" = "變更密碼";
 "ConfirmChanges" = "確定變更";
-"LastSevenDays" = "近七天";
+"LastWeek" = "近一週";
 "LastMonth" = "近一個月";
 "LastThreeMonths" = "近三個月";
 "PleaseEnterName" = "請輸入名稱";
@@ -100,8 +100,8 @@
 "BindWithNumber" = "編號綁定";
 "Bind" = "綁定";
 "ScanTopUp" = "掃描儲值";
-"ConfirmNetworkConnected" = "Please check your network.";
-"ReceiveDataError" = "error in receving data from server";
+"ConfirmNetworkConnected" = "請確認網路已連線";
+"ReceiveDataError" = "接收資料時發生錯誤";
 "EmailNotEntered" = "尚未輸入Email";
 "VerificationCodeNotEntered" = "尚未輸入驗證碼";
 "UsernameNotEntered" = "尚未輸入用戶名稱";
@@ -151,3 +151,6 @@
 "InterruptAndShutdown" = "中斷並關機";
 "InvalidVerificationCode" = "驗證碼輸入錯誤!";
 "UsernameMax20Chars" = "用戶名稱最多20個字";
+"TopUpSuccessful" = "儲值成功";
+"LanguageChineseTraditional" = "繁體中文";
+"LanguageEnglish" = "英文";

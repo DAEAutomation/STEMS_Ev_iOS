@@ -20,6 +20,9 @@ class SettingViewModel: ObservableObject {
     
     @Published var checkPwTf: String = ""
     
+    @Published var languageList:[LanguageData] = []
+    @Published var currentSelectLanguageCode: String = ""
+    
     
     private let authManager = AuthenticationManager.shared
 
@@ -324,6 +327,44 @@ class SettingViewModel: ObservableObject {
             
         }
         return message
+    }
+    
+    func getLanguageList() {
+        
+        languageList = [LanguageData(languageCode: "zh_TW",displayName: "LanguageChineseTraditional".localized(),isSelected: false)]
+    }
+    
+    func getCurrentLanguageCode() {
+        let code = UserDefaults.EvInfo.string(forKey: .E13) ?? ""
+        if code == "" {
+            if (Locale.current.language.languageCode?.identifier) != nil {
+                currentSelectLanguageCode = Locale.current.identifier
+                UserDefaults.EvInfo.save(value: currentSelectLanguageCode, forKey: .E13)
+            }
+        }else{
+            currentSelectLanguageCode = code
+        }
+    }
+    
+    func setLanguage() {
+        
+    }
+    
+    // 從底線格式轉換
+    func normalizeLanguageCode(_ code: String) -> String {
+        switch code {
+        case "zh_TW", "zh_HK", "zh_MO", "zh-TW", "zh-HK":
+            return "zh-Hant"
+        case "zh_CN", "zh_SG", "zh-CN", "zh-SG":
+            return "zh-Hans"
+        case let c where c.hasPrefix("en"):
+            return "en"
+        case let c where c.hasPrefix("ja"):
+            return "ja"
+        default:
+            // 移除地區代碼，只保留語言
+            return code.components(separatedBy: CharacterSet(charactersIn: "_-")).first ?? code
+        }
     }
     
 

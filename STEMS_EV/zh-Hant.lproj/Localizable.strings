@@ -152,3 +152,5 @@
 "InvalidVerificationCode" = "驗證碼輸入錯誤!";
 "UsernameMax20Chars" = "用戶名稱最多20個字";
 "TopUpSuccessful" = "儲值成功";
+"LanguageChineseTraditional" = "繁體中文";
+"LanguageEnglish" = "英文";

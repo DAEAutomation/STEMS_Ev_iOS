@@ -12,9 +12,12 @@ struct SettingView: View {
     @State var isShowingBottomSheet = false
     @State private var goNextPageByName = false
     @State private var goNextPageByAuthentication = false
+    @State private var goNextPageByLanguage = false
     @State private var goNextPageOther = false
     @State private var accountName:String = ""
     @State private var isOn = UserDefaults.EvInfo.boolValue(for: .E10) ?? false
+    @State private var languageCode: String = ""
+    @State private var languageName: String = ""
     @State private var isPasswordFaceIDOpenShowingBottomSheet = false
     @State private var isPasswordFaceIDCloseShowingBottomSheet = false
     @State private var isPasswordCloseShowingBottomSheet = false
@@ -225,34 +228,39 @@ struct SettingView: View {
                         .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
 
                         //<-----語言設定----->
-//                        ZStack {
-//                            RoundedRectangle(cornerRadius: 20)
-//                                .fill(grayColorHalfOpacity)
-//                                .frame(height: 80)
-//                            HStack {
-//                                Spacer()
-//                                    .frame(width: 30)
-//                                VStack (alignment: .leading){
-//                                    Spacer()
-//                                        .frame(height: 15)
-//                                    Text("LanguageSettings")
-//                                        .font(.subheadline)
-//                                        .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
-//                                    Spacer()
-//                                        .frame(height: 10)
-//                                    Text("")
-//                                        .foregroundStyle(Color.white)
-//                                        .font(.title3)
-//                                    Spacer()
-//                                        .frame(height: 15)
-//                                }
-//                                Spacer()
-//                                Image("CaretRight")
-//                                Spacer()
-//                                    .frame(width : 20)
-//                            }
-//                        }
-//                        .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 20)
+                                .fill(grayColorHalfOpacity)
+                                .frame(height: 80)
+                            HStack {
+                                Spacer()
+                                    .frame(width: 30)
+                                VStack (alignment: .leading){
+                                    Spacer()
+                                        .frame(height: 15)
+                                    Text("LanguageSettings")
+                                        .font(.subheadline)
+                                        .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
+                                    Spacer()
+                                        .frame(height: 10)
+                                    Text(languageName)
+                                        .foregroundStyle(Color.white)
+                                        .font(.title3)
+                                    Spacer()
+                                        .frame(height: 15)
+                                }
+                                Spacer()
+                                Image("CaretRight")
+                                Spacer()
+                                    .frame(width : 20)
+                            }
+                        }
+                        .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
+                        .onTapGesture {
+                            withAnimation {
+                                goNextPageByLanguage = true
+                            }
+                        }
 
                         //<-----推播----->
 //                        ZStack {
@@ -374,6 +382,9 @@ struct SettingView: View {
             .navigationDestination(isPresented: $goNextPageByAuthentication) {
 //                ChangePwView() // 跳轉至『變更密碼』頁面
                 ChangePwAuthenticationView()
+            }
+            .navigationDestination(isPresented: $goNextPageByLanguage) {
+                LanguageView() // 跳轉至『變更密碼』頁面
             }
             .navigationDestination(isPresented: $goNextPageOther) {
                 OtherView() // 跳轉至『其它』頁面
@@ -632,6 +643,22 @@ struct SettingView: View {
     }
     fileprivate func loadFromUserDefaults() {
         isOn = UserDefaults.EvInfo.boolValue(for: .E10) ?? false
+        languageCode = UserDefaults.EvInfo.string(forKey: .E13) ?? ""
+        if languageCode == "" {
+            if (Locale.current.language.languageCode?.identifier) != nil {
+                languageCode = Locale.current.identifier
+            }
+        }
+        getLanguageText(code: languageCode)
+    }
+    
+    fileprivate func getLanguageText(code: String) {
+        if code == "zh_TW" {
+            languageName = "LanguageChineseTraditional".localized()
+        }else if code == "en_US" {
+            languageName = "LanguageEnglish".localized()
+        }
+        print("Full Identifier: \(Locale.preferredLanguages)")
     }
 }
 

@@ -31,7 +31,6 @@ extension Bundle{
         if let path = Bundle.main.path(forResource: lang, ofType: "lproj") {
             bundle = Bundle(path: path)
             print("lang code :\(lang)")
-//            UserDefaults.AccountInfo.save(value: lang, forKey: .languageCode)
             return true
         }else {
             return false

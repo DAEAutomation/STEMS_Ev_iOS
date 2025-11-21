@@ -19,3 +19,12 @@ struct ConfigResult {
     let status: RequestResult
     let data: ConfigError?
 }
+
+//語言設定
+
+struct LanguageData {
+    var languageCode: String?
+    var displayName: String?
+    var isSelected: Bool?
+}
+
