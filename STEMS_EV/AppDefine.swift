@@ -30,3 +30,9 @@ public enum DeviceMode: Int {
     case shutdown = 3     // 關機
     case maintenance = 4  // 維護中
 }
+
+public func validateInput(_ text: String) -> Bool {
+    // 使用單一正則表達式（較複雜但一次完成）
+    let pattern = "^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9]).+$"
+    return text.range(of: pattern, options: .regularExpression) != nil
+}

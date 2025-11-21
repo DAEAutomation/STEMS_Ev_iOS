@@ -23,9 +23,9 @@ class ForgotPwViewModel: ObservableObject {
 
     // 忘記密碼
     @MainActor
-    func forgotPassword() async -> (isSuccess: Bool, message: String) {
+    func forgotPassword() async -> (isSuccess: Bool, message: String, errorTag: Int) {
         if emailTf.isEmpty {
-            return(false,"EmailNotEntered".localized())
+            return(false,"EmailNotEntered".localized(),1)
         }else{
             MBProgressHUD.showWait()
             defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
@@ -34,13 +34,13 @@ class ForgotPwViewModel: ObservableObject {
                 let success = try await NetworkController.shared.accountPasswordForgot(email: emailTf)
 
                 if success.result == true {
-                    return (true, "")
+                    return (true, "",0)
                 } else {
-                    return (false, success.message ?? "未知錯誤")
+                    return (false, success.message ?? "未知錯誤",0)
                 }
                 
             }catch {
-                return (false, error.localizedDescription)
+                return (false, error.localizedDescription,0)
             }
         }
     }
@@ -120,11 +120,5 @@ class ForgotPwViewModel: ObservableObject {
                 }
             }
         }
-    }
-    
-    fileprivate func validateInput(_ text: String) -> Bool {
-        // 使用單一正則表達式（較複雜但一次完成）
-        let pattern = "^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9]).+$"
-        return text.range(of: pattern, options: .regularExpression) != nil
     }
 }

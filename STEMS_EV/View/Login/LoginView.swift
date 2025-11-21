@@ -28,7 +28,8 @@ struct LoginView: View {
     @State private var isShowingPassword: Bool = false
     @State private var loginOrRegister = false
     @State private var path: [registerPage] = []
-    
+    @State private var isEmailInputError: Bool = false
+    @State private var isEmailInputErrorMsg: String = ""
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
     @State private var registerDoneTag: Bool = false
@@ -465,15 +466,39 @@ struct LoginView: View {
                     .padding(.leading,20)
                     .submitLabel(.done)
                     .keyboardType(.emailAddress)
+                    .onChange(of: isInputActive) { newValue in
+                        // 當鍵盤出現時 (TextField 獲得焦點)
+                        if newValue {
+                            isEmailInputError = false
+                        }
+                    }
                 
             }
             Spacer()
                 .frame(height: 10)
-            Rectangle()
-                .frame(height: 1)
-                .foregroundColor(.white)
-                .padding(.leading, 16)
-                .padding(.trailing, 16)
+            if isEmailInputError {
+                Rectangle()
+                    .frame(height: 1)
+                    .foregroundColor(Color(red: 245/255, green: 84/255, blue: 84/255))
+                    .padding(.leading, 16)
+                    .padding(.trailing, 16)
+                
+                HStack {
+                    Spacer()
+                        .frame(width: 20)
+                    Text(isEmailInputErrorMsg)
+                        .font(.body)
+                        .bold()
+                        .foregroundStyle(Color(red: 245/255, green: 84/255, blue: 84/255))
+                    Spacer()
+                }
+            }else{
+                Rectangle()
+                    .frame(height: 1)
+                    .foregroundColor(.white)
+                    .padding(.leading, 16)
+                    .padding(.trailing, 16)
+            }
             
             Spacer()
                 .frame(height: 60)
@@ -487,14 +512,7 @@ struct LoginView: View {
                             path.append(.second)
                             goNextRegisterVerificationPage = true
                         }else{
-                            showAlertView = true
-                            showAlertViewMsg = result.message
-                            // 1.5秒後自動關閉
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                withAnimation {
-                                    showAlertView = false
-                                }
-                            }
+                            self.displayErrorText(tag: result.errorTag, errorMsg: result.message)
                         }
                     }
                     
@@ -531,6 +549,28 @@ struct LoginView: View {
         }
     }
     
+    fileprivate func displayErrorText(tag:Int, errorMsg:String) {
+        switch tag {
+        case 0:
+            isEmailInputError = false
+            showAlertView = true
+            showAlertViewMsg = errorMsg
+            // 1.5秒後自動關閉
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                withAnimation {
+                    showAlertView = false
+                }
+            }
+            break
+        case 1:
+            isEmailInputError = true
+            isEmailInputErrorMsg = errorMsg
+            break
+        
+        default:
+            break
+        }
+    }
 }
 
 #Preview {

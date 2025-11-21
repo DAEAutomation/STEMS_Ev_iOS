@@ -13,6 +13,8 @@ struct ForgotPasswordView: View {
     @FocusState private var isInputActive: Bool
     @State private var text: String = ""
     @State private var goNextPage = false   // 控制是否跳頁
+    @State private var isEmailInputError: Bool = false
+    @State private var isEmailInputErrorMsg: String = ""
     @Environment(\.dismiss) private var dismiss
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
@@ -81,15 +83,39 @@ struct ForgotPasswordView: View {
                                     .padding(.leading,20)
                                     .submitLabel(.done)
                                     .keyboardType(.emailAddress)
+                                    .onChange(of: isInputActive) { newValue in
+                                        // 當鍵盤出現時 (TextField 獲得焦點)
+                                        if newValue {
+                                            isEmailInputError = false
+                                        }
+                                    }
                                 
                             }
                             Spacer()
                                 .frame(height: 10)
-                            Rectangle()
-                                .frame(height: 1)
-                                .foregroundColor(.white)
-                                .padding(.leading, 16)
-                                .padding(.trailing, 16)
+                            if isEmailInputError {
+                                Rectangle()
+                                    .frame(height: 1)
+                                    .foregroundColor(Color(red: 245/255, green: 84/255, blue: 84/255))
+                                    .padding(.leading, 16)
+                                    .padding(.trailing, 16)
+                                
+                                HStack {
+                                    Spacer()
+                                        .frame(width: 20)
+                                    Text(isEmailInputErrorMsg)
+                                        .font(.body)
+                                        .bold()
+                                        .foregroundStyle(Color(red: 245/255, green: 84/255, blue: 84/255))
+                                    Spacer()
+                                }
+                            }else{
+                                Rectangle()
+                                    .frame(height: 1)
+                                    .foregroundColor(.white)
+                                    .padding(.leading, 16)
+                                    .padding(.trailing, 16)
+                            }
                         }
                         Spacer()
                             .frame(height: 70)
@@ -102,14 +128,7 @@ struct ForgotPasswordView: View {
                                     if result.isSuccess {
                                         goNextPage = true
                                     }else{
-                                        showAlertView = true
-                                        showAlertViewMsg = result.message
-                                        // 1.5秒後自動關閉
-                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                            withAnimation {
-                                                showAlertView = false
-                                            }
-                                        }
+                                        self.displayErrorText(tag: result.errorTag, errorMsg: result.message)
                                     }
                                 }
                                 
@@ -170,6 +189,29 @@ struct ForgotPasswordView: View {
                 }
             }
             .animation(.easeInOut, value: showAlertView)
+        }
+    }
+    
+    fileprivate func displayErrorText(tag:Int, errorMsg:String) {
+        switch tag {
+        case 0:
+            isEmailInputError = false
+            showAlertView = true
+            showAlertViewMsg = errorMsg
+            // 1.5秒後自動關閉
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                withAnimation {
+                    showAlertView = false
+                }
+            }
+            break
+        case 1:
+            isEmailInputError = true
+            isEmailInputErrorMsg = errorMsg
+            break
+        
+        default:
+            break
         }
     }
 }

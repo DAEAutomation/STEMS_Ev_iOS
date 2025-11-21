@@ -27,15 +27,17 @@ class SettingViewModel: ObservableObject {
     private let authManager = AuthenticationManager.shared
 
     @MainActor
-    func changeName() async -> (isSuccess: Bool, message: String, isLogout: Bool)  {
+    func changeName() async -> (isSuccess: Bool, message: String, isLogout: Bool, errorTag: Int)  {
         if accountNameTf.isEmpty {
-            return (false,"UsernameNotEntered".localized(),false)
+            return (false,"UsernameNotEntered".localized(),false,1)
+        }else if accountNameTf.count > 20 {
+            return(false,"UsernameMax20Chars".localized(),false,1)
         }else{
             let rToken:String = authManager.getRefreshToken() ?? ""
             // 檢查必要的認證資訊
             guard let aToken = authManager.getAccessToken(),
                   let aEmail = authManager.getUserName() else {
-                return (false, "請重新登入", true)
+                return (false, "請重新登入", true,0)
             }
 
             MBProgressHUD.showWait()
@@ -46,18 +48,18 @@ class SettingViewModel: ObservableObject {
             switch firstResult.status {
             case .success:
                 
-                return (true, "", false)
+                return (true, "", false,0)
                 
             case .tokenExpired:
                 // Token 過期，嘗試刷新
                 let refreshSuccess = await TokenManager.shared.refreshTokenIfNeeded(aToken: aToken, rToken: rToken, aEmail: aEmail)
                 guard refreshSuccess else {
-                    return (false, "請重新登入", true)
+                    return (false, "請重新登入", true,0)
                 }
                 
                 // 使用新的 token 重新請求
                 guard let newAccessToken = authManager.getAccessToken() else {
-                    return (false, "請重新登入", true)
+                    return (false, "請重新登入", true,0)
                 }
                 
                 let retryResult = await performChangeName(accessToken: newAccessToken, email: aEmail, aName: accountNameTf)
@@ -65,89 +67,96 @@ class SettingViewModel: ObservableObject {
                 case .success:
                     
                     
-                    return (true, "", false)
+                    return (true, "", false,0)
                 case .tokenExpired:
-                    return (false, "請重新登入", true)
+                    return (false, "請重新登入", true,0)
                 case .failure(let message):
-                    return (false, message, false)
+                    return (false, message, false,0)
                 }
                 
             case .failure(let message):
-                return (false, message, false)
+                return (false, message, false,0)
             }
         }
     }
     
     
     @MainActor
-    func changePassword() async -> (isSuccess: Bool, message: String, isLogout: Bool)  {
+    func changePassword() async -> (isSuccess: Bool, message: String, isLogout: Bool, errorTag: Int)  {
         if newPwTf.isEmpty {
-            return (false,"EnterNewPassword".localized(),false)
+            return(false,"NewPasswordNotEntered".localized(),false,1)
+        }else if newPwTf.count < 8 || newPwTf.count > 20 {
+            return(false,"PasswordRule".localized(),false,1)
         }else if confirmNewPwTf.isEmpty {
-            return (false,"ReenterNewPassword".localized(),false)
-        }else if newPwTf != confirmNewPwTf {
-            return (false,"PasswordsDoNotMatch".localized(),false)
+            return(false,"ReenterNewPasswordNotEntered".localized(),false,2)
         }else{
-            let rToken:String = authManager.getRefreshToken() ?? ""
-            // 檢查必要的認證資訊
-            guard let aToken = authManager.getAccessToken(),
-                  let aEmail = authManager.getUserName() else {
-                return (false, "請重新登入", true)
-            }
-
-            MBProgressHUD.showWait()
-            defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
             
-            // 第一次嘗試請求
-            let firstResult = await performChangePassword(accessToken: aToken, email: aEmail, aPw: confirmNewPwTf)
-            switch firstResult.status {
-            case .success:
-                
-                authManager.saveCredentials(username: aEmail, password: confirmNewPwTf)
-                
-                return (true, "", false)
-                
-            case .tokenExpired:
-                // Token 過期，嘗試刷新
-                let refreshSuccess = await TokenManager.shared.refreshTokenIfNeeded(aToken: aToken, rToken: rToken, aEmail: aEmail)
-                guard refreshSuccess else {
-                    return (false, "請重新登入", true)
+            if !validateInput(newPwTf) {
+                return(false,"PasswordRule".localized(),false,1)
+            }else if newPwTf != confirmNewPwTf {
+                return(false,"PasswordsDoNotMatch".localized(),false,2)
+            }else{
+                let rToken:String = authManager.getRefreshToken() ?? ""
+                // 檢查必要的認證資訊
+                guard let aToken = authManager.getAccessToken(),
+                      let aEmail = authManager.getUserName() else {
+                    return (false, "請重新登入", true,0)
                 }
+
+                MBProgressHUD.showWait()
+                defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
                 
-                // 使用新的 token 重新請求
-                guard let newAccessToken = authManager.getAccessToken() else {
-                    return (false, "請重新登入", true)
-                }
-                
-                let retryResult = await performChangePassword(accessToken: newAccessToken, email: aEmail, aPw: confirmNewPwTf)
-                switch retryResult.status {
+                // 第一次嘗試請求
+                let firstResult = await performChangePassword(accessToken: aToken, email: aEmail, aPw: confirmNewPwTf)
+                switch firstResult.status {
                 case .success:
+                    
                     authManager.saveCredentials(username: aEmail, password: confirmNewPwTf)
                     
-                    return (true, "", false)
+                    return (true, "", false,0)
+                    
                 case .tokenExpired:
-                    return (false, "請重新登入", true)
+                    // Token 過期，嘗試刷新
+                    let refreshSuccess = await TokenManager.shared.refreshTokenIfNeeded(aToken: aToken, rToken: rToken, aEmail: aEmail)
+                    guard refreshSuccess else {
+                        return (false, "請重新登入", true,0)
+                    }
+                    
+                    // 使用新的 token 重新請求
+                    guard let newAccessToken = authManager.getAccessToken() else {
+                        return (false, "請重新登入", true,0)
+                    }
+                    
+                    let retryResult = await performChangePassword(accessToken: newAccessToken, email: aEmail, aPw: confirmNewPwTf)
+                    switch retryResult.status {
+                    case .success:
+                        authManager.saveCredentials(username: aEmail, password: confirmNewPwTf)
+                        
+                        return (true, "", false,0)
+                    case .tokenExpired:
+                        return (false, "請重新登入", true,0)
+                    case .failure(let message):
+                        return (false, message, false,0)
+                    }
+                    
                 case .failure(let message):
-                    return (false, message, false)
+                    return (false, message, false,0)
                 }
-                
-            case .failure(let message):
-                return (false, message, false)
             }
         }
     }
     
     
     @MainActor
-    func pwAuthentication() async -> (isSuccess: Bool, message: String, isLogout: Bool)  {
+    func pwAuthentication() async -> (isSuccess: Bool, message: String, isLogout: Bool, errorTag: Int)  {
         if checkPwTf.isEmpty {
-            return (false,"PasswordNotEntered".localized(),false)
+            return (false,"PasswordNotEntered".localized(),false,1)
         }else{
             let rToken:String = authManager.getRefreshToken() ?? ""
             // 檢查必要的認證資訊
             guard let aToken = authManager.getAccessToken(),
                   let aEmail = authManager.getUserName() else {
-                return (false, "請重新登入", true)
+                return (false, "請重新登入", true,0)
             }
 
             MBProgressHUD.showWait()
@@ -158,18 +167,18 @@ class SettingViewModel: ObservableObject {
             switch firstResult.status {
             case .success:
                 
-                return (true, "", false)
+                return (true, "", false,0)
                 
             case .tokenExpired:
                 // Token 過期，嘗試刷新
                 let refreshSuccess = await TokenManager.shared.refreshTokenIfNeeded(aToken: aToken, rToken: rToken, aEmail: aEmail)
                 guard refreshSuccess else {
-                    return (false, "請重新登入", true)
+                    return (false, "請重新登入", true,0)
                 }
                 
                 // 使用新的 token 重新請求
                 guard let newAccessToken = authManager.getAccessToken() else {
-                    return (false, "請重新登入", true)
+                    return (false, "請重新登入", true,0)
                 }
                 
                 let retryResult = await performPwAuthentication(accessToken: newAccessToken, email: aEmail, aPw: checkPwTf)
@@ -177,15 +186,15 @@ class SettingViewModel: ObservableObject {
                 case .success:
                     
                     
-                    return (true, "", false)
+                    return (true, "", false,0)
                 case .tokenExpired:
-                    return (false, "請重新登入", true)
+                    return (false, "請重新登入", true,0)
                 case .failure(let message):
-                    return (false, message, false)
+                    return (false, message, false,0)
                 }
                 
             case .failure(let message):
-                return (false, message, false)
+                return (false, message, false,0)
             }
         }
     }
@@ -367,7 +376,7 @@ class SettingViewModel: ObservableObject {
         }
     }
     
-
+    
     func logout() async {
         let aRtoken = authManager.getRefreshToken() ?? ""
         let aEmail = authManager.getUserName() ?? ""

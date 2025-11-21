@@ -11,6 +11,8 @@ struct ChangeNameView: View {
     @StateObject private var sModel = SettingViewModel()
     @FocusState var isInputActive: Bool
     @Environment(\.dismiss) private var dismiss
+    @State private var isNameInputError: Bool = false
+    @State private var isNameInputErrorMsg: String = ""
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
     @EnvironmentObject var session: SessionManager
@@ -63,6 +65,12 @@ struct ChangeNameView: View {
                         .focused($isInputActive)
                         .foregroundColor(.white)
                         .padding(.leading,20)
+                        .onChange(of: isInputActive) { newValue in
+                            // 當鍵盤出現時 (TextField 獲得焦點)
+                            if newValue {
+                                isNameInputError = false  // 改變你的布林值
+                            }
+                        }
                         .toolbar {
                             ToolbarItemGroup(placement: .keyboard) {
                                 Spacer()
@@ -74,11 +82,29 @@ struct ChangeNameView: View {
                 }
                 Spacer()
                     .frame(height: 10)
-                Rectangle()
-                    .frame(height: 1)
-                    .foregroundColor(.white)
-                    .padding(.leading, 16)
-                    .padding(.trailing, 16)
+                if isNameInputError {
+                    Rectangle()
+                        .frame(height: 1)
+                        .foregroundColor(Color(red: 245/255, green: 84/255, blue: 84/255))
+                        .padding(.leading, 16)
+                        .padding(.trailing, 16)
+                    
+                    HStack {
+                        Spacer()
+                            .frame(width: 20)
+                        Text(isNameInputErrorMsg)
+                            .font(.body)
+                            .bold()
+                            .foregroundStyle(Color(red: 245/255, green: 84/255, blue: 84/255))
+                        Spacer()
+                    }
+                }else{
+                    Rectangle()
+                        .frame(height: 1)
+                        .foregroundColor(.white)
+                        .padding(.leading, 16)
+                        .padding(.trailing, 16)
+                }
                 Spacer()
                     .frame(height: 50)
                 Button(action: {
@@ -111,14 +137,7 @@ struct ChangeNameView: View {
                                     }
                                 }
                             }else{
-                                showAlertView = true
-                                showAlertViewMsg = result.message
-                                // 1.5秒後自動關閉
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                    withAnimation {
-                                        showAlertView = false
-                                    }
-                                }
+                                self.displayErrorText(tag: result.errorTag, errorMsg: result.message)
                             }
                         }
                     }
@@ -163,6 +182,29 @@ struct ChangeNameView: View {
             }
         }
         .animation(.easeInOut, value: showAlertView)
+    }
+    
+    fileprivate func displayErrorText(tag:Int, errorMsg:String) {
+        switch tag {
+        case 0:
+            isNameInputError = false
+            showAlertView = true
+            showAlertViewMsg = errorMsg
+            // 1.5秒後自動關閉
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                withAnimation {
+                    showAlertView = false
+                }
+            }
+            break
+        case 1:
+            isNameInputError = true
+            isNameInputErrorMsg = errorMsg
+            break
+        
+        default:
+            break
+        }
     }
 }
 
