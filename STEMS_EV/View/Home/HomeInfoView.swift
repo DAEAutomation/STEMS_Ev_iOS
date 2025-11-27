@@ -19,6 +19,7 @@ struct HomeInfoView: View {
     @State private var isPasswordPowerOnShowingBottomSheet = false
     @State private var isPasswordPowerOffShowingBottomSheet = false
     @State private var isBiometricsPowerOffShowingBottomSheet = false
+    @State private var isBiometricsPowerOnShowingBottomSheet = false
     @State private var isChargingPowerOffShowingBottomSheet = false
     @State private var isChargingBiometricsPowerOffShowingBottomSheet = false
     @State private var isHaveDevice = false
@@ -151,7 +152,7 @@ struct HomeInfoView: View {
                                 Spacer()
                                     .frame(height: 30)
                                 
-                                combinationAllStateViewSwitch(mode: DeviceMode(rawValue: hModel.mode)!)
+                                combinationAllStateViewSwitch(mode: DeviceMode(rawValue: hModel.mode) ?? .standby)
 
                             }else{
                                 HStack {
@@ -178,6 +179,8 @@ struct HomeInfoView: View {
                                     }
                                 }
                             }
+                            
+                            
                         }
                     }
                     .padding(.bottom)
@@ -442,6 +445,85 @@ struct HomeInfoView: View {
                     showTabBar(true)
                 })), onDismiss: {
                     hModel.mqttConnect()
+                    showTabBar(true)
+                })
+                
+                //有啟用生物辨識功能，跳出開機畫面
+                BottomSheet(isShowing: $isBiometricsPowerOnShowingBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "ConfirmOpenCharger".localized(), oneBtnText: "PowerOn", twoBtnText: "Cancel", oneBtnColor: Color(red: 0/255, green: 163/255, blue: 106/255), oneBtnAction: {
+                    Task {
+                        let biometricsAuthenticationResult = await lModel.performBiometricsAuthentication()
+                        if biometricsAuthenticationResult.isOK {
+                            let authenticationResult = await sModel.pwAuthenticationByBiometrics()
+                            if authenticationResult.isSuccess {
+                                // 發出開機命令
+                                let result = await dModel.updateSingleDevice(deviceCode: currentSelectDeviceCode, mode: 3)
+                                if result.isLogout {
+                                    // true -> Refresh Token 過期 -> 重新登入
+                                    let aRtoken = authManager.getRefreshToken() ?? ""
+                                    let aEmail = authManager.getUserName() ?? ""
+                                    _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                                    showAlertView = true
+                                    showAlertViewMsg = result.message
+                                    // 1.5秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                        withAnimation {
+                                            showAlertView = false
+                                            session.logout()
+                                        }
+                                    }
+                                }else{
+                                    if result.isSuccess {
+                                        showAlertView = true
+                                        showAlertViewMsg = "ExecuteSuccess".localized()
+                                        // 1.5秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                            withAnimation {
+                                                showAlertView = false
+                                                isBiometricsPowerOnShowingBottomSheet = false
+                                                showTabBar(true)
+                                            }
+                                        }
+                                        
+                                    }else{
+                                        showAlertView = true
+                                        showAlertViewMsg = result.message
+                                        // 1.5秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                            withAnimation {
+                                                showAlertView = false
+                                            }
+                                        }
+                                    }
+                                }
+                            }else{
+                                showAlertView = true
+                                showAlertViewMsg = authenticationResult.message
+                                // 1.5秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                    withAnimation {
+                                        showAlertView = false
+                                    }
+                                }
+                            }
+                        }else{
+                            showAlertView = true
+                            showAlertViewMsg = biometricsAuthenticationResult.message
+                            // 1.5秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                withAnimation {
+                                    showAlertView = false
+                                    isBiometricsPowerOnShowingBottomSheet = false
+                                    showTabBar(true)
+                                }
+                            }
+                        }
+                    }
+                    
+                }, twoBtnAction: {
+                    isBiometricsPowerOnShowingBottomSheet = false
+                    showTabBar(true)
+                })), onDismiss: {
+                    isBiometricsPowerOnShowingBottomSheet = false
                     showTabBar(true)
                 })
                 
@@ -1133,6 +1215,30 @@ struct HomeInfoView: View {
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                 Spacer()
+                                    .frame(width: 30)
+                                Button(action: {
+                                    withAnimation {
+                                        goNextCreditPage = true
+                                        
+                                        showTabBar(false)
+                                    }
+                                }, label: {
+                                    Text("Credit")
+                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                        .foregroundStyle(Color.white)
+                                        .background(
+                                            Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
+                                            in: RoundedRectangle(
+                                                cornerRadius: 16,
+                                                style: .continuous
+                                            )
+                                        )
+                                })
+                                .padding(.leading,10)
+                                .padding(.top,10)
+                                .padding(.bottom,10)
+                                Spacer()
+                                    .frame(width: 20)
                             }
                         }
                         Spacer()
@@ -1144,11 +1250,23 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(height: 100)
                         Button(action: {
+                            Task {
+                                //判斷生物辨識登入是否使用
+                                let result = await lModel.checkBiometrics()
+                                if result.isOK {
+                                    isBiometricsPowerOnShowingBottomSheet = true
+                                    showTabBar(false)
+                                }else{
+                                    hModel.mqttDisconnect()
+                                    isPasswordPowerOnShowingBottomSheet = true
+                                    showTabBar(false)
+                                }
+                            }
                             
                         }, label: {
                             Image("PowerOn")
                         })
-                    }
+                    }.frame(maxHeight: .infinity, alignment: .bottom)
                 }
             case .maintenance:
                 Group {
