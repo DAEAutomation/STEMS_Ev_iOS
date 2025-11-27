@@ -161,7 +161,7 @@ struct oneTextFieldGradientBottomSheetContentView: View {
                 .frame(height: 24)
             Rectangle()
                 .frame(height: 1)
-                .foregroundColor(.black)
+                .foregroundColor(Color(red: 65/255, green: 65/255, blue: 65/255))
                 .padding(.leading, 16)
                 .padding(.trailing, 16)
             Spacer()

@@ -22,7 +22,7 @@
 "Login" = "登入";
 "RememberMe" = "記住我";
 "ForgotPassword" = "忘記密碼";
-"PasswordRule" = "8~20位數，應包含數字及英文字母";
+"PasswordRule" = "8~20位數，應包含數字及大小寫英文字母";
 "ReenterPassword" = "再次輸入密碼";
 "EnterCaptcha" = "請輸入圖形驗證碼";
 "Unbind" = "解除綁定";

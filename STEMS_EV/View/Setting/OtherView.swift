@@ -64,7 +64,7 @@ struct OtherView: View {
                                 Spacer()
                                     .frame(width: 30)
                                 Text("DeleteAccount")
-                                    .foregroundStyle(Color.red)
+                                    .foregroundStyle(Color(red: 245/255, green: 84/255, blue: 84/255))
                                     .font(.title3)
                                 Spacer()
 
@@ -83,7 +83,7 @@ struct OtherView: View {
                 
                 
             }
-            BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "ConfirmDeleteAccount".localized(), oneBtnText: "DeleteAccount", twoBtnText: "Cancel", oneBtnColor: Color.red, oneBtnAction: {
+            BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "ConfirmDeleteAccount".localized(), oneBtnText: "DeleteAccount", twoBtnText: "Cancel", oneBtnColor: Color(red: 245/255, green: 84/255, blue: 84/255), oneBtnAction: {
                 Task {
                     let result = await sModel.deleteAccount()
                     if result.isLogout {

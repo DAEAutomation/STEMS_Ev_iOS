@@ -203,40 +203,41 @@ struct FunctionInfoView: View {
                                 .onTapGesture {
                                     
                                 }
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 20)
-                                        .fill(grayColorHalfOpacity)
-                                        .frame(height: 60)
-                                    HStack {
-                                        Spacer()
-                                            .frame(width: 30)
-                                        VStack (alignment: .leading){
-                                            Spacer()
-                                                .frame(height: 15)
-                                            Text("JoinOfficialLINE")
-                                                .foregroundStyle(Color.white)
-                                                .font(.title3)
-                                            Spacer()
-                                                .frame(height: 15)
-                                        }
-                                        Spacer()
-                                        Button(action: {
-                                            withAnimation {
-                                                if let url = URL(string: "https://line.me/R/ti/p/@hxf3482n") {
-                                                    openURL(url)
-                                                }
-                                            }
-                                        }) {
-                                            Image("UserCirclePlus")
-                                        }
-                                        Spacer()
-                                            .frame(width: 30)
-                                    }
-                                }
-                                .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
-                                .onTapGesture {
-                                    
-                                }
+                                //加入官方LINE帳號
+//                                ZStack {
+//                                    RoundedRectangle(cornerRadius: 20)
+//                                        .fill(grayColorHalfOpacity)
+//                                        .frame(height: 60)
+//                                    HStack {
+//                                        Spacer()
+//                                            .frame(width: 30)
+//                                        VStack (alignment: .leading){
+//                                            Spacer()
+//                                                .frame(height: 15)
+//                                            Text("JoinOfficialLINE")
+//                                                .foregroundStyle(Color.white)
+//                                                .font(.title3)
+//                                            Spacer()
+//                                                .frame(height: 15)
+//                                        }
+//                                        Spacer()
+//                                        Button(action: {
+//                                            withAnimation {
+//                                                if let url = URL(string: "https://line.me/R/ti/p/@hxf3482n") {
+//                                                    openURL(url)
+//                                                }
+//                                            }
+//                                        }) {
+//                                            Image("UserCirclePlus")
+//                                        }
+//                                        Spacer()
+//                                            .frame(width: 30)
+//                                    }
+//                                }
+//                                .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
+//                                .onTapGesture {
+//                                    
+//                                }
                             }
                             Spacer()
                                 .frame(height: 60)

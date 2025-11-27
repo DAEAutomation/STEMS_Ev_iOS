@@ -362,7 +362,7 @@ struct SettingView: View {
                                     .frame(width: 30)
                                 Image("SignOut")
                                 Text("Logout")
-                                    .foregroundStyle(Color.red)
+                                    .foregroundStyle(Color(red: 245/255, green: 84/255, blue: 84/255))
                                     .font(.title3)
                                 Spacer()
                                 
@@ -394,7 +394,7 @@ struct SettingView: View {
                 loadFromUserDefaults()
             }
            
-            BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "ConfirmLogout".localized(), oneBtnText: "Logout", twoBtnText: "Cancel", oneBtnColor: Color.red, oneBtnAction: {
+            BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "ConfirmLogout".localized(), oneBtnText: "Logout", twoBtnText: "Cancel", oneBtnColor: Color(red: 245/255, green: 84/255, blue: 84/255), oneBtnAction: {
                 session.logout()
                 Task {
                     await sModel.logout()
