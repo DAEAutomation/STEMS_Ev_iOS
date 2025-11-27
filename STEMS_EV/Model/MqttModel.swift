@@ -36,4 +36,6 @@ struct ChargerMode: Codable {
     var deposit_value: String?
     var meter_power: String?
     var meter_use: String?
+    var rate: String?
+    var charging_timestamp: String?
 }

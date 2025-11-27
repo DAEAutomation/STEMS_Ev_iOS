@@ -29,6 +29,8 @@ public enum DeviceMode: Int {
     case abnormal = 2     // 異常中
     case shutdown = 3     // 關機
     case maintenance = 4  // 維護中
+    case standby_free = 5 // 待機中-免費模式
+    case charging_free = 6 // 充電中-免費模式
 }
 
 public func validateInput(_ text: String) -> Bool {

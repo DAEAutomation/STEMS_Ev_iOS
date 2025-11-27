@@ -16,6 +16,7 @@ class HomeInfoViewModel: ObservableObject {
     @Published var meterPowerValue: String = ""
     @Published var meterUseValue: String = ""
     @Published var meterUseMoney: String = ""
+    @Published var rateValue: String = ""
     @Published var chagerStartTime: Date?
     @Published var isRunning = false
     
@@ -161,12 +162,15 @@ class HomeInfoViewModel: ObservableObject {
               let deviceMode = userInfo["device_mode"] as? String,
               let depositValue = userInfo["deposit_value"] as? String,
               let meterPower = userInfo["meter_power"] as? String,
-              let meterUse = userInfo["meter_use"] as? String else {return}
+              let meterUse = userInfo["meter_use"] as? String,
+              let rate = userInfo["rate"] as? String,
+              let chagerTimestamp = userInfo["charging_timestamp"] as? String else {return}
         mode = Int(deviceMode) ?? 0
         creditValue = depositValue
         meterPowerValue = meterPower
         meterUseValue = meterUse
-        setStartTimeFromString()
+        rateValue = rate
+        setStartTimeFromString(dateTimme: chagerTimestamp)
     }
     
     func computeEstimatedAmount(rate:String, meterUse:String) -> String {
@@ -176,14 +180,14 @@ class HomeInfoViewModel: ObservableObject {
         return String(value)
     }
     
-    func setStartTimeFromString() {
-        let selectedFormat = "yyyy-MM-dd HH:mm:ss"
+    func setStartTimeFromString(dateTimme:String) {
         let formatter = DateFormatter()
-        formatter.dateFormat = selectedFormat
         formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)  // 依字串 +08:00 自己會轉換
+        formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSXXXXX"
 
         // 直接解析完整的日期時間字串
-        if let date = formatter.date(from: "2025-10-17 10:19:30") {
+        if let date = formatter.date(from: dateTimme) {
             chagerStartTime = date
             
             // 重要：設定完開始時間後，要將 isRunning 設為 true 才會開始計時

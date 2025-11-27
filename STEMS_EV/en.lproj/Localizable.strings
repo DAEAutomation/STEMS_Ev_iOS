@@ -156,3 +156,12 @@
 "LanguageEnglish" = "英文";
 "PowerOn" = "開機";
 "ConfirmOpenCharger" = "是否開啟充電樁？";
+"StatusMaintenance" = "維護中";
+"StatusAbnormal" = "異常中";
+"StatusCharging" = "充電中";
+"StatusStandby" = "待機中";
+"StatusPowerOff" = "關機";
+"CurrentRate" = "當前費率";
+"FreePowerSupply" = "免費供電";
+"DeviceUnderMaintenance" = "設備維護中";
+"PleaseWaitPatiently" = "請耐心等待";

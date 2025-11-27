@@ -917,7 +917,7 @@ struct HomeInfoView: View {
                     HStack (alignment: .lastTextBaseline){
                         Spacer()
                             .frame(width: 10)
-                        Text("待機中")
+                        Text("StatusStandby")
                             .foregroundStyle(.white)
                             .font(.system(size: 50, weight: .medium))
                             .bold()
@@ -976,11 +976,11 @@ struct HomeInfoView: View {
                     HStack {
                         Spacer()
                             .frame(width: 20)
-                        Text("當前費率")
+                        Text("CurrentRate")
                             .foregroundStyle(.white)
-                        Text("$\(rate)")
+                        Text("$\(hModel.rateValue)")
                             .foregroundStyle(.white)
-                        Text("元/度")
+                        Text("CurrencyUnit".localized()+"/" + "ElectricityUnit".localized())
                             .foregroundStyle(.white)
                         Spacer()
                     }
@@ -992,7 +992,7 @@ struct HomeInfoView: View {
                     HStack {
                         Spacer()
                             .frame(width: 20)
-                        Text("歷史用電")
+                        Text("HistoryElectricity")
                             .foregroundStyle(.white)
                         Spacer()
                     }
@@ -1007,8 +1007,15 @@ struct HomeInfoView: View {
                     HStack (alignment: .lastTextBaseline){
                         Spacer()
                             .frame(width: 10)
-                        Text("充電中")
-                            .foregroundStyle(.white)
+                        Text("StatusCharging")
+                            .foregroundStyle(LinearGradient(
+                                gradient: Gradient(colors: [
+                                    Color(red:  96/255, green: 188/255, blue: 229/255),
+                                    Color(red: 114/255, green: 83/255, blue: 199/255)
+                                ]),
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ))
                             .font(.system(size: 50, weight: .medium))
                             .bold()
                         Spacer()
@@ -1071,11 +1078,11 @@ struct HomeInfoView: View {
                     HStack {
                         Spacer()
                             .frame(width: 20)
-                        Text("當前費率")
+                        Text("CurrentRate")
                             .foregroundStyle(.white)
-                        Text("$\(rate)")
+                        Text("$\(hModel.rateValue)")
                             .foregroundStyle(.white)
-                        Text("元/度")
+                        Text("CurrencyUnit".localized()+"/" + "ElectricityUnit".localized())
                             .foregroundStyle(.white)
                         Spacer()
                     }
@@ -1086,7 +1093,7 @@ struct HomeInfoView: View {
                     HStack {
                         Spacer()
                             .frame(width: 20)
-                        Text("歷史用電")
+                        Text("HistoryElectricity")
                             .foregroundStyle(.white)
                         Spacer()
                     }
@@ -1101,8 +1108,15 @@ struct HomeInfoView: View {
                     HStack (alignment: .lastTextBaseline){
                         Spacer()
                             .frame(width: 10)
-                        Text("異常中")
-                            .foregroundStyle(Color(red: 249/255, green: 122/255, blue: 122/255))
+                        Text("StatusAbnormal")
+                            .foregroundStyle(LinearGradient(
+                                gradient: Gradient(colors: [
+                                    Color(red:  249/255, green: 122/255, blue: 122/255),
+                                    Color(red: 228/255, green: 83/255, blue: 83/255)
+                                ]),
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ))
                             .font(.system(size: 50, weight: .medium))
                             .bold()
                         Spacer()
@@ -1160,11 +1174,11 @@ struct HomeInfoView: View {
                     HStack {
                         Spacer()
                             .frame(width: 20)
-                        Text("當前費率")
+                        Text("CurrentRate")
                             .foregroundStyle(.white)
-                        Text("$\(rate)")
+                        Text("$\(hModel.rateValue)")
                             .foregroundStyle(.white)
-                        Text("元/度")
+                        Text("CurrencyUnit".localized()+"/" + "ElectricityUnit".localized())
                             .foregroundStyle(.white)
                         Spacer()
                     }
@@ -1176,7 +1190,7 @@ struct HomeInfoView: View {
                     HStack {
                         Spacer()
                             .frame(width: 20)
-                        Text("歷史用電")
+                        Text("HistoryElectricity")
                             .foregroundStyle(.white)
                         Spacer()
                     }
@@ -1191,8 +1205,15 @@ struct HomeInfoView: View {
                     HStack (alignment: .lastTextBaseline){
                         Spacer()
                             .frame(width: 10)
-                        Text("關機")
-                            .foregroundStyle(.white)
+                        Text("StatusPowerOff")
+                            .foregroundStyle(LinearGradient(
+                                gradient: Gradient(colors: [
+                                    Color(red:  255/255, green: 255/255, blue: 255/255),
+                                    Color(red: 153/255, green: 153/255, blue: 153/255)
+                                ]),
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ))
                             .font(.system(size: 50, weight: .medium))
                             .bold()
                         Spacer()
@@ -1275,8 +1296,15 @@ struct HomeInfoView: View {
                     HStack (alignment: .lastTextBaseline){
                         Spacer()
                             .frame(width: 10)
-                        Text("維護中")
-                            .foregroundStyle(Color(red: 249/255, green: 122/255, blue: 122/255))
+                        Text("StatusMaintenance")
+                            .foregroundStyle(LinearGradient(
+                                gradient: Gradient(colors: [
+                                    Color(red:  224/255, green: 165/255, blue: 106/255),
+                                    Color(red: 218/255, green: 100/255, blue: 26/255)
+                                ]),
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ))
                             .font(.system(size: 50, weight: .medium))
                             .bold()
                         Spacer()
@@ -1335,15 +1363,204 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(height: 80)
                         HStack {
-                            Text("設備維護中")
+                            Text("DeviceUnderMaintenance")
                                 .foregroundStyle(Color.white)
                         }
                         HStack {
-                            Text("請耐心等待")
+                            Text("PleaseWaitPatiently")
                                 .foregroundStyle(Color.white)
                         }
                     }
                     
+                }
+            case .standby_free:
+                Group {
+                    //待機中-免費模式
+                    
+                    // <-----充電狀態----->
+                    HStack (alignment: .lastTextBaseline){
+                        Spacer()
+                            .frame(width: 10)
+                        Text("StatusStandby")
+                            .foregroundStyle(.white)
+                            .font(.system(size: 50, weight: .medium))
+                            .bold()
+                        Spacer()
+                    }
+                    Spacer()
+                        .frame(height: 20)
+                    
+                    // <-----金額及儲值----->
+                    HStack {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 30)
+                                .fill(grayColorHalfOpacity)
+                                .frame(height: 60)
+                            HStack {
+                                Spacer()
+                                    .frame(width: 25)
+                                Image("MainPiggyBank")
+                                    .foregroundStyle(Color.white)
+                                Text("$\(hModel.creditValue)")
+                                    .foregroundStyle(.white)
+                                    .font(.title3)
+                                Spacer()
+                                    .frame(width: 30)
+                                Button(action: {
+                                    withAnimation {
+                                        goNextCreditPage = true
+                                        
+                                        showTabBar(false)
+                                    }
+                                }, label: {
+                                    Text("Credit")
+                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                        .foregroundStyle(Color.white)
+                                        .background(
+                                            Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
+                                            in: RoundedRectangle(
+                                                cornerRadius: 16,
+                                                style: .continuous
+                                            )
+                                        )
+                                })
+                                .padding(.leading,10)
+                                .padding(.top,10)
+                                .padding(.bottom,10)
+                                Spacer()
+                                    .frame(width: 20)
+                            }
+                        }
+                        Spacer()
+                            .frame(width: 110)
+                    }
+                    Spacer()
+                        .frame(height: 50)
+                    // <-----用電資訊----->
+                    HStack {
+                        Spacer()
+                            .frame(width: 20)
+                        Text("CurrentRate")
+                            .foregroundStyle(.white)
+                        Text("FreePowerSupply")
+                            .foregroundStyle(.white)
+                        Spacer()
+                    }
+                    
+                    standbyPowerInfoView()
+                    Spacer()
+                        .frame(height: 50)
+                    // <-----歷史用電資訊----->
+                    HStack {
+                        Spacer()
+                            .frame(width: 20)
+                        Text("HistoryElectricity")
+                            .foregroundStyle(.white)
+                        Spacer()
+                    }
+                    historyPowerInfoView()
+                    Spacer()
+                        .frame(height: 60)
+                }
+                
+            case .charging_free:
+                Group {
+                    //充電中
+                    // <-----充電狀態----->
+                    HStack (alignment: .lastTextBaseline){
+                        Spacer()
+                            .frame(width: 10)
+                        Text("StatusCharging")
+                            .foregroundStyle(LinearGradient(
+                                gradient: Gradient(colors: [
+                                    Color(red:  96/255, green: 188/255, blue: 229/255),
+                                    Color(red: 114/255, green: 83/255, blue: 199/255)
+                                ]),
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ))
+                            .font(.system(size: 50, weight: .medium))
+                            .bold()
+                        Spacer()
+                    }
+                    Spacer()
+                        .frame(height: 20)
+                    
+                    // <-----金額及儲值----->
+                    HStack {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 30)
+                                .fill(grayColorHalfOpacity)
+                                .frame(height: 60)
+                            HStack {
+                                Spacer()
+                                    .frame(width: 25)
+                                Image("MainPiggyBank")
+                                    .foregroundStyle(Color.white)
+                                Spacer()
+                                    .frame(width: 15)
+                                Text("$\(hModel.creditValue)")
+                                    .foregroundStyle(.white)
+                                    .font(.title3)
+                                
+                                Spacer()
+                                
+                                Button(action: {
+                                    withAnimation {
+                                        goNextCreditPage = true
+                                        
+                                        showTabBar(false)
+                                    }
+                                }, label: {
+                                    Text("Credit")
+                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                        .foregroundStyle(Color.white)
+                                        .background(
+                                            Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
+                                            in: RoundedRectangle(
+                                                cornerRadius: 16,
+                                                style: .continuous
+                                            )
+                                        )
+                                })
+                                .padding(.leading,10)
+                                .padding(.top,10)
+                                .padding(.bottom,10)
+                                Spacer()
+                                    .frame(width: 20)
+                            }
+                        }
+                        Spacer()
+                            .frame(width: 110)
+                    }
+                    Spacer()
+                        .frame(height: 50)
+                    
+                    
+                    // <-----用電資訊----->
+                    HStack {
+                        Spacer()
+                            .frame(width: 20)
+                        Text("CurrentRate")
+                            .foregroundStyle(.white)
+                        Text("FreePowerSupply")
+                            .foregroundStyle(.white)
+                        Spacer()
+                    }
+                    chargingPowerInfoView()
+                    Spacer()
+                        .frame(height: 50)
+                    // <-----歷史用電資訊----->
+                    HStack {
+                        Spacer()
+                            .frame(width: 20)
+                        Text("HistoryElectricity")
+                            .foregroundStyle(.white)
+                        Spacer()
+                    }
+                    historyPowerInfoView()
+                    Spacer()
+                        .frame(height: 60)
                 }
             }
         }
@@ -1488,7 +1705,7 @@ struct HomeInfoView: View {
                 Spacer()
                     .frame(width: 30)
                 VStack (alignment: .leading){
-                    Text("本次用電")
+                    Text("ThisElectricity")
                         .foregroundStyle(.white)
                     Spacer()
                         .frame(height: 20)
@@ -1496,7 +1713,7 @@ struct HomeInfoView: View {
                         Text("--")
                             .foregroundStyle(.white)
                             .font(.largeTitle)
-                        Text("度")
+                        Text("ElectricityUnit")
                             .foregroundStyle(.white)
                             .font(.callout)
                     }
@@ -1504,7 +1721,7 @@ struct HomeInfoView: View {
                 Spacer()
                     .frame(width: 100)
                 VStack (alignment: .leading){
-                    Text("本次預估金額")
+                    Text("ThisEstimatedAmount")
                         .foregroundStyle(.white)
                     Spacer()
                         .frame(height: 20)
@@ -1512,7 +1729,7 @@ struct HomeInfoView: View {
                         Text("--")
                             .foregroundStyle(.white)
                             .font(.largeTitle)
-                        Text("元")
+                        Text("CurrencyUnit")
                             .foregroundStyle(.white)
                             .font(.callout)
                     }
@@ -1557,7 +1774,7 @@ struct HomeInfoView: View {
                         Text(todayAmount)
                             .foregroundStyle(.white)
                             .font(.largeTitle)
-                        Text("元")
+                        Text("CurrencyUnit")
                             .foregroundStyle(.white)
                             .font(.callout)
                     }
@@ -1589,7 +1806,7 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 25)
                         Text(yesterdayValue)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 202/255, green: 191/255, blue: 244/255))
                             .font(.largeTitle)
                         Spacer()
                             .frame(width: 25)
@@ -1619,7 +1836,7 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 25)
                         Text(currentMonthValue)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 202/255, green: 191/255, blue: 244/255))
                             .font(.largeTitle)
                         Spacer()
                             .frame(width: 25)
@@ -1649,7 +1866,7 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 25)
                         Text(yesterdayAmount)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 202/255, green: 191/255, blue: 244/255))
                             .font(.largeTitle)
                         Spacer()
                             .frame(width: 25)
@@ -1679,7 +1896,7 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 25)
                         Text(currentMonthAmount)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 202/255, green: 191/255, blue: 244/255))
                             .font(.largeTitle)
                         Spacer()
                             .frame(width: 25)
@@ -1708,7 +1925,7 @@ struct HomeInfoView: View {
         let hours = Int(timeInterval) / 3600
         let minutes = Int(timeInterval) % 3600 / 60
         let seconds = Int(timeInterval) % 60
-        let milliseconds = Int((timeInterval.truncatingRemainder(dividingBy: 1)) * 100)
+//        let milliseconds = Int((timeInterval.truncatingRemainder(dividingBy: 1)) * 100)
         
         return String(format: "%02d:%02d:%02d", hours, minutes, seconds)
     }

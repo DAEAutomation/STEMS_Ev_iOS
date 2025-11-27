@@ -608,7 +608,9 @@ class MqttManager: CocoaMQTTDelegate {
                     "device_mode": modeData.data?.device?.device_mode ?? "",
                     "deposit_value": modeData.data?.device?.deposit_value ?? "",
                     "meter_power": modeData.data?.device?.meter_power ?? "",
-                    "meter_use":modeData.data?.device?.meter_use ?? ""
+                    "meter_use":modeData.data?.device?.meter_use ?? "",
+                    "rate":modeData.data?.device?.rate ?? "",
+                    "charging_timestamp":modeData.data?.device?.charging_timestamp ?? ""
                 ]
             )
         }else{
@@ -623,7 +625,9 @@ class MqttManager: CocoaMQTTDelegate {
                     "device_mode": "2",
                     "deposit_value": "--",
                     "meter_power": "",
-                    "meter_use":""
+                    "meter_use":"",
+                    "rate":"",
+                    "charging_timestamp":""
                 ]
             )
         }
