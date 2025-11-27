@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		AD0B3B5C2E84E77500B9FA74 /* KeychainSwift in Frameworks */ = {isa = PBXBuildFile; productRef = AD0B3B5B2E84E77500B9FA74 /* KeychainSwift */; };
+		AD2AFD152ED0459000D2CC25 /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = AD2AFD142ED0459000D2CC25 /* FirebaseAnalytics */; };
+		AD2AFD172ED0459000D2CC25 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = AD2AFD162ED0459000D2CC25 /* FirebaseMessaging */; };
 		AD6497122E7E78EB00D5332E /* MBProgressHUD in Frameworks */ = {isa = PBXBuildFile; productRef = AD6497112E7E78EB00D5332E /* MBProgressHUD */; };
 		AD6497932E838A7D00D5332E /* CryptoSwift in Frameworks */ = {isa = PBXBuildFile; productRef = AD6497922E838A7D00D5332E /* CryptoSwift */; };
 		AD67B4ED2E950D66007CD15C /* CocoaMQTT in Frameworks */ = {isa = PBXBuildFile; productRef = AD67B4EC2E950D66007CD15C /* CocoaMQTT */; };
@@ -35,6 +37,8 @@
 			files = (
 				AD67B4EF2E950D66007CD15C /* CocoaMQTTWebSocket in Frameworks */,
 				AD67B4ED2E950D66007CD15C /* CocoaMQTT in Frameworks */,
+				AD2AFD172ED0459000D2CC25 /* FirebaseMessaging in Frameworks */,
+				AD2AFD152ED0459000D2CC25 /* FirebaseAnalytics in Frameworks */,
 				AD0B3B5C2E84E77500B9FA74 /* KeychainSwift in Frameworks */,
 				AD6497122E7E78EB00D5332E /* MBProgressHUD in Frameworks */,
 				AD6497932E838A7D00D5332E /* CryptoSwift in Frameworks */,
@@ -86,6 +90,8 @@
 				AD0B3B5B2E84E77500B9FA74 /* KeychainSwift */,
 				AD67B4EC2E950D66007CD15C /* CocoaMQTT */,
 				AD67B4EE2E950D66007CD15C /* CocoaMQTTWebSocket */,
+				AD2AFD142ED0459000D2CC25 /* FirebaseAnalytics */,
+				AD2AFD162ED0459000D2CC25 /* FirebaseMessaging */,
 			);
 			productName = STEMS_EV;
 			productReference = AD8591FF2E30CDC600B512CC /* STEMS_EV.app */;
@@ -121,6 +127,7 @@
 				AD6497912E838A7D00D5332E /* XCRemoteSwiftPackageReference "CryptoSwift" */,
 				AD0B3B5A2E84E77500B9FA74 /* XCRemoteSwiftPackageReference "keychain-swift" */,
 				AD67B4EB2E950D66007CD15C /* XCRemoteSwiftPackageReference "CocoaMQTT" */,
+				AD2AFD132ED0459000D2CC25 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = AD8592002E30CDC600B512CC /* Products */;
@@ -282,7 +289,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = STEMS_EV/STEMS_EV.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = GRV8UPTTB3;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -316,7 +323,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = STEMS_EV/STEMS_EV.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = GRV8UPTTB3;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -375,6 +382,14 @@
 				minimumVersion = 24.0.0;
 			};
 		};
+		AD2AFD132ED0459000D2CC25 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 12.6.0;
+			};
+		};
 		AD6497102E7E78EB00D5332E /* XCRemoteSwiftPackageReference "MBProgressHUD" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/jdg/MBProgressHUD.git";
@@ -406,6 +421,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = AD0B3B5A2E84E77500B9FA74 /* XCRemoteSwiftPackageReference "keychain-swift" */;
 			productName = KeychainSwift;
+		};
+		AD2AFD142ED0459000D2CC25 /* FirebaseAnalytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AD2AFD132ED0459000D2CC25 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAnalytics;
+		};
+		AD2AFD162ED0459000D2CC25 /* FirebaseMessaging */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AD2AFD132ED0459000D2CC25 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseMessaging;
 		};
 		AD6497112E7E78EB00D5332E /* MBProgressHUD */ = {
 			isa = XCSwiftPackageProductDependency;

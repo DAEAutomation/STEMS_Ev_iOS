@@ -7,6 +7,8 @@
 
 import SwiftUI
 import UserNotifications
+import FirebaseCore
+import FirebaseMessaging
 
 @main
 struct STEMS_EVApp: App {
@@ -51,21 +53,72 @@ struct STEMS_EVApp: App {
     }
     
     // AppDelegate 處理通知
-    class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate, MessagingDelegate {
         
         func application(_ application: UIApplication,
-                        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
+                         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
             
-            // 設定 delegate
+            
+            
+            // 初始化 Firebase
+            FirebaseApp.configure()
+            
+            // 設定 Messaging delegate
+            Messaging.messaging().delegate = self
+            
+            // 設定 delegate 註冊推播通知
             UNUserNotificationCenter.current().delegate = self
+            
+            // 請求推播權限
+            let authOptions: UNAuthorizationOptions = [.alert, .badge, .sound]
+            UNUserNotificationCenter.current().requestAuthorization(
+                options: authOptions,
+                completionHandler: { granted, error in
+                    if granted {
+                        print("推播權限已授予")
+                    }
+                }
+            )
+            
+            // 註冊遠端推播 (這會觸發 didRegisterForRemoteNotificationsWithDeviceToken)
+            application.registerForRemoteNotifications()
             
             return true
         }
         
+        // 重要：當取得 APNS token 時，將它傳給 Firebase
+        func application(_ application: UIApplication,
+                         didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+            
+            print("APNS token received")
+            
+            // 將 APNS token 設定給 Firebase Messaging
+            Messaging.messaging().apnsToken = deviceToken
+        }
+        
+        // 處理註冊失敗
+        func application(_ application: UIApplication,
+                         didFailToRegisterForRemoteNotificationsWithError error: Error) {
+            print("Failed to register for remote notifications: \(error)")
+        }
+        
+        // MARK: - MessagingDelegate
+        
+        func messaging(_ messaging: Messaging, didReceiveRegistrationToken fcmToken: String?) {
+            print("FCM registration token: \(String(describing: fcmToken))")
+            
+            // 這裡可以將 token 發送到後端
+            if let token = fcmToken {
+                Task {
+                    // 呼叫你的 sendFCMToken 方法
+                }
+            }
+        }
+        
         // 讓通知在前景顯示
         func userNotificationCenter(_ center: UNUserNotificationCenter,
-                                   willPresent notification: UNNotification,
-                                   withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+                                    willPresent notification: UNNotification,
+                                    withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
             
             print("🔔 前景通知觸發: \(notification.request.content.title)")
             
@@ -75,8 +128,8 @@ struct STEMS_EVApp: App {
         
         // 點擊通知時
         func userNotificationCenter(_ center: UNUserNotificationCenter,
-                                   didReceive response: UNNotificationResponse,
-                                   withCompletionHandler completionHandler: @escaping () -> Void) {
+                                    didReceive response: UNNotificationResponse,
+                                    withCompletionHandler completionHandler: @escaping () -> Void) {
             
             print("👆 使用者點擊通知")
             completionHandler()

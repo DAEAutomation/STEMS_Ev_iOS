@@ -799,6 +799,14 @@ struct HomeInfoView: View {
                             }
                         }
                     }
+                    
+                    // 傳送推播金鑰
+                    let fcmTokenResult = await hModel.sendFCMToken()
+                    if fcmTokenResult.isSuccess {
+                        print("FCM Token 寫入成功")
+                    }else{
+                        print("FCM Token 寫入失敗 => \(fcmTokenResult.message)")
+                    }
                 }
             }
             // 用 overlay 蓋在最上層

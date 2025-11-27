@@ -7,6 +7,7 @@
 
 import SwiftUI
 import MBProgressHUD
+import FirebaseMessaging
 
 class HomeInfoViewModel: ObservableObject {
     
@@ -114,6 +115,42 @@ class HomeInfoViewModel: ObservableObject {
             
         case .failure(let message):
             return (false, message, false, nil)
+        }
+    }
+    
+    // 推播金鑰
+    @MainActor
+    func sendFCMToken() async -> (isSuccess: Bool, message: String) {
+        
+        // 檢查必要的認證資訊
+        guard let aToken = authManager.getAccessToken(),
+              let aEmail = authManager.getUserName()   else {
+            return (false, "請重新登入")
+        }
+        let memberID:Int = UserDefaults.EvInfo.intValue(for: .E6) ?? 0
+        if memberID == 0 {
+            return (false, "請重新登入")
+        }
+        do {
+            
+            // 等待一小段時間讓 APNS token 註冊完成
+            try await Task.sleep(nanoseconds: 1_000_000_000) // 等待 1 秒
+            
+            // 取得 FCM token
+            let token = try await Messaging.messaging().token()
+            print("FCM registration token: \(token)")
+            
+            // 發送 token 到後端
+            let success = try await NetworkController.shared.sendFCMToken(accessToken: aToken, email: aEmail, token: token, memberID: memberID)
+            
+            if success.result == true {
+                return (true, "")
+            } else {
+                return (false, success.message ?? "未知錯誤")
+            }
+            
+        }catch {
+            return (false, error.localizedDescription)
         }
     }
     

@@ -15,3 +15,9 @@ struct TokenData: Codable {
     var access_token: String?
     var error_code: String?
 }
+
+
+struct EvPushNotificationToken: Codable {
+    var result: Bool?
+    var message: String?
+}
