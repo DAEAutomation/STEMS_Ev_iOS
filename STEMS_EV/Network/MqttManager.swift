@@ -107,6 +107,7 @@ class MqttManager: CocoaMQTTDelegate {
     private var completedSubscriptions: Set<String> = []
     
     var onSuccess:(() -> Void)?
+    var onSuccessReceiveMqttMsg:(() -> Void)?
     var onErrorAlert: ((String) -> Void)?
     
     // MARK: - MQTT 設定與連線
@@ -451,6 +452,7 @@ class MqttManager: CocoaMQTTDelegate {
     
     /// 接收到訊息
     func mqtt(_ mqtt: CocoaMQTT, didReceiveMessage message: CocoaMQTTMessage, id: UInt16) {
+        onSuccessReceiveMqttMsg?()
         handleReceivedMessage(message)
     }
     
@@ -472,7 +474,7 @@ class MqttManager: CocoaMQTTDelegate {
         let decryptTopic = EvAES.decryptText(value: mqttTopic)
         let decryptMacAddress = EvAES.decryptText(value: macAddress)
         let decryptDeviceCode = EvAES.decryptText(value: deviceCode)
-        print("====>\(encryptedContent)")
+        print("Mqtt Received Message =>\(encryptedContent)")
         
         //針對 response/modestatus 處理回應訊息 (因為該段訊息沒有加密)
         if message.topic == "\(decryptTopic)/\(decryptDeviceCode)/server/response/modestatus" {
@@ -631,6 +633,7 @@ class MqttManager: CocoaMQTTDelegate {
                 ]
             )
         }
+
     }
     
     /// 處理交易回執訊息

@@ -12,11 +12,13 @@ import FirebaseMessaging
 class HomeInfoViewModel: ObservableObject {
     
     @Published var mode: Int = 0
+    @Published var timestampValue: String = ""
     @Published var creditValue: String = ""
     @Published var meterPowerValue: String = ""
     @Published var meterUseValue: String = ""
     @Published var meterUseMoney: String = ""
     @Published var rateValue: String = ""
+    @Published var chagerStartTimeStr: String = ""
     @Published var chagerStartTime: Date?
     @Published var isRunning = false
     
@@ -166,10 +168,12 @@ class HomeInfoViewModel: ObservableObject {
               let rate = userInfo["rate"] as? String,
               let chagerTimestamp = userInfo["charging_timestamp"] as? String else {return}
         mode = Int(deviceMode) ?? 0
+        timestampValue = timestamp
         creditValue = depositValue
         meterPowerValue = meterPower
         meterUseValue = meterUse
         rateValue = rate
+        chagerStartTimeStr = chagerTimestamp
         setStartTimeFromString(dateTimme: chagerTimestamp)
     }
     
@@ -196,6 +200,16 @@ class HomeInfoViewModel: ObservableObject {
             // 如果需要，重置累積時間
 
         }
+    }
+    
+    func saveChargerStatus(value: Bool) {
+        UserDefaults.EvInfo.save(value: true, forKey: .E14)
+    }
+    
+    func computeAveragePower(energyKWh: Double, duration: TimeInterval) -> Double {
+        let hours = duration / 3600.0       // 秒 → 小時
+        print("--->\(energyKWh / hours)")
+        return energyKWh / hours            // kW
     }
     
     //MARK: - private：執行單次請求

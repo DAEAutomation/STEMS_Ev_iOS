@@ -23,13 +23,22 @@ struct HomeInfoView: View {
     @State private var isChargingPowerOffShowingBottomSheet = false
     @State private var isChargingBiometricsPowerOffShowingBottomSheet = false
     @State private var isHaveDevice = false
+
     @State private var devices:[MultipleChargerData] = []
     @State private var currentSelectDeviceCode:String = ""
     @State private var currentSelectChargerName:String = ""
     @State private var currentSelectMacAddress:String = ""
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
-    
+    @State private var showChargerFinishAlertView: Bool = false
+    @State private var previousMode: Int = 0
+    @State private var finishDateTime: String = ""
+    @State private var currentStartChagerTime: String = ""
+    @State private var currentStartChagerTimeDuration: TimeInterval = 0
+    @State private var totalDuration: String = ""
+    @State private var powerConsumption: String = ""
+    @State private var averagePower: String = ""
+    @State private var deductedAmount: String = ""
     @State private var rate:String = ""
     @State private var todayValue:String = ""
     @State private var todayAmount:String = ""
@@ -37,7 +46,7 @@ struct HomeInfoView: View {
     @State private var yesterdayAmount:String = ""
     @State private var currentMonthValue:String = ""
     @State private var currentMonthAmount:String = ""
-    @State private var startTime: Date?
+
     @State private var accumulatedTime: TimeInterval = 0
 
     @EnvironmentObject var session: SessionManager
@@ -105,6 +114,7 @@ struct HomeInfoView: View {
                                     Image("Power")
                                 }
                             }else if hModel.mode == 1 {
+                                
                                 Button(action: {
                                     Task {
                                         //判斷生物辨識登入是否使用
@@ -120,6 +130,7 @@ struct HomeInfoView: View {
                                     }
                                 }) {
                                     Image("Power")
+                                    
                                 }
                             }
                         }
@@ -833,7 +844,11 @@ struct HomeInfoView: View {
                                 UserDefaults.EvInfo.save(value: encryptDeviceCode, forKey: .E8)
                                 UserDefaults.EvInfo.save(value: encryptChargerName, forKey: .E12)
                                 hModel.mqttConnect()
-
+                                MqttManager.shared.onSuccessReceiveMqttMsg = {
+                                    previousMode = hModel.mode
+                                    currentStartChagerTime = hModel.chagerStartTimeStr
+                                    print("previousMode = \(previousMode)  StartTime = \(currentStartChagerTime)")
+                                }
                                 MqttManager.shared.onErrorAlert = { massage in
                                     showAlertView = true
                                     showAlertViewMsg = massage
@@ -866,6 +881,8 @@ struct HomeInfoView: View {
                             }else{
                                 UserDefaults.EvInfo.remove(forKey: .E8)
                             }
+                            
+                            
                         }else{
                             isHaveDevice = false
                             //暫時解法
@@ -891,6 +908,20 @@ struct HomeInfoView: View {
                     }
                 }
             }
+            .onChange(of: hModel.mode) { newValue in
+                print("newValue = \(newValue)")
+                if (previousMode == 1 || previousMode == 6) && previousMode != newValue {
+                    showChargerFinishAlertView = true
+                    finishDateTime = dateFormatToStr(inputDateSt: hModel.timestampValue)
+                    totalDuration = timeString(from: currentStartChagerTimeDuration)
+                    powerConsumption = hModel.meterUseValue
+                    averagePower = String(format: "%.1f",hModel.computeAveragePower(energyKWh: Double(powerConsumption) ?? 0.0, duration: currentStartChagerTimeDuration))
+                    
+                    
+                }
+                previousMode = newValue
+                currentStartChagerTime = hModel.chagerStartTimeStr
+            }
             // 用 overlay 蓋在最上層
             .overlay {
                 if showAlertView {
@@ -901,6 +932,19 @@ struct HomeInfoView: View {
                 }
             }
             .animation(.easeInOut, value: showAlertView)
+            
+            // 用 overlay 蓋在最上層
+            .overlay {
+                if showChargerFinishAlertView {
+                    // Alert 本體
+                    ChargerFinishAlertView(finishDateTime: finishDateTime, totalDuration: totalDuration, powerConsumption: powerConsumption, averagePower: averagePower, deductedAmount: "", backAction: {
+                        showChargerFinishAlertView = false
+                    })
+                        .transition(.opacity) // 動畫效果
+                        .zIndex(1) // 確保在最上層
+                }
+            }
+            .animation(.easeInOut, value: showChargerFinishAlertView)
         }
     }
     
@@ -1615,14 +1659,14 @@ struct HomeInfoView: View {
                         HStack (alignment: .lastTextBaseline){
                             Spacer()
                                 .frame(width: 25)
-//                            Text("01:20:30")
-//                                .foregroundStyle(.white)
-//                                .font(.largeTitle)
                             TimelineView(.animation) { context in
                                 let elapsed = computeElapsedTime(at: context.date)
                                 Text(timeString(from: elapsed))
                                     .foregroundStyle(.white)
                                     .font(.largeTitle)
+                                    .onChange(of: elapsed) { value in
+                                        currentStartChagerTimeDuration = value
+                                    }
                             }
                             
                             Spacer()
@@ -1926,10 +1970,33 @@ struct HomeInfoView: View {
         let minutes = Int(timeInterval) % 3600 / 60
         let seconds = Int(timeInterval) % 60
 //        let milliseconds = Int((timeInterval.truncatingRemainder(dividingBy: 1)) * 100)
-        
         return String(format: "%02d:%02d:%02d", hours, minutes, seconds)
     }
     
+    func dateFormatToStr(inputDateSt: String) -> String {
+        // Step 1：先建立輸入格式 DateFormatter
+        let inputFormatter = DateFormatter()
+        inputFormatter.locale = Locale(identifier: "en_US_POSIX")
+        inputFormatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSXXXXX"
+
+        var finalSt: String = ""
+        // Step 2：轉成 Date
+        if let date = inputFormatter.date(from: inputDateSt) {
+
+            // Step 3：建立輸出格式 DateFormatter
+            let outputFormatter = DateFormatter()
+            outputFormatter.locale = Locale(identifier: "zh_TW")
+            outputFormatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
+
+            // Step 4：轉成指定字串格式
+            let result = outputFormatter.string(from: date)
+            finalSt = result
+            print(result) // 👉 2025-11-27 11:14:51
+        }
+        
+        return finalSt
+    }
+
 }
 
 #Preview {
