@@ -86,8 +86,8 @@
 "TodayAmount" = "本日金額";
 "RealTimePower" = "即時功率";
 "CumulativeTime" = "累計時間";
-"ThisElectricity" = "本次用電";
-"ThisEstimatedAmount" = "本次預估金額";
+"ThisElectricity" = "用電度數";
+"ThisEstimatedAmount" = "預估金額";
 "HistoryElectricity" = "歷史用電";
 "YesterdayElectricity" = "昨日用電";
 "ThisMonthCumulativeElectricity" = "本月累積用電";

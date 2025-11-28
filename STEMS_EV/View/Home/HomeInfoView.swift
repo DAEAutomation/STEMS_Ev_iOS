@@ -1749,7 +1749,7 @@ struct HomeInfoView: View {
                 Spacer()
                     .frame(width: 30)
                 VStack (alignment: .leading){
-                    Text("ThisElectricity")
+                    Text("TodayElectricity")
                         .foregroundStyle(.white)
                     Spacer()
                         .frame(height: 20)
@@ -1765,7 +1765,7 @@ struct HomeInfoView: View {
                 Spacer()
                     .frame(width: 100)
                 VStack (alignment: .leading){
-                    Text("ThisEstimatedAmount")
+                    Text("TodayAmount")
                         .foregroundStyle(.white)
                     Spacer()
                         .frame(height: 20)
