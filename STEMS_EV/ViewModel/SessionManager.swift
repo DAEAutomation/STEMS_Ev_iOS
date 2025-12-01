@@ -11,6 +11,7 @@ class SessionManager: ObservableObject {
     @Published var isLoggedIn = false
     @Published var isForgot = false
     @Published var isCheckingAuth = true  // 新增這個
+    @Published var authorizationStatus: UNAuthorizationStatus = .notDetermined
     private let authManager = AuthenticationManager.shared
     
     init() {
@@ -45,5 +46,22 @@ class SessionManager: ObservableObject {
     
     func forgotBack() {
         isForgot = false
+    }
+    
+    
+    func checkNotificationPermission() {
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            DispatchQueue.main.async {
+                self.authorizationStatus = settings.authorizationStatus
+            }
+        }
+    }
+    
+    func requestPermission() {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, error in
+            DispatchQueue.main.async {
+                self.checkNotificationPermission()
+            }
+        }
     }
 }

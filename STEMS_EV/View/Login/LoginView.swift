@@ -33,6 +33,7 @@ struct LoginView: View {
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
     @State private var registerDoneTag: Bool = false
+    @State private var showPushNotificationSettingAlert: Bool = false
     
     var body: some View {
         NavigationStack(path: $path) {
@@ -232,12 +233,35 @@ struct LoginView: View {
             }
             .animation(.easeInOut, value: showAlertView)
         }
+        .onAppear {
+            session.checkNotificationPermission()
+        }
         .onChange(of: path) { newValue in
             if newValue.isEmpty && registerDoneTag {
                 // 回到首頁了！可以在這裡觸發 action
                 loginOrRegister = false
                 suModel.registerEmailTf = ""
             }
+        }
+        .onChange(of: session.authorizationStatus) { status in
+            if status == .denied {
+                showPushNotificationSettingAlert = true
+            } else if status == .notDetermined {
+                session.requestPermission()
+            }
+        }
+        .alert("需要通知權限", isPresented: $showPushNotificationSettingAlert) {
+            Button("前往設定") {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+                showPushNotificationSettingAlert = false
+            }
+            Button("稍後", role: .cancel) {
+                showPushNotificationSettingAlert = false
+            }
+        } message: {
+            Text("請在設定中開啟通知權限以接收重要訊息")
         }
     }
     
