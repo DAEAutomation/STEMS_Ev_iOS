@@ -48,6 +48,7 @@ struct HomeInfoView: View {
     @State private var currentMonthAmount:String = ""
 
     @State private var accumulatedTime: TimeInterval = 0
+    @State private var finishChargerFlag: Bool = false
 
     @EnvironmentObject var session: SessionManager
     private let authManager = AuthenticationManager.shared
@@ -649,6 +650,7 @@ struct HomeInfoView: View {
                                             withAnimation {
                                                 showAlertView = false
                                                 isChargingBiometricsPowerOffShowingBottomSheet = false
+                                                finishChargerFlag = true
                                                 showTabBar(true)
                                             }
                                         }
@@ -754,6 +756,7 @@ struct HomeInfoView: View {
                                                     showAlertView = false
                                                     hModel.mqttConnect()
                                                     isChargingPowerOffShowingBottomSheet = false
+                                                    finishChargerFlag = true
                                                     showTabBar(true)
                                                 }
                                             }
@@ -916,7 +919,7 @@ struct HomeInfoView: View {
                     totalDuration = timeString(from: currentStartChagerTimeDuration)
                     powerConsumption = hModel.meterUseValue
                     averagePower = String(format: "%.1f",hModel.computeAveragePower(energyKWh: Double(powerConsumption) ?? 0.0, duration: currentStartChagerTimeDuration))
-                    
+                    finishChargerFlag = false
                     
                 }
                 previousMode = newValue
@@ -939,6 +942,7 @@ struct HomeInfoView: View {
                     // Alert 本體
                     ChargerFinishAlertView(finishDateTime: finishDateTime, totalDuration: totalDuration, powerConsumption: powerConsumption, averagePower: averagePower, deductedAmount: "", backAction: {
                         showChargerFinishAlertView = false
+                        finishChargerFlag = false
                     })
                         .transition(.opacity) // 動畫效果
                         .zIndex(1) // 確保在最上層
@@ -1130,7 +1134,11 @@ struct HomeInfoView: View {
                             .foregroundStyle(.white)
                         Spacer()
                     }
-                    chargingPowerInfoView()
+                    if finishChargerFlag {
+                        chargingPowerFinishLoadingView()
+                    }else{
+                        chargingPowerInfoView()
+                    }
                     Spacer()
                         .frame(height: 50)
                     // <-----歷史用電資訊----->
@@ -1733,9 +1741,26 @@ struct HomeInfoView: View {
             
         }
         .padding(EdgeInsets(top: 0, leading: 15, bottom: 0, trailing: 15))
-        
-        
-        
+    }
+    
+    //充電﻿完成﻿ ﻿轉場計算
+    fileprivate func chargingPowerFinishLoadingView () -> some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 30)
+                .fill(grayColorHalfOpacity)
+                .frame(height: 300)
+            
+            VStack {
+                ProgressView()
+                    .controlSize(.large)
+                    .tint(.white)
+                Spacer()
+                    .frame(height: 20)
+                Text("﻿計算中")
+                    .foregroundStyle(.white)
+            }
+        }
+        .padding(EdgeInsets(top: 0, leading: 15, bottom: 0, trailing: 15))
     }
     
     
