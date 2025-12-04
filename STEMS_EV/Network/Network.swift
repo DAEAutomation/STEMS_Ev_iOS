@@ -1,0 +1,559 @@
+//
+//  Network.swift
+//  STEMS_EV
+//
+//  Created by DAE Charles   on 2025/9/20.
+//
+
+import SwiftUI
+
+struct NetworkController {
+    
+    static var shared = NetworkController()
+    private init() {
+    }
+    
+    private var apiURL: URL {
+        guard let url = URL(string: "\(ApiDomain)ws/app.php") else {
+            fatalError("Invalid API domain")
+        }
+        return url
+    }
+    
+    private let session = URLSession(configuration: .ephemeral)
+    
+    private func createBaseRequest() -> URLRequest {
+        URLRequest(
+            url: apiURL,
+            cachePolicy: .reloadIgnoringLocalAndRemoteCacheData,
+            timeoutInterval: 30
+        )
+    }
+    
+    enum NetworkError: Error {
+        case noData
+        case decodingError(String)
+        case networkError(Error)
+    }
+    
+    
+    //MARK: - 註冊
+    
+    // 帳號註冊
+    func accountRegister(email:String) async throws -> RegisterData {
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.httpBody = "d=register&m=verify&email=\(email)&lang-code=\(langCode)".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(RegisterData.self, from: data)
+            return parseData
+            
+        }catch let error as DecodingError {
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            throw NetworkError.networkError(error)
+        }
+    }
+    
+    // 註冊碼驗證
+    func accountVerification(mParameter:String, email:String, code:String) async throws -> RegisterData {
+        
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue("", forHTTPHeaderField: "Accept-Language")
+        request.httpBody = "d=profile-verification&m=\(mParameter)&email=\(email)&code=\(code)&lang-code=\(langCode)".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(RegisterData.self, from: data)
+            return parseData
+            
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+    }
+    
+    // 重寄碼驗證
+    func reSendVerification(mParameter:String, email:String) async throws -> RegisterData {
+
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue("", forHTTPHeaderField: "Accept-Language")
+        request.httpBody = "d=resend-verification&m=\(mParameter)&email=\(email)&lang-code=\(langCode)".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(RegisterData.self, from: data)
+            return parseData
+            
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+    }
+    
+    // 完成註冊(填寫帳號密碼)
+    func signUpInfo(email:String, userName:String, password:String) async throws -> RegisterData {
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.httpBody = "d=register&m=submit&email=\(email)&username=\(userName)&password=\(password)&lang-code=\(langCode)".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(RegisterData.self, from: data)
+            return parseData
+            
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+    }
+    
+    //忘記密碼
+    
+    func accountPasswordForgot(email:String) async throws -> RegisterData {
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.httpBody = "d=forgot-password&m=verify&email=\(email)&lang-code=\(langCode)".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(RegisterData.self, from: data)
+            return parseData
+            
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+    }
+    
+    //完成忘記密碼變更
+    func resetPasswordInfo(email:String, password:String) async throws -> RegisterData {
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.httpBody = "d=forgot-password&m=reset&email=\(email)&password=\(password)&lang-code=\(langCode)".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(RegisterData.self, from: data)
+            return parseData
+            
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+    }
+    
+    //MARK: - 登入
+    
+    func accountLogin(email:String, password:String) async throws -> EvLgoin {
+        let langCode = "zh-Hant"
+        let appid = Bundle.main.infoDictionary?["CFBundleIdentifier"] ?? ""
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.httpBody = "d=login&email=\(email)&password=\(password)&app-id=\(appid)&lang-code=\(langCode)".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvLgoin.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+    }
+    
+    //MARK: - 登出
+    
+    func accountLogout(rToken:String, aEmail:String) async throws -> EvToken {
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.httpBody = "d=logout&refresh-token=\(rToken)&email=\(aEmail)".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvToken.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+        
+    }
+    
+    //MARK: - Refresh Token
+    
+    func refreshToken(aToken:String, rToken:String, aEmail:String) async throws -> EvToken {
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.setValue(aToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = "d=refresh&refresh-token=\(rToken)&email=\(aEmail)".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvToken.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+        
+    }
+    
+    //MARK: - Charger Device
+    
+    //單一裝置查詢
+    func fetchSingleDeviceData(accessToken:String, email:String, deviceCode:String) async throws -> EvSingleDevice {
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.setValue(accessToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = "d=device&m=query&email=\(email)&device-code=\(deviceCode)".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvSingleDevice.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+    }
+    
+    //列出全部裝置
+    func fetchMultipleDeviceData(accessToken:String, email:String) async throws -> EvMultipleDevice {
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.setValue(accessToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = "d=device&m=list&email=\(email)".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvMultipleDevice.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+    }
+    
+    //更新裝置狀態(開關機)
+    func updateSingleDevice(accessToken:String, email:String, deviceCode:String, mode:Int) async throws -> EvUpdateSingleDevice {
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.setValue(accessToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = "d=device&m=update&email=\(email)&device-code=\(deviceCode)&mode=\(mode)".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvUpdateSingleDevice.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+    }
+    
+    
+    //MARK: - 綁定
+    
+    //查詢充電樁資訊
+    func fetchChargerInfo(accessToken:String, email:String, deviceCode:String) async throws -> EvChargerInfo {
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.setValue(accessToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = "d=device-binding&m=query&email=\(email)&device-code=\(deviceCode)".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvChargerInfo.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+    }
+    
+    //綁定充電樁-有配對碼
+    func bindChargerByCaptcha(accessToken:String, email:String, memberID:Int, deviceCode:String, chargerID:Int, pairCaptcha:String) async throws -> EvBinding {
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.setValue(accessToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = "d=device-binding&m=bind&email=\(email)&member-id=\(memberID)&device-code=\(deviceCode)&charger-id=\(chargerID)&pair-captcha=\(pairCaptcha)".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvBinding.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+    }
+    
+    //綁定充電樁-無配對碼
+    func bindCharger(accessToken:String, email:String, memberID:Int, deviceCode:String, chargerID:Int) async throws -> EvBinding  {
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.setValue(accessToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = "d=device-binding&m=bind&email=\(email)&member-id=\(memberID)&device-code=\(deviceCode)&charger-id=\(chargerID)".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvBinding.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+    }
+    
+    // 解除綁定充電樁
+    func unbindCharger(accessToken:String, email:String, memberID:Int, deviceCode:String, chargerID:Int) async throws -> EvBinding {
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.setValue(accessToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = "d=device-binding&m=unbind&email=\(email)&member-id=\(memberID)&device-code=\(deviceCode)&charger-id=\(chargerID)".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvBinding.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+    }
+    
+    //MARK: - Data
+    
+    func fetchElectricityUsage(accessToken:String, email:String, deviceCode:String) async throws -> EvData{
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.setValue(accessToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = "d=data&email=\(email)&device-code=\(deviceCode)".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvData.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+    }
+    
+    //MARK: - Config
+    
+    // 更改姓名
+    func changeName(accessToken:String, email:String, aName:String) async throws -> EvConfig {
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.setValue(accessToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = "d=config&email=\(email)&name=\(aName)".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvConfig.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+    }
+    
+    // 更改密碼
+    func changePassword(accessToken:String, email:String, aPw:String) async throws -> EvConfig {
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.setValue(accessToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = "d=config&email=\(email)&password=\(aPw)".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvConfig.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+    }
+    
+    // 驗證密碼
+    func pwAuthentication(accessToken:String, email:String, aPw:String) async throws -> EvConfig {
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.setValue(accessToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = "d=authentication&email=\(email)&password=\(aPw)".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvConfig.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+    }
+    
+    // 刪除帳號
+    func deleteAccount(aToken:String, rToken:String, aEmail:String) async throws -> EvConfig {
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(aToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = "d=destroy&refresh-token=\(rToken)&email=\(aEmail)".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvConfig.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+        
+    }
+    
+    //MARK: - 通知
+    
+    func fetchNotification(accessToken:String, email:String, memberID:Int) async throws -> EvNotification {
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.setValue(accessToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = "d=alert-history&email=\(email)&member-id=\(memberID)".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvNotification.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+    }
+    
+    //MARK: -  推播金鑰
+    
+    func sendFCMToken(accessToken:String, email:String, token:String, memberID:Int) async throws -> EvPushNotificationToken {
+        let langCode = "zh-Hant"
+        var appId = ""
+        if let appid = Bundle.main.infoDictionary?["CFBundleIdentifier"] as? String {
+            appId = appid
+        }
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.setValue(accessToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = "d=push-notification-token&email=\(email)&member-id=\(memberID)&app-id=\(appId)&os-type=2&app-token=\(token)".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvPushNotificationToken.self, from: data)
+            return parseData
+            
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+    }
+}

@@ -1,0 +1,2031 @@
+//
+//  HomeInfoView.swift
+//  STEMS_EV
+//
+//  Created by DAE Charles   on 2025/7/24.
+//
+
+import SwiftUI
+
+struct HomeInfoView: View {
+    @StateObject private var hModel = HomeInfoViewModel()
+    @StateObject private var dModel = DeviceViewModel()
+    @StateObject private var sModel = SettingViewModel()
+    @StateObject private var lModel = LoginViewModel()
+ 
+    @State private var goNextBindingPage = false
+    @State private var goNextCreditPage = false
+    @State private var isShowingBottomSheet = false
+    @State private var isPasswordPowerOnShowingBottomSheet = false
+    @State private var isPasswordPowerOffShowingBottomSheet = false
+    @State private var isBiometricsPowerOffShowingBottomSheet = false
+    @State private var isBiometricsPowerOnShowingBottomSheet = false
+    @State private var isChargingPowerOffShowingBottomSheet = false
+    @State private var isChargingBiometricsPowerOffShowingBottomSheet = false
+    @State private var isHaveDevice = false
+
+    @State private var devices:[MultipleChargerData] = []
+    @State private var currentSelectDeviceCode:String = ""
+    @State private var currentSelectChargerName:String = ""
+    @State private var currentSelectMacAddress:String = ""
+    @State private var showAlertView: Bool = false
+    @State private var showAlertViewMsg: String = ""
+    @State private var showChargerFinishAlertView: Bool = false
+    @State private var previousMode: Int = 0
+    @State private var finishDateTime: String = ""
+    @State private var currentStartChagerTime: String = ""
+    @State private var currentStartChagerTimeDuration: TimeInterval = 0
+    @State private var totalDuration: String = ""
+    @State private var powerConsumption: String = ""
+    @State private var averagePower: String = ""
+    @State private var deductedAmount: String = ""
+    @State private var rate:String = ""
+    @State private var todayValue:String = ""
+    @State private var todayAmount:String = ""
+    @State private var yesterdayValue:String = ""
+    @State private var yesterdayAmount:String = ""
+    @State private var currentMonthValue:String = ""
+    @State private var currentMonthAmount:String = ""
+
+    @State private var accumulatedTime: TimeInterval = 0
+    @State private var finishChargerFlag: Bool = false
+
+    @EnvironmentObject var session: SessionManager
+    private let authManager = AuthenticationManager.shared
+    let showTabBar: (Bool) -> Void
+    // 設定兩欄的 GridItem 配置
+    let columns = [
+        GridItem(.flexible(), spacing: 10),
+        GridItem(.flexible())
+    ]
+    
+    
+    
+    var body: some View {
+        NavigationStack {
+            ZStack (alignment: .top){
+                Color.black.ignoresSafeArea()
+                // 右上角浮水印
+                VStack {
+                    HStack {
+                        Spacer()
+                        Image("BackgroundCircles")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 200) // 調整大小
+                            .padding(.top, 0)
+                            .padding(.trailing, 0)
+                    }
+                    Spacer()
+                    
+                }
+                VStack (alignment: .leading, spacing: 0){
+                    HStack {
+                        Text("Hi \(hModel.getAccountName())")
+                            .font(.largeTitle)
+                            .foregroundStyle(.white)
+                            .bold()
+                        Spacer()
+                        if isHaveDevice == false {
+                            Button(action: {
+                                withAnimation {
+                                    goNextBindingPage = true
+                                    showTabBar(false)
+                                    hModel.getInfo()
+                                }
+                            }) {
+                                Image("AddProject")
+                            }
+                        }else{
+                            if hModel.mode == 0 {
+                                Button(action: {
+                                    Task {
+                                        //判斷生物辨識登入是否使用
+                                        let result = await lModel.checkBiometrics()
+                                        if result.isOK {
+                                            isBiometricsPowerOffShowingBottomSheet = true
+                                            showTabBar(false)
+                                        }else{
+                                            hModel.mqttDisconnect()
+                                            isPasswordPowerOffShowingBottomSheet = true
+                                            showTabBar(false)
+                                        }
+                                    }
+                                }) {
+                                    Image("Power")
+                                }
+                            }else if hModel.mode == 1 {
+                                
+                                Button(action: {
+                                    Task {
+                                        //判斷生物辨識登入是否使用
+                                        let result = await lModel.checkBiometrics()
+                                        if result.isOK {
+                                            isChargingBiometricsPowerOffShowingBottomSheet = true
+                                            showTabBar(false)
+                                        }else{
+                                            hModel.mqttDisconnect()
+                                            isChargingPowerOffShowingBottomSheet = true
+                                            showTabBar(false)
+                                        }
+                                    }
+                                }) {
+                                    Image("Power")
+                                    
+                                }
+                            }
+                        }
+                    }
+                    .padding(.top, 52)
+                    .padding(.horizontal)
+                    Spacer()
+                        .frame(height: 10)
+                    
+                    
+                    ScrollView {
+                        VStack {
+                            Spacer()
+                                .frame(height: 30)
+                            if isHaveDevice {
+                                
+                                HStack {
+                                    Spacer()
+                                        .frame(width: 20)
+                                    Text(currentSelectChargerName)
+                                        .foregroundStyle(.white)
+                                    Image("CaretDown")
+                                    Spacer()
+                                }
+                                .onTapGesture {
+                                    showTabBar(false)
+                                    isShowingBottomSheet = true
+                                    
+                                }
+                                Spacer()
+                                    .frame(height: 30)
+                                
+                                combinationAllStateViewSwitch(mode: DeviceMode(rawValue: hModel.mode) ?? .standby)
+
+                            }else{
+                                HStack {
+                                    Spacer()
+                                        .frame(width: 20)
+                                    Text("NotBoundCharger")
+                                        .foregroundStyle(.white)
+                                    Spacer()
+                                }
+                                Spacer()
+                                    .frame(height: 30)
+                                Group {
+                                    //未綁定裝置
+                                    Spacer()
+                                        .frame(height: 50)
+                                    VStack {
+                                        Spacer()
+                                            .frame(height: 150)
+                                        Button(action: {
+                                            
+                                        }, label: {
+                                            Image("ip")
+                                        })
+                                    }
+                                }
+                            }
+                            
+                            
+                        }
+                    }
+                    .padding(.bottom)
+                }
+                .navigationDestination(isPresented: $goNextCreditPage) {
+                    CreditBindingView(goToCreditBindingPage: $goNextCreditPage, chargerName: currentSelectChargerName, currentDeviceCode: currentSelectDeviceCode , dismissAction: {
+                        showTabBar(true) //顯示TabBar
+                    })
+                    
+                }
+                .navigationDestination(isPresented: $goNextBindingPage) {
+                    BindingView(dismissAction: {
+                        showTabBar(true) //顯示TabBar
+                    })
+                }
+                //選擇綁定裝置
+                BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(BindDeviceListBottomSheet(devices: devices,title: "MyParkingSpace".localized(),currentSelectDeviceCode: currentSelectDeviceCode, didSelect: { deviceCode,chargerName,macAddress in
+                    
+                    let oldSelectDeviceCode = currentSelectDeviceCode
+                    //新選擇
+                    currentSelectDeviceCode = deviceCode
+                    currentSelectChargerName = chargerName
+                    currentSelectMacAddress = macAddress
+                    isShowingBottomSheet = false
+                    UserDefaults.EvInfo.save(value: true, forKey: .E11)
+  
+                    showTabBar(true)
+                    let encryptDeviceCode = EvAES.encryptText(value: currentSelectDeviceCode)
+                    let encryptMacAddress = EvAES.encryptText(value: currentSelectMacAddress)
+                    let encryptChargerName = EvAES.encryptText(value: currentSelectChargerName)
+                    UserDefaults.EvInfo.save(value: encryptMacAddress, forKey: .E7)
+                    UserDefaults.EvInfo.save(value: encryptChargerName, forKey: .E12)
+                    UserDefaults.EvInfo.save(value: encryptDeviceCode, forKey: .E8)
+                    hModel.mqttChangeSubscription(macAddress: currentSelectMacAddress, newDeviceCode: currentSelectDeviceCode, oldDeviceCode: oldSelectDeviceCode)
+                    Task {
+                        let electricityUsageResult = await hModel.electricityUsageData(aDeviceCode: currentSelectDeviceCode)
+                        if electricityUsageResult.isLogout {
+                            // true -> Refresh Token 過期 -> 重新登入
+                            let aRtoken = authManager.getRefreshToken() ?? ""
+                            let aEmail = authManager.getUserName() ?? ""
+                            _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                            showAlertView = true
+                            showAlertViewMsg = electricityUsageResult.message
+                            // 1.5秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                withAnimation {
+                                    showAlertView = false
+                                    session.logout()
+                                }
+                            }
+                        }else{
+                            if electricityUsageResult.isSuccess {
+                                rate = electricityUsageResult.usageData?.rate ?? "0.0"
+                                todayValue = electricityUsageResult.usageData?.consumption?.today_value ?? ""
+                                todayAmount = electricityUsageResult.usageData?.consumption?.today_amount ?? ""
+                                yesterdayValue = electricityUsageResult.usageData?.consumption?.yesterday_value ?? ""
+                                yesterdayAmount = electricityUsageResult.usageData?.consumption?.yesterday_amount ?? ""
+                                currentMonthValue = electricityUsageResult.usageData?.consumption?.current_month_value ?? ""
+                                currentMonthAmount = electricityUsageResult.usageData?.consumption?.current_month_amount ?? ""
+                            }else{
+                                showAlertView = true
+                                showAlertViewMsg = electricityUsageResult.message
+                                // 1.5秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                    withAnimation {
+                                        showAlertView = false
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    
+                })), onDismiss: {
+                    showTabBar(true)
+                })
+                
+                //開機密碼驗證
+                BottomSheet(isShowing: $isPasswordPowerOnShowingBottomSheet, content: AnyView(oneTextFieldBottomSheetContentView(titleContent: "EnterPassword".localized(), oneBtnText: "OpenCharger".localized(), twoBtnText: "Cancel".localized(), placeholder: "EnterPassword".localized(), isPassword: true, oneBtnColor: Color(red: 0/255, green: 163/255, blue: 106/255), oneBtnAction: { input in
+                    if input.isEmpty {
+                        showAlertView = true
+                        showAlertViewMsg = "PasswordNotEntered".localized()
+                        // 1.5秒後自動關閉
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                            withAnimation {
+                                showAlertView = false
+                            }
+                        }
+                    }else{
+                        sModel.checkPwTf = input
+                        Task {
+                            //密碼驗證
+                            let result = await sModel.pwAuthentication()
+                            if result.isLogout {
+                                // true -> Refresh Token 過期 -> 重新登入
+                                let aRtoken = authManager.getRefreshToken() ?? ""
+                                let aEmail = authManager.getUserName() ?? ""
+                                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                                showAlertView = true
+                                showAlertViewMsg = result.message
+                                // 1.5秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                    withAnimation {
+                                        showAlertView = false
+                                        session.logout()
+                                    }
+                                }
+                            }else{
+                                if result.isSuccess {
+                                    // 發出關機命令
+                                    let result = await dModel.updateSingleDevice(deviceCode: currentSelectDeviceCode, mode: 3)
+                                    if result.isLogout {
+                                        // true -> Refresh Token 過期 -> 重新登入
+                                        let aRtoken = authManager.getRefreshToken() ?? ""
+                                        let aEmail = authManager.getUserName() ?? ""
+                                        _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                                        showAlertView = true
+                                        showAlertViewMsg = result.message
+                                        // 1.5秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                            withAnimation {
+                                                showAlertView = false
+                                                session.logout()
+                                            }
+                                        }
+                                    }else{
+                                        if result.isSuccess {
+                                            showAlertView = true
+                                            showAlertViewMsg = "ExecuteSuccess".localized()
+                                            // 1.5秒後自動關閉
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                                withAnimation {
+                                                    showAlertView = false
+                                                    hModel.mqttConnect()
+                                                    isPasswordPowerOnShowingBottomSheet = false
+                                                    showTabBar(true)
+                                                }
+                                            }
+                                            
+                                        }else{
+                                            showAlertView = true
+                                            showAlertViewMsg = result.message
+                                            // 1.5秒後自動關閉
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                                withAnimation {
+                                                    showAlertView = false
+                                                }
+                                            }
+                                        }
+                                    }
+                                }else{
+                                    showAlertView = true
+                                    showAlertViewMsg = result.message
+                                    // 1.5秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                        withAnimation {
+                                            showAlertView = false
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    
+                }, twoBtnAction: {
+                    hModel.mqttConnect()
+                    isPasswordPowerOnShowingBottomSheet = false
+                    showTabBar(true)
+                })), onDismiss: {
+                    hModel.mqttConnect()
+                    showTabBar(true)
+                })
+                
+                //關機密碼驗證
+                BottomSheet(isShowing: $isPasswordPowerOffShowingBottomSheet, content: AnyView(oneTextFieldBottomSheetContentView(titleContent: "EnterPassword".localized(), oneBtnText: "CloseCharger".localized(), twoBtnText: "Cancel".localized(), placeholder: "EnterPassword".localized(), isPassword: true, oneBtnColor: Color(red: 245/255, green: 84/255, blue: 84/255), oneBtnAction: { input in
+                    if input.isEmpty {
+                        showAlertView = true
+                        showAlertViewMsg = "PasswordNotEntered".localized()
+                        // 1.5秒後自動關閉
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                            withAnimation {
+                                showAlertView = false
+                            }
+                        }
+                    }else{
+                        sModel.checkPwTf = input
+                        Task {
+                            //密碼驗證
+                            let result = await sModel.pwAuthentication()
+                            if result.isLogout {
+                                // true -> Refresh Token 過期 -> 重新登入
+                                let aRtoken = authManager.getRefreshToken() ?? ""
+                                let aEmail = authManager.getUserName() ?? ""
+                                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                                showAlertView = true
+                                showAlertViewMsg = result.message
+                                // 1.5秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                    withAnimation {
+                                        showAlertView = false
+                                        session.logout()
+                                    }
+                                }
+                            }else{
+                                if result.isSuccess {
+                                    // 發出關機命令
+                                    let result = await dModel.updateSingleDevice(deviceCode: currentSelectDeviceCode, mode: 2)
+                                    if result.isLogout {
+                                        // true -> Refresh Token 過期 -> 重新登入
+                                        let aRtoken = authManager.getRefreshToken() ?? ""
+                                        let aEmail = authManager.getUserName() ?? ""
+                                        _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                                        showAlertView = true
+                                        showAlertViewMsg = result.message
+                                        // 1.5秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                            withAnimation {
+                                                showAlertView = false
+                                                session.logout()
+                                            }
+                                        }
+                                    }else{
+                                        if result.isSuccess {
+                                            showAlertView = true
+                                            showAlertViewMsg = "ExecuteSuccess".localized()
+                                            // 1.5秒後自動關閉
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                                withAnimation {
+                                                    showAlertView = false
+                                                    hModel.mqttConnect()
+                                                    isPasswordPowerOffShowingBottomSheet = false
+                                                    showTabBar(true)
+                                                }
+                                            }
+                                            
+                                        }else{
+                                            showAlertView = true
+                                            showAlertViewMsg = result.message
+                                            // 1.5秒後自動關閉
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                                withAnimation {
+                                                    showAlertView = false
+                                                }
+                                            }
+                                        }
+                                    }
+                                }else{
+                                    showAlertView = true
+                                    showAlertViewMsg = result.message
+                                    // 1.5秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                        withAnimation {
+                                            showAlertView = false
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }, twoBtnAction: {
+                    hModel.mqttConnect()
+                    isPasswordPowerOffShowingBottomSheet = false
+                    showTabBar(true)
+                })), onDismiss: {
+                    hModel.mqttConnect()
+                    showTabBar(true)
+                })
+                
+                //有啟用生物辨識功能，跳出開機畫面
+                BottomSheet(isShowing: $isBiometricsPowerOnShowingBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "ConfirmOpenCharger".localized(), oneBtnText: "PowerOn", twoBtnText: "Cancel", oneBtnColor: Color(red: 0/255, green: 163/255, blue: 106/255), oneBtnAction: {
+                    Task {
+                        let biometricsAuthenticationResult = await lModel.performBiometricsAuthentication()
+                        if biometricsAuthenticationResult.isOK {
+                            let authenticationResult = await sModel.pwAuthenticationByBiometrics()
+                            if authenticationResult.isSuccess {
+                                // 發出開機命令
+                                let result = await dModel.updateSingleDevice(deviceCode: currentSelectDeviceCode, mode: 3)
+                                if result.isLogout {
+                                    // true -> Refresh Token 過期 -> 重新登入
+                                    let aRtoken = authManager.getRefreshToken() ?? ""
+                                    let aEmail = authManager.getUserName() ?? ""
+                                    _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                                    showAlertView = true
+                                    showAlertViewMsg = result.message
+                                    // 1.5秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                        withAnimation {
+                                            showAlertView = false
+                                            session.logout()
+                                        }
+                                    }
+                                }else{
+                                    if result.isSuccess {
+                                        showAlertView = true
+                                        showAlertViewMsg = "ExecuteSuccess".localized()
+                                        // 1.5秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                            withAnimation {
+                                                showAlertView = false
+                                                isBiometricsPowerOnShowingBottomSheet = false
+                                                showTabBar(true)
+                                            }
+                                        }
+                                        
+                                    }else{
+                                        showAlertView = true
+                                        showAlertViewMsg = result.message
+                                        // 1.5秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                            withAnimation {
+                                                showAlertView = false
+                                            }
+                                        }
+                                    }
+                                }
+                            }else{
+                                showAlertView = true
+                                showAlertViewMsg = authenticationResult.message
+                                // 1.5秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                    withAnimation {
+                                        showAlertView = false
+                                    }
+                                }
+                            }
+                        }else{
+                            showAlertView = true
+                            showAlertViewMsg = biometricsAuthenticationResult.message
+                            // 1.5秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                withAnimation {
+                                    showAlertView = false
+                                    isBiometricsPowerOnShowingBottomSheet = false
+                                    showTabBar(true)
+                                }
+                            }
+                        }
+                    }
+                    
+                }, twoBtnAction: {
+                    isBiometricsPowerOnShowingBottomSheet = false
+                    showTabBar(true)
+                })), onDismiss: {
+                    isBiometricsPowerOnShowingBottomSheet = false
+                    showTabBar(true)
+                })
+                
+                //有啟用生物辨識功能，跳出關機畫面
+                BottomSheet(isShowing: $isBiometricsPowerOffShowingBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "ConfirmCloseCharger".localized(), oneBtnText: "PowerOff", twoBtnText: "Cancel", oneBtnColor: Color.red, oneBtnAction: {
+                    Task {
+                        let biometricsAuthenticationResult = await lModel.performBiometricsAuthentication()
+                        if biometricsAuthenticationResult.isOK {
+                            let authenticationResult = await sModel.pwAuthenticationByBiometrics()
+                            if authenticationResult.isSuccess {
+                                // 發出關機命令
+                                let result = await dModel.updateSingleDevice(deviceCode: currentSelectDeviceCode, mode: 2)
+                                if result.isLogout {
+                                    // true -> Refresh Token 過期 -> 重新登入
+                                    let aRtoken = authManager.getRefreshToken() ?? ""
+                                    let aEmail = authManager.getUserName() ?? ""
+                                    _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                                    showAlertView = true
+                                    showAlertViewMsg = result.message
+                                    // 1.5秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                        withAnimation {
+                                            showAlertView = false
+                                            session.logout()
+                                        }
+                                    }
+                                }else{
+                                    if result.isSuccess {
+                                        showAlertView = true
+                                        showAlertViewMsg = "ExecuteSuccess".localized()
+                                        // 1.5秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                            withAnimation {
+                                                showAlertView = false
+                                                isBiometricsPowerOffShowingBottomSheet = false
+                                                showTabBar(true)
+                                            }
+                                        }
+                                        
+                                    }else{
+                                        showAlertView = true
+                                        showAlertViewMsg = result.message
+                                        // 1.5秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                            withAnimation {
+                                                showAlertView = false
+                                            }
+                                        }
+                                    }
+                                }
+                            }else{
+                                showAlertView = true
+                                showAlertViewMsg = authenticationResult.message
+                                // 1.5秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                    withAnimation {
+                                        showAlertView = false
+                                    }
+                                }
+                            }
+                        }else{
+                            showAlertView = true
+                            showAlertViewMsg = biometricsAuthenticationResult.message
+                            // 1.5秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                withAnimation {
+                                    showAlertView = false
+                                    isBiometricsPowerOffShowingBottomSheet = false
+                                    showTabBar(true)
+                                }
+                            }
+                        }
+                    }
+                    
+                }, twoBtnAction: {
+                    isBiometricsPowerOffShowingBottomSheet = false
+                    showTabBar(true)
+                })), onDismiss: {
+                    isBiometricsPowerOffShowingBottomSheet = false
+                    showTabBar(true)
+                })
+                
+                //充電中，進行關機 (生物辨識)
+                BottomSheet(isShowing: $isChargingBiometricsPowerOffShowingBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "ChargingShutdownWarning".localized(), oneBtnText: "InterruptAndShutdown", twoBtnText: "Cancel", oneBtnColor: Color.red, oneBtnAction: {
+                    Task {
+                        let biometricsAuthenticationResult = await lModel.performBiometricsAuthentication()
+                        if biometricsAuthenticationResult.isOK {
+                            let authenticationResult = await sModel.pwAuthenticationByBiometrics()
+                            if authenticationResult.isSuccess {
+                                // 發出關機命令
+                                let result = await dModel.updateSingleDevice(deviceCode: currentSelectDeviceCode, mode: 2)
+                                if result.isLogout {
+                                    // true -> Refresh Token 過期 -> 重新登入
+                                    let aRtoken = authManager.getRefreshToken() ?? ""
+                                    let aEmail = authManager.getUserName() ?? ""
+                                    _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                                    showAlertView = true
+                                    showAlertViewMsg = result.message
+                                    // 1.5秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                        withAnimation {
+                                            showAlertView = false
+                                            session.logout()
+                                        }
+                                    }
+                                }else{
+                                    if result.isSuccess {
+                                        showAlertView = true
+                                        showAlertViewMsg = "ExecuteSuccess".localized()
+                                        // 1.5秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                            withAnimation {
+                                                showAlertView = false
+                                                isChargingBiometricsPowerOffShowingBottomSheet = false
+                                                finishChargerFlag = true
+                                                showTabBar(true)
+                                            }
+                                        }
+                                        
+                                    }else{
+                                        showAlertView = true
+                                        showAlertViewMsg = result.message
+                                        // 1.5秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                            withAnimation {
+                                                showAlertView = false
+                                            }
+                                        }
+                                    }
+                                }
+                            }else{
+                                showAlertView = true
+                                showAlertViewMsg = authenticationResult.message
+                                // 1.5秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                    withAnimation {
+                                        showAlertView = false
+                                    }
+                                }
+                            }
+                        }else{
+                            showAlertView = true
+                            showAlertViewMsg = biometricsAuthenticationResult.message
+                            // 1.5秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                withAnimation {
+                                    showAlertView = false
+                                    isChargingBiometricsPowerOffShowingBottomSheet = false
+                                    showTabBar(true)
+                                }
+                            }
+                        }
+                    }
+                    
+                }, twoBtnAction: {
+                    isChargingBiometricsPowerOffShowingBottomSheet = false
+                    showTabBar(true)
+                })), onDismiss: {
+                    isChargingBiometricsPowerOffShowingBottomSheet = false
+                    showTabBar(true)
+                })
+                
+                //充電中，進行關機 (無啟用生物辨識，輸入密碼樣式)
+                BottomSheet(isShowing: $isChargingPowerOffShowingBottomSheet, content: AnyView(oneTextFieldBottomSheetContentView(titleContent: "ChargingShutdownWarning".localized(), oneBtnText: "InterruptAndShutdown".localized(), twoBtnText: "Cancel".localized(), placeholder: "EnterPassword".localized(), isPassword: true, oneBtnColor: Color(red: 245/255, green: 84/255, blue: 84/255), oneBtnAction: { input in
+                    if input.isEmpty {
+                        showAlertView = true
+                        showAlertViewMsg = "PasswordNotEntered".localized()
+                        // 1.5秒後自動關閉
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                            withAnimation {
+                                showAlertView = false
+                            }
+                        }
+                    }else{
+                        sModel.checkPwTf = input
+                        Task {
+                            //密碼驗證
+                            let result = await sModel.pwAuthentication()
+                            if result.isLogout {
+                                // true -> Refresh Token 過期 -> 重新登入
+                                let aRtoken = authManager.getRefreshToken() ?? ""
+                                let aEmail = authManager.getUserName() ?? ""
+                                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                                showAlertView = true
+                                showAlertViewMsg = result.message
+                                // 1.5秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                    withAnimation {
+                                        showAlertView = false
+                                        session.logout()
+                                    }
+                                }
+                            }else{
+                                if result.isSuccess {
+                                    // 發出關機命令
+                                    let result = await dModel.updateSingleDevice(deviceCode: currentSelectDeviceCode, mode: 2)
+                                    if result.isLogout {
+                                        // true -> Refresh Token 過期 -> 重新登入
+                                        let aRtoken = authManager.getRefreshToken() ?? ""
+                                        let aEmail = authManager.getUserName() ?? ""
+                                        _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                                        showAlertView = true
+                                        showAlertViewMsg = result.message
+                                        // 1.5秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                            withAnimation {
+                                                showAlertView = false
+                                                session.logout()
+                                            }
+                                        }
+                                    }else{
+                                        if result.isSuccess {
+                                            showAlertView = true
+                                            showAlertViewMsg = "ExecuteSuccess".localized()
+                                            // 1.5秒後自動關閉
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                                withAnimation {
+                                                    showAlertView = false
+                                                    hModel.mqttConnect()
+                                                    isChargingPowerOffShowingBottomSheet = false
+                                                    finishChargerFlag = true
+                                                    showTabBar(true)
+                                                }
+                                            }
+                                            
+                                        }else{
+                                            showAlertView = true
+                                            showAlertViewMsg = result.message
+                                            // 1.5秒後自動關閉
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                                withAnimation {
+                                                    showAlertView = false
+                                                }
+                                            }
+                                        }
+                                    }
+                                }else{
+                                    showAlertView = true
+                                    showAlertViewMsg = result.message
+                                    // 1.5秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                        withAnimation {
+                                            showAlertView = false
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }, twoBtnAction: {
+                    hModel.mqttConnect()
+                    isChargingPowerOffShowingBottomSheet = false
+                    showTabBar(true)
+                })), onDismiss: {
+                    hModel.mqttConnect()
+                    showTabBar(true)
+                })
+                
+            }
+            .onAppear {
+                showTabBar(true) //顯示TabBar
+                Task {
+                    let result = await dModel.fetchMultipleDevice()
+                    if result.isLogout {
+                        // true -> Refresh Token 過期 -> 重新登入
+                        let aRtoken = authManager.getRefreshToken() ?? ""
+                        let aEmail = authManager.getUserName() ?? ""
+                        _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                        showAlertView = true
+                        showAlertViewMsg = result.message
+                        // 1.5秒後自動關閉
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                            withAnimation {
+                                showAlertView = false
+                                session.logout()
+                            }
+                        }
+                    }else{
+                        if result.isSuccess {
+                            let count = result.multipleDeviceData?.chargers?.count ?? 0
+                            if count > 0 {
+                                isHaveDevice = true
+                                let chargers:[MultipleChargerData] = result.multipleDeviceData?.chargers ?? []
+                                devices = chargers
+                                //判斷是否選擇過裝置
+                                let isSelect = UserDefaults.EvInfo.boolValue(for: .E11) ?? false
+                                if !isSelect {
+                                    currentSelectDeviceCode = devices[0].device_code ?? ""
+                                    currentSelectChargerName = devices[0].charger_name ?? ""
+                                    currentSelectMacAddress = devices[0].mac_address ?? ""
+                                }else{
+                                    let deviceCode = UserDefaults.EvInfo.string(forKey: .E8) ?? ""
+                                    let macAddress = UserDefaults.EvInfo.string(forKey: .E7) ?? ""
+                                    let chargerName = UserDefaults.EvInfo.string(forKey: .E12) ?? ""
+                                    let decryptDeviceCode = EvAES.decryptText(value: deviceCode)
+                                    let decryptMacAddress = EvAES.decryptText(value: macAddress)
+                                    let decryptChargerName = EvAES.decryptText(value: chargerName)
+                                    currentSelectDeviceCode = decryptDeviceCode
+                                    currentSelectChargerName = decryptChargerName
+                                    currentSelectMacAddress = decryptMacAddress
+                                }
+                                print("c_deviceCode = \(currentSelectDeviceCode)")
+                                print("c_ChargerName = \(currentSelectChargerName)")
+                                print("c_MacAddress = \(currentSelectMacAddress)")
+                                let encryptDeviceCode = EvAES.encryptText(value: currentSelectDeviceCode)
+                                let encryptMacAddress = EvAES.encryptText(value: currentSelectMacAddress)
+                                let encryptChargerName = EvAES.encryptText(value: currentSelectChargerName)
+                                UserDefaults.EvInfo.save(value: encryptMacAddress, forKey: .E7)
+                                UserDefaults.EvInfo.save(value: encryptDeviceCode, forKey: .E8)
+                                UserDefaults.EvInfo.save(value: encryptChargerName, forKey: .E12)
+                                hModel.mqttConnect()
+                                MqttManager.shared.onSuccessReceiveMqttMsg = {
+                                    previousMode = hModel.mode
+                                    currentStartChagerTime = hModel.chagerStartTimeStr
+                                    print("previousMode = \(previousMode)  StartTime = \(currentStartChagerTime)")
+                                }
+                                MqttManager.shared.onErrorAlert = { massage in
+                                    showAlertView = true
+                                    showAlertViewMsg = massage
+                                    // 1.5秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                        withAnimation {
+                                            showAlertView = false
+                                        }
+                                    }
+                                }
+                                let electricityUsageResult = await hModel.electricityUsageData(aDeviceCode: currentSelectDeviceCode)
+                                if electricityUsageResult.isSuccess {
+                                    rate = electricityUsageResult.usageData?.rate ?? "0.0"
+                                    todayValue = electricityUsageResult.usageData?.consumption?.today_value ?? ""
+                                    todayAmount = electricityUsageResult.usageData?.consumption?.today_amount ?? ""
+                                    yesterdayValue = electricityUsageResult.usageData?.consumption?.yesterday_value ?? ""
+                                    yesterdayAmount = electricityUsageResult.usageData?.consumption?.yesterday_amount ?? ""
+                                    currentMonthValue = electricityUsageResult.usageData?.consumption?.current_month_value ?? ""
+                                    currentMonthAmount = electricityUsageResult.usageData?.consumption?.current_month_amount ?? ""
+                                }else{
+                                    showAlertView = true
+                                    showAlertViewMsg = electricityUsageResult.message
+                                    // 1.5秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                        withAnimation {
+                                            showAlertView = false
+                                        }
+                                    }
+                                }
+                            }else{
+                                UserDefaults.EvInfo.remove(forKey: .E8)
+                            }
+                            
+                            
+                        }else{
+                            isHaveDevice = false
+                            //暫時解法
+                            if result.message != "使用者未綁定電表!" {
+                                showAlertView = true
+                                showAlertViewMsg = result.message
+                                // 1.5秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                    withAnimation {
+                                        showAlertView = false
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    
+                    // 傳送推播金鑰
+                    let fcmTokenResult = await hModel.sendFCMToken()
+                    if fcmTokenResult.isSuccess {
+                        print("FCM Token 寫入成功")
+                    }else{
+                        print("FCM Token 寫入失敗 => \(fcmTokenResult.message)")
+                    }
+                }
+            }
+            .onChange(of: hModel.mode) { newValue in
+                print("newValue = \(newValue)")
+                if (previousMode == 1 || previousMode == 6) && previousMode != newValue {
+                    showChargerFinishAlertView = true
+                    finishDateTime = dateFormatToStr(inputDateSt: hModel.timestampValue)
+                    totalDuration = timeString(from: currentStartChagerTimeDuration)
+                    powerConsumption = hModel.meterUseValue
+                    averagePower = String(format: "%.1f",hModel.computeAveragePower(energyKWh: Double(powerConsumption) ?? 0.0, duration: currentStartChagerTimeDuration))
+                    finishChargerFlag = false
+                    
+                }
+                previousMode = newValue
+                currentStartChagerTime = hModel.chagerStartTimeStr
+            }
+            // 用 overlay 蓋在最上層
+            .overlay {
+                if showAlertView {
+                    // Alert 本體
+                    AlertView(alertMessage: showAlertViewMsg)
+                        .transition(.opacity) // 動畫效果
+                        .zIndex(1) // 確保在最上層
+                }
+            }
+            .animation(.easeInOut, value: showAlertView)
+            
+            // 用 overlay 蓋在最上層
+            .overlay {
+                if showChargerFinishAlertView {
+                    // Alert 本體
+                    ChargerFinishAlertView(finishDateTime: finishDateTime, totalDuration: totalDuration, powerConsumption: powerConsumption, averagePower: averagePower, deductedAmount: "", backAction: {
+                        showChargerFinishAlertView = false
+                        finishChargerFlag = false
+                    })
+                        .transition(.opacity) // 動畫效果
+                        .zIndex(1) // 確保在最上層
+                }
+            }
+            .animation(.easeInOut, value: showChargerFinishAlertView)
+        }
+    }
+    
+    //MARK: - Subviews
+    
+    fileprivate func combinationAllStateViewSwitch(mode:DeviceMode) -> some View  {
+        VStack {
+            switch mode {
+            case .standby:
+                Group {
+                    //待機中
+                    
+                    // <-----充電狀態----->
+                    HStack (alignment: .lastTextBaseline){
+                        Spacer()
+                            .frame(width: 10)
+                        Text("StatusStandby")
+                            .foregroundStyle(.white)
+                            .font(.system(size: 50, weight: .medium))
+                            .bold()
+                        Spacer()
+                    }
+                    Spacer()
+                        .frame(height: 20)
+                    
+                    // <-----金額及儲值----->
+                    HStack {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 30)
+                                .fill(grayColorHalfOpacity)
+                                .frame(height: 60)
+                            HStack {
+                                Spacer()
+                                    .frame(width: 25)
+                                Image("MainPiggyBank")
+                                    .foregroundStyle(Color.white)
+                                Text("$\(hModel.creditValue)")
+                                    .foregroundStyle(.white)
+                                    .font(.title3)
+                                Spacer()
+                                    .frame(width: 30)
+                                Button(action: {
+                                    withAnimation {
+                                        goNextCreditPage = true
+                                        
+                                        showTabBar(false)
+                                    }
+                                }, label: {
+                                    Text("Credit")
+                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                        .foregroundStyle(Color.white)
+                                        .background(
+                                            Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
+                                            in: RoundedRectangle(
+                                                cornerRadius: 16,
+                                                style: .continuous
+                                            )
+                                        )
+                                })
+                                .padding(.leading,10)
+                                .padding(.top,10)
+                                .padding(.bottom,10)
+                                Spacer()
+                                    .frame(width: 20)
+                            }
+                        }
+                        Spacer()
+                            .frame(width: 110)
+                    }
+                    Spacer()
+                        .frame(height: 50)
+                    // <-----用電資訊----->
+                    HStack {
+                        Spacer()
+                            .frame(width: 20)
+                        Text("CurrentRate")
+                            .foregroundStyle(.white)
+                        Text("$\(hModel.rateValue)")
+                            .foregroundStyle(.white)
+                        Text("CurrencyUnit".localized()+"/" + "ElectricityUnit".localized())
+                            .foregroundStyle(.white)
+                        Spacer()
+                    }
+                    
+                    standbyPowerInfoView()
+                    Spacer()
+                        .frame(height: 50)
+                    // <-----歷史用電資訊----->
+                    HStack {
+                        Spacer()
+                            .frame(width: 20)
+                        Text("HistoryElectricity")
+                            .foregroundStyle(.white)
+                        Spacer()
+                    }
+                    historyPowerInfoView()
+                    Spacer()
+                        .frame(height: 60)
+                }
+            case .charging:
+                Group {
+                    //充電中
+                    // <-----充電狀態----->
+                    HStack (alignment: .lastTextBaseline){
+                        Spacer()
+                            .frame(width: 10)
+                        Text("StatusCharging")
+                            .foregroundStyle(LinearGradient(
+                                gradient: Gradient(colors: [
+                                    Color(red:  96/255, green: 188/255, blue: 229/255),
+                                    Color(red: 114/255, green: 83/255, blue: 199/255)
+                                ]),
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ))
+                            .font(.system(size: 50, weight: .medium))
+                            .bold()
+                        Spacer()
+                    }
+                    Spacer()
+                        .frame(height: 20)
+                    
+                    // <-----金額及儲值----->
+                    HStack {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 30)
+                                .fill(grayColorHalfOpacity)
+                                .frame(height: 60)
+                            HStack {
+                                Spacer()
+                                    .frame(width: 25)
+                                Image("MainPiggyBank")
+                                    .foregroundStyle(Color.white)
+                                Spacer()
+                                    .frame(width: 15)
+                                Text("$\(hModel.creditValue)")
+                                    .foregroundStyle(.white)
+                                    .font(.title3)
+                                
+                                Spacer()
+                                
+                                Button(action: {
+                                    withAnimation {
+                                        goNextCreditPage = true
+                                        
+                                        showTabBar(false)
+                                    }
+                                }, label: {
+                                    Text("Credit")
+                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                        .foregroundStyle(Color.white)
+                                        .background(
+                                            Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
+                                            in: RoundedRectangle(
+                                                cornerRadius: 16,
+                                                style: .continuous
+                                            )
+                                        )
+                                })
+                                .padding(.leading,10)
+                                .padding(.top,10)
+                                .padding(.bottom,10)
+                                Spacer()
+                                    .frame(width: 20)
+                            }
+                        }
+                        Spacer()
+                            .frame(width: 110)
+                    }
+                    Spacer()
+                        .frame(height: 50)
+                    
+                    
+                    // <-----用電資訊----->
+                    HStack {
+                        Spacer()
+                            .frame(width: 20)
+                        Text("CurrentRate")
+                            .foregroundStyle(.white)
+                        Text("$\(hModel.rateValue)")
+                            .foregroundStyle(.white)
+                        Text("CurrencyUnit".localized()+"/" + "ElectricityUnit".localized())
+                            .foregroundStyle(.white)
+                        Spacer()
+                    }
+                    if finishChargerFlag {
+                        chargingPowerFinishLoadingView()
+                    }else{
+                        chargingPowerInfoView()
+                    }
+                    Spacer()
+                        .frame(height: 50)
+                    // <-----歷史用電資訊----->
+                    HStack {
+                        Spacer()
+                            .frame(width: 20)
+                        Text("HistoryElectricity")
+                            .foregroundStyle(.white)
+                        Spacer()
+                    }
+                    historyPowerInfoView()
+                    Spacer()
+                        .frame(height: 60)
+                }
+            case .abnormal:
+                Group {
+                    //異常中
+                    // <-----充電狀態----->
+                    HStack (alignment: .lastTextBaseline){
+                        Spacer()
+                            .frame(width: 10)
+                        Text("StatusAbnormal")
+                            .foregroundStyle(LinearGradient(
+                                gradient: Gradient(colors: [
+                                    Color(red:  249/255, green: 122/255, blue: 122/255),
+                                    Color(red: 228/255, green: 83/255, blue: 83/255)
+                                ]),
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ))
+                            .font(.system(size: 50, weight: .medium))
+                            .bold()
+                        Spacer()
+                    }
+                    Spacer()
+                        .frame(height: 20)
+                    
+                    // <-----金額及儲值----->
+                    HStack {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 30)
+                                .fill(grayColorHalfOpacity)
+                                .frame(height: 60)
+                            HStack {
+                                Spacer()
+                                    .frame(width: 25)
+                                Image("MainPiggyBank")
+                                    .foregroundStyle(Color.white)
+                                Text("$\(hModel.creditValue)")
+                                    .foregroundStyle(.white)
+                                    .font(.title3)
+                                Spacer()
+                                    .frame(width: 30)
+                                Button(action: {
+                                    withAnimation {
+                                        goNextCreditPage = true
+                                        
+                                        showTabBar(false)
+                                    }
+                                }, label: {
+                                    Text("Credit")
+                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                        .foregroundStyle(Color.white)
+                                        .background(
+                                            Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
+                                            in: RoundedRectangle(
+                                                cornerRadius: 16,
+                                                style: .continuous
+                                            )
+                                        )
+                                })
+                                .padding(.leading,10)
+                                .padding(.top,10)
+                                .padding(.bottom,10)
+                                Spacer()
+                                    .frame(width: 20)
+                            }
+                        }
+                        Spacer()
+                            .frame(width: 110)
+                    }
+                    Spacer()
+                        .frame(height: 50)
+                    // <-----用電資訊----->
+                    HStack {
+                        Spacer()
+                            .frame(width: 20)
+                        Text("CurrentRate")
+                            .foregroundStyle(.white)
+                        Text("$\(hModel.rateValue)")
+                            .foregroundStyle(.white)
+                        Text("CurrencyUnit".localized()+"/" + "ElectricityUnit".localized())
+                            .foregroundStyle(.white)
+                        Spacer()
+                    }
+                    
+                    errorPowerInfoView()
+                    Spacer()
+                        .frame(height: 50)
+                    // <-----歷史用電資訊----->
+                    HStack {
+                        Spacer()
+                            .frame(width: 20)
+                        Text("HistoryElectricity")
+                            .foregroundStyle(.white)
+                        Spacer()
+                    }
+                    historyPowerInfoView()
+                    Spacer()
+                        .frame(height: 60)
+                }
+            case .shutdown:
+                Group {
+                    //關機
+                    // <-----充電狀態----->
+                    HStack (alignment: .lastTextBaseline){
+                        Spacer()
+                            .frame(width: 10)
+                        Text("StatusPowerOff")
+                            .foregroundStyle(LinearGradient(
+                                gradient: Gradient(colors: [
+                                    Color(red:  255/255, green: 255/255, blue: 255/255),
+                                    Color(red: 153/255, green: 153/255, blue: 153/255)
+                                ]),
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ))
+                            .font(.system(size: 50, weight: .medium))
+                            .bold()
+                        Spacer()
+                    }
+                    Spacer()
+                        .frame(height: 20)
+                    
+                    // <-----金額及儲值----->
+                    HStack {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 30)
+                                .fill(grayColorHalfOpacity)
+                                .frame(height: 60)
+                            HStack {
+                                Spacer()
+                                    .frame(width: 25)
+                                Image("MainPiggyBank")
+                                    .foregroundStyle(Color.white)
+                                Text("$\(hModel.creditValue)")
+                                    .foregroundStyle(.white)
+                                    .font(.title3)
+                                Spacer()
+                                    .frame(width: 30)
+                                Button(action: {
+                                    withAnimation {
+                                        goNextCreditPage = true
+                                        
+                                        showTabBar(false)
+                                    }
+                                }, label: {
+                                    Text("Credit")
+                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                        .foregroundStyle(Color.white)
+                                        .background(
+                                            Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
+                                            in: RoundedRectangle(
+                                                cornerRadius: 16,
+                                                style: .continuous
+                                            )
+                                        )
+                                })
+                                .padding(.leading,10)
+                                .padding(.top,10)
+                                .padding(.bottom,10)
+                                Spacer()
+                                    .frame(width: 20)
+                            }
+                        }
+                        Spacer()
+                            .frame(width: 150)
+                    }
+                    Spacer()
+                        .frame(height: 50)
+                    VStack {
+                        Spacer()
+                            .frame(height: 100)
+                        Button(action: {
+                            Task {
+                                //判斷生物辨識登入是否使用
+                                let result = await lModel.checkBiometrics()
+                                if result.isOK {
+                                    isBiometricsPowerOnShowingBottomSheet = true
+                                    showTabBar(false)
+                                }else{
+                                    hModel.mqttDisconnect()
+                                    isPasswordPowerOnShowingBottomSheet = true
+                                    showTabBar(false)
+                                }
+                            }
+                            
+                        }, label: {
+                            Image("PowerOn")
+                        })
+                    }.frame(maxHeight: .infinity, alignment: .bottom)
+                }
+            case .maintenance:
+                Group {
+                    //維護中
+                    // <-----充電狀態----->
+                    HStack (alignment: .lastTextBaseline){
+                        Spacer()
+                            .frame(width: 10)
+                        Text("StatusMaintenance")
+                            .foregroundStyle(LinearGradient(
+                                gradient: Gradient(colors: [
+                                    Color(red:  224/255, green: 165/255, blue: 106/255),
+                                    Color(red: 218/255, green: 100/255, blue: 26/255)
+                                ]),
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ))
+                            .font(.system(size: 50, weight: .medium))
+                            .bold()
+                        Spacer()
+                    }
+                    Spacer()
+                        .frame(height: 20)
+                    
+                    // <-----金額及儲值----->
+                    HStack {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 30)
+                                .fill(grayColorHalfOpacity)
+                                .frame(height: 60)
+                            HStack {
+                                Spacer()
+                                    .frame(width: 25)
+                                Image("MainPiggyBank")
+                                    .foregroundStyle(Color.white)
+                                Text("$\(hModel.creditValue)")
+                                    .foregroundStyle(.white)
+                                    .font(.title3)
+                                Spacer()
+                                    .frame(width: 30)
+                                Button(action: {
+                                    withAnimation {
+                                        goNextCreditPage = true
+                                        
+                                        showTabBar(false)
+                                    }
+                                }, label: {
+                                    Text("Credit")
+                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                        .foregroundStyle(Color.white)
+                                        .background(
+                                            Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
+                                            in: RoundedRectangle(
+                                                cornerRadius: 16,
+                                                style: .continuous
+                                            )
+                                        )
+                                })
+                                .padding(.leading,10)
+                                .padding(.top,10)
+                                .padding(.bottom,10)
+                                Spacer()
+                                    .frame(width: 20)
+                            }
+                        }
+                        Spacer()
+                            .frame(width: 110)
+                    }
+                    Spacer()
+                        .frame(height: 50)
+                    
+                    VStack {
+                        Spacer()
+                            .frame(height: 80)
+                        HStack {
+                            Text("DeviceUnderMaintenance")
+                                .foregroundStyle(Color.white)
+                        }
+                        HStack {
+                            Text("PleaseWaitPatiently")
+                                .foregroundStyle(Color.white)
+                        }
+                    }
+                    
+                }
+            case .standby_free:
+                Group {
+                    //待機中-免費模式
+                    
+                    // <-----充電狀態----->
+                    HStack (alignment: .lastTextBaseline){
+                        Spacer()
+                            .frame(width: 10)
+                        Text("StatusStandby")
+                            .foregroundStyle(.white)
+                            .font(.system(size: 50, weight: .medium))
+                            .bold()
+                        Spacer()
+                    }
+                    Spacer()
+                        .frame(height: 20)
+                    
+                    // <-----金額及儲值----->
+                    HStack {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 30)
+                                .fill(grayColorHalfOpacity)
+                                .frame(height: 60)
+                            HStack {
+                                Spacer()
+                                    .frame(width: 25)
+                                Image("MainPiggyBank")
+                                    .foregroundStyle(Color.white)
+                                Text("$\(hModel.creditValue)")
+                                    .foregroundStyle(.white)
+                                    .font(.title3)
+                                Spacer()
+                                    .frame(width: 30)
+                                Button(action: {
+                                    withAnimation {
+                                        goNextCreditPage = true
+                                        
+                                        showTabBar(false)
+                                    }
+                                }, label: {
+                                    Text("Credit")
+                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                        .foregroundStyle(Color.white)
+                                        .background(
+                                            Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
+                                            in: RoundedRectangle(
+                                                cornerRadius: 16,
+                                                style: .continuous
+                                            )
+                                        )
+                                })
+                                .padding(.leading,10)
+                                .padding(.top,10)
+                                .padding(.bottom,10)
+                                Spacer()
+                                    .frame(width: 20)
+                            }
+                        }
+                        Spacer()
+                            .frame(width: 110)
+                    }
+                    Spacer()
+                        .frame(height: 50)
+                    // <-----用電資訊----->
+                    HStack {
+                        Spacer()
+                            .frame(width: 20)
+                        Text("CurrentRate")
+                            .foregroundStyle(.white)
+                        Text("FreePowerSupply")
+                            .foregroundStyle(.white)
+                        Spacer()
+                    }
+                    
+                    standbyPowerInfoView()
+                    Spacer()
+                        .frame(height: 50)
+                    // <-----歷史用電資訊----->
+                    HStack {
+                        Spacer()
+                            .frame(width: 20)
+                        Text("HistoryElectricity")
+                            .foregroundStyle(.white)
+                        Spacer()
+                    }
+                    historyPowerInfoView()
+                    Spacer()
+                        .frame(height: 60)
+                }
+                
+            case .charging_free:
+                Group {
+                    //充電中
+                    // <-----充電狀態----->
+                    HStack (alignment: .lastTextBaseline){
+                        Spacer()
+                            .frame(width: 10)
+                        Text("StatusCharging")
+                            .foregroundStyle(LinearGradient(
+                                gradient: Gradient(colors: [
+                                    Color(red:  96/255, green: 188/255, blue: 229/255),
+                                    Color(red: 114/255, green: 83/255, blue: 199/255)
+                                ]),
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ))
+                            .font(.system(size: 50, weight: .medium))
+                            .bold()
+                        Spacer()
+                    }
+                    Spacer()
+                        .frame(height: 20)
+                    
+                    // <-----金額及儲值----->
+                    HStack {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 30)
+                                .fill(grayColorHalfOpacity)
+                                .frame(height: 60)
+                            HStack {
+                                Spacer()
+                                    .frame(width: 25)
+                                Image("MainPiggyBank")
+                                    .foregroundStyle(Color.white)
+                                Spacer()
+                                    .frame(width: 15)
+                                Text("$\(hModel.creditValue)")
+                                    .foregroundStyle(.white)
+                                    .font(.title3)
+                                
+                                Spacer()
+                                
+                                Button(action: {
+                                    withAnimation {
+                                        goNextCreditPage = true
+                                        
+                                        showTabBar(false)
+                                    }
+                                }, label: {
+                                    Text("Credit")
+                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                        .foregroundStyle(Color.white)
+                                        .background(
+                                            Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
+                                            in: RoundedRectangle(
+                                                cornerRadius: 16,
+                                                style: .continuous
+                                            )
+                                        )
+                                })
+                                .padding(.leading,10)
+                                .padding(.top,10)
+                                .padding(.bottom,10)
+                                Spacer()
+                                    .frame(width: 20)
+                            }
+                        }
+                        Spacer()
+                            .frame(width: 110)
+                    }
+                    Spacer()
+                        .frame(height: 50)
+                    
+                    
+                    // <-----用電資訊----->
+                    HStack {
+                        Spacer()
+                            .frame(width: 20)
+                        Text("CurrentRate")
+                            .foregroundStyle(.white)
+                        Text("FreePowerSupply")
+                            .foregroundStyle(.white)
+                        Spacer()
+                    }
+                    chargingPowerInfoView()
+                    Spacer()
+                        .frame(height: 50)
+                    // <-----歷史用電資訊----->
+                    HStack {
+                        Spacer()
+                            .frame(width: 20)
+                        Text("HistoryElectricity")
+                            .foregroundStyle(.white)
+                        Spacer()
+                    }
+                    historyPowerInfoView()
+                    Spacer()
+                        .frame(height: 60)
+                }
+            }
+        }
+    }
+    
+    //充電中 用電資訊View
+    fileprivate func chargingPowerInfoView () -> some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 30)
+                .fill(grayColorHalfOpacity)
+                .frame(height: 300)
+            
+            LazyVGrid(columns: columns, spacing: 20) {
+                ZStack {
+                    VStack (alignment: .leading){
+                        HStack {
+                            Spacer()
+                                .frame(width: 20)
+                            Text("RealTimePower")
+                                .foregroundColor(.white)
+                                .bold()
+                        }
+                        Spacer()
+                            .frame(height: 30)
+                        HStack (alignment: .lastTextBaseline){
+                            Spacer()
+                                .frame(width: 20)
+                            Text(hModel.meterPowerValue)
+                                .foregroundStyle(.white)
+                                .font(.largeTitle)
+                            Spacer()
+                                .frame(width: 20)
+                            Text("kW")
+                                .foregroundStyle(.white)
+                                .font(.callout)
+                            Spacer()
+                        }
+                    }
+                    
+                }
+                ZStack {
+                    VStack (alignment: .leading){
+                        HStack {
+                            Spacer()
+                                .frame(width: 25)
+                            Text("CumulativeTime")
+                                .foregroundColor(.white)
+                                .bold()
+                        }
+                        Spacer()
+                            .frame(height: 30)
+                        HStack (alignment: .lastTextBaseline){
+                            Spacer()
+                                .frame(width: 25)
+                            TimelineView(.animation) { context in
+                                let elapsed = computeElapsedTime(at: context.date)
+                                Text(timeString(from: elapsed))
+                                    .foregroundStyle(.white)
+                                    .font(.largeTitle)
+                                    .onChange(of: elapsed) { value in
+                                        currentStartChagerTimeDuration = value
+                                    }
+                            }
+                            
+                            Spacer()
+                        }
+                    }
+                    
+                }
+                ZStack {
+                    VStack (alignment: .leading){
+                        HStack {
+                            Spacer()
+                                .frame(width: 20)
+                            Text("ThisElectricity")
+                                .foregroundColor(.white)
+                                .bold()
+                        }
+                        Spacer()
+                            .frame(height: 30)
+                        HStack (alignment: .lastTextBaseline){
+                            Spacer()
+                                .frame(width: 20)
+                            Text(hModel.meterUseValue)
+                                .foregroundStyle(.white)
+                                .font(.largeTitle)
+                            Spacer()
+                                .frame(width: 20)
+                            Text("ElectricityUnit")
+                                .foregroundStyle(.white)
+                                .font(.callout)
+                            Spacer()
+                        }
+                    }
+                    
+                }
+                ZStack {
+                    VStack (alignment: .leading){
+                        HStack {
+                            Spacer()
+                                .frame(width: 25)
+                            Text("ThisEstimatedAmount")
+                                .foregroundColor(.white)
+                                .bold()
+                        }
+                        Spacer()
+                            .frame(height: 30)
+                        HStack (alignment: .lastTextBaseline){
+                            Spacer()
+                                .frame(width: 25)
+                            Text(hModel.computeEstimatedAmount(rate: rate, meterUse: hModel.meterUseValue))
+                                .foregroundStyle(.white)
+                                .font(.largeTitle)
+                            Spacer()
+                                .frame(width: 25)
+                            Text("CurrencyUnit")
+                                .foregroundStyle(.white)
+                                .font(.callout)
+                            Spacer()
+                        }
+                    }
+                    
+                }
+            }
+            
+            
+        }
+        .padding(EdgeInsets(top: 0, leading: 15, bottom: 0, trailing: 15))
+    }
+    
+    //充電﻿完成﻿ ﻿轉場計算
+    fileprivate func chargingPowerFinishLoadingView () -> some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 30)
+                .fill(grayColorHalfOpacity)
+                .frame(height: 300)
+            
+            VStack {
+                ProgressView()
+                    .controlSize(.large)
+                    .tint(.white)
+                Spacer()
+                    .frame(height: 20)
+                Text("﻿計算中")
+                    .foregroundStyle(.white)
+            }
+        }
+        .padding(EdgeInsets(top: 0, leading: 15, bottom: 0, trailing: 15))
+    }
+    
+    
+    fileprivate func errorPowerInfoView () -> some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 30)
+                .fill(grayColorHalfOpacity)
+                .frame(height: 150)
+            
+            HStack {
+                Spacer()
+                    .frame(width: 30)
+                VStack (alignment: .leading){
+                    Text("TodayElectricity")
+                        .foregroundStyle(.white)
+                    Spacer()
+                        .frame(height: 20)
+                    HStack (alignment: .lastTextBaseline){
+                        Text("--")
+                            .foregroundStyle(.white)
+                            .font(.largeTitle)
+                        Text("ElectricityUnit")
+                            .foregroundStyle(.white)
+                            .font(.callout)
+                    }
+                }
+                Spacer()
+                    .frame(width: 100)
+                VStack (alignment: .leading){
+                    Text("TodayAmount")
+                        .foregroundStyle(.white)
+                    Spacer()
+                        .frame(height: 20)
+                    HStack (alignment: .lastTextBaseline){
+                        Text("--")
+                            .foregroundStyle(.white)
+                            .font(.largeTitle)
+                        Text("CurrencyUnit")
+                            .foregroundStyle(.white)
+                            .font(.callout)
+                    }
+                }
+                Spacer()
+                    .frame(width: 30)
+            }
+        }.padding(EdgeInsets(top: 0, leading: 15, bottom: 0, trailing: 15))
+    }
+    
+    fileprivate func standbyPowerInfoView () -> some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 30)
+                .fill(grayColorHalfOpacity)
+                .frame(height: 150)
+            
+            HStack {
+                Spacer()
+                    .frame(width: 30)
+                VStack (alignment: .leading){
+                    Text("TodayElectricity")
+                        .foregroundStyle(.white)
+                    Spacer()
+                        .frame(height: 20)
+                    HStack (alignment: .lastTextBaseline){
+                        Text(todayValue)
+                            .foregroundStyle(.white)
+                            .font(.largeTitle)
+                        Text("ElectricityUnit")
+                            .foregroundStyle(.white)
+                            .font(.callout)
+                    }
+                }
+                Spacer()
+                    .frame(width: 100)
+                VStack (alignment: .leading){
+                    Text("TodayAmount")
+                        .foregroundStyle(.white)
+                    Spacer()
+                        .frame(height: 20)
+                    HStack (alignment: .lastTextBaseline){
+                        Text(todayAmount)
+                            .foregroundStyle(.white)
+                            .font(.largeTitle)
+                        Text("CurrencyUnit")
+                            .foregroundStyle(.white)
+                            .font(.callout)
+                    }
+                }
+                Spacer()
+                    .frame(width: 30)
+            }
+        }.padding(EdgeInsets(top: 0, leading: 15, bottom: 0, trailing: 15))
+    }
+    
+    fileprivate func historyPowerInfoView() -> some View {
+        
+        LazyVGrid(columns: columns, spacing: 20) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 30)
+                    .fill(Color(red: 44/255, green: 44/255, blue: 44/255).opacity(0.5))
+                    .frame(height: 128)
+                VStack (alignment: .leading){
+                    HStack {
+                        Spacer()
+                            .frame(width: 25)
+                        Text("YesterdayElectricity")
+                            .foregroundColor(.white)
+                            .bold()
+                    }
+                    Spacer()
+                        .frame(height: 30)
+                    HStack (alignment: .lastTextBaseline){
+                        Spacer()
+                            .frame(width: 25)
+                        Text(yesterdayValue)
+                            .foregroundStyle(Color(red: 202/255, green: 191/255, blue: 244/255))
+                            .font(.largeTitle)
+                        Spacer()
+                            .frame(width: 25)
+                        Text("ElectricityUnit")
+                            .foregroundStyle(.white)
+                            .font(.callout)
+                        Spacer()
+                    }
+                }
+                
+            }
+            ZStack {
+                RoundedRectangle(cornerRadius: 30)
+                    .fill(Color(red: 44/255, green: 44/255, blue: 44/255).opacity(0.5))
+                    .frame(height: 128)
+                VStack (alignment: .leading){
+                    HStack {
+                        Spacer()
+                            .frame(width: 25)
+                        Text("ThisMonthCumulativeElectricity")
+                            .foregroundColor(.white)
+                            .bold()
+                    }
+                    Spacer()
+                        .frame(height: 30)
+                    HStack (alignment: .lastTextBaseline){
+                        Spacer()
+                            .frame(width: 25)
+                        Text(currentMonthValue)
+                            .foregroundStyle(Color(red: 202/255, green: 191/255, blue: 244/255))
+                            .font(.largeTitle)
+                        Spacer()
+                            .frame(width: 25)
+                        Text("ElectricityUnit")
+                            .foregroundStyle(.white)
+                            .font(.callout)
+                        Spacer()
+                    }
+                }
+                
+            }
+            ZStack {
+                RoundedRectangle(cornerRadius: 30)
+                    .fill(Color(red: 44/255, green: 44/255, blue: 44/255).opacity(0.5))
+                    .frame(height: 128)
+                VStack (alignment: .leading){
+                    HStack {
+                        Spacer()
+                            .frame(width: 25)
+                        Text("YesterdayAmount")
+                            .foregroundColor(.white)
+                            .bold()
+                    }
+                    Spacer()
+                        .frame(height: 30)
+                    HStack (alignment: .lastTextBaseline){
+                        Spacer()
+                            .frame(width: 25)
+                        Text(yesterdayAmount)
+                            .foregroundStyle(Color(red: 202/255, green: 191/255, blue: 244/255))
+                            .font(.largeTitle)
+                        Spacer()
+                            .frame(width: 25)
+                        Text("CurrencyUnit")
+                            .foregroundStyle(.white)
+                            .font(.callout)
+                        Spacer()
+                    }
+                }
+                
+            }
+            ZStack {
+                RoundedRectangle(cornerRadius: 30)
+                    .fill(Color(red: 44/255, green: 44/255, blue: 44/255).opacity(0.5))
+                    .frame(height: 128)
+                VStack (alignment: .leading){
+                    HStack {
+                        Spacer()
+                            .frame(width: 25)
+                        Text("ThisMonthCumulativeAmount")
+                            .foregroundColor(.white)
+                            .bold()
+                    }
+                    Spacer()
+                        .frame(height: 30)
+                    HStack (alignment: .lastTextBaseline){
+                        Spacer()
+                            .frame(width: 25)
+                        Text(currentMonthAmount)
+                            .foregroundStyle(Color(red: 202/255, green: 191/255, blue: 244/255))
+                            .font(.largeTitle)
+                        Spacer()
+                            .frame(width: 25)
+                        Text("CurrencyUnit")
+                            .foregroundStyle(.white)
+                            .font(.callout)
+                        Spacer()
+                    }
+                }
+                
+            }
+        }
+        .padding()
+    }
+    
+    //MARK: - Assistant Methods
+    
+    func computeElapsedTime(at currentDate: Date) -> TimeInterval {
+        if let startTime = hModel.chagerStartTime, hModel.isRunning {
+            return currentDate.timeIntervalSince(startTime) + accumulatedTime
+        }
+        return accumulatedTime
+    }
+    
+    func timeString(from timeInterval: TimeInterval) -> String {
+        let hours = Int(timeInterval) / 3600
+        let minutes = Int(timeInterval) % 3600 / 60
+        let seconds = Int(timeInterval) % 60
+//        let milliseconds = Int((timeInterval.truncatingRemainder(dividingBy: 1)) * 100)
+        return String(format: "%02d:%02d:%02d", hours, minutes, seconds)
+    }
+    
+    func dateFormatToStr(inputDateSt: String) -> String {
+        // Step 1：先建立輸入格式 DateFormatter
+        let inputFormatter = DateFormatter()
+        inputFormatter.locale = Locale(identifier: "en_US_POSIX")
+        inputFormatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSXXXXX"
+
+        var finalSt: String = ""
+        // Step 2：轉成 Date
+        if let date = inputFormatter.date(from: inputDateSt) {
+
+            // Step 3：建立輸出格式 DateFormatter
+            let outputFormatter = DateFormatter()
+            outputFormatter.locale = Locale(identifier: "zh_TW")
+            outputFormatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
+
+            // Step 4：轉成指定字串格式
+            let result = outputFormatter.string(from: date)
+            finalSt = result
+            print(result) // 👉 2025-11-27 11:14:51
+        }
+        
+        return finalSt
+    }
+
+}
+
+#Preview {
+    HomeInfoView { value in
+        
+    }
+}

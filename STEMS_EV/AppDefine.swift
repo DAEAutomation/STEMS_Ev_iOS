@@ -1,0 +1,40 @@
+//
+//  AppDefine.swift
+//  STEMS_EV
+//
+//  Created by DAE Charles   on 2025/7/24.
+//
+
+
+import Foundation
+import SwiftUI
+
+//Domain
+public let ApiDomain:String = "https://stemsev.dae.tw/"
+
+// Color
+public let grayColor = Color(red: 44/255, green: 44/255, blue: 44/255).opacity(1)
+public let grayColorHalfOpacity = Color(red: 44/255, green: 44/255, blue: 44/255).opacity(0.8)
+
+// MARK: - Request 輔助列舉
+public enum RequestResult {
+    case success
+    case tokenExpired
+    case failure(String)
+}
+
+public enum DeviceMode: Int {
+    case standby = 0      // 待機中
+    case charging = 1     // 充電中
+    case abnormal = 2     // 異常中
+    case shutdown = 3     // 關機
+    case maintenance = 4  // 維護中
+    case standby_free = 5 // 待機中-免費模式
+    case charging_free = 6 // 充電中-免費模式
+}
+
+public func validateInput(_ text: String) -> Bool {
+    // 使用單一正則表達式（較複雜但一次完成）
+    let pattern = "^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9]).+$"
+    return text.range(of: pattern, options: .regularExpression) != nil
+}

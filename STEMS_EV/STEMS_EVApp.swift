@@ -6,12 +6,154 @@
 //
 
 import SwiftUI
+import UserNotifications
+import FirebaseCore
+import FirebaseMessaging
 
 @main
 struct STEMS_EVApp: App {
+    @StateObject private var session = SessionManager()
+    
+    @State private var showSplash = true
+    // 建立 AppDelegate
+    @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            if showSplash {
+                SplashScreenView()
+                    .task {
+                        // 同時執行兩個任務
+                        async let authCheck: () = session.checkRefreshToken()
+                        async let minDelay: () = Task.sleep(nanoseconds: 4_000_000_000)
+                        
+                        // 等待兩者都完成
+                        _ = try? await (authCheck, minDelay)
+                        
+                        // 然後才關閉啟動畫面
+                        withAnimation(.easeOut(duration: 0.5)) {
+                            showSplash = false
+                        }
+                    }
+            } else {
+                Group {
+                    if session.isLoggedIn {
+                        MainTabView()
+                            .environmentObject(session)
+                    } else {
+                        LoginView()
+                            .environmentObject(session)
+                    }
+                }
+                .transition(.opacity)
+                .onAppear {
+                    requestNotificationPermission()
+                }
+            }
+        }
+    }
+    
+    // AppDelegate 處理通知
+    class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate, MessagingDelegate {
+        
+        func application(_ application: UIApplication,
+                         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
+            
+            
+            
+            // 初始化 Firebase
+            FirebaseApp.configure()
+            
+            // 設定 Messaging delegate
+            Messaging.messaging().delegate = self
+            
+            // 設定 delegate 註冊推播通知
+            UNUserNotificationCenter.current().delegate = self
+            
+            // 請求推播權限
+            let authOptions: UNAuthorizationOptions = [.alert, .badge, .sound]
+            UNUserNotificationCenter.current().requestAuthorization(
+                options: authOptions,
+                completionHandler: { granted, error in
+                    if granted {
+                        print("推播權限已授予")
+                    }
+                }
+            )
+            
+            // 註冊遠端推播 (這會觸發 didRegisterForRemoteNotificationsWithDeviceToken)
+            application.registerForRemoteNotifications()
+            
+            return true
+        }
+        
+        // 重要：當取得 APNS token 時，將它傳給 Firebase
+        func application(_ application: UIApplication,
+                         didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+            
+            print("APNS token received")
+            
+            // 將 APNS token 設定給 Firebase Messaging
+            Messaging.messaging().apnsToken = deviceToken
+        }
+        
+        // 處理註冊失敗
+        func application(_ application: UIApplication,
+                         didFailToRegisterForRemoteNotificationsWithError error: Error) {
+            print("Failed to register for remote notifications: \(error)")
+        }
+        
+        // MARK: - MessagingDelegate
+        
+        func messaging(_ messaging: Messaging, didReceiveRegistrationToken fcmToken: String?) {
+            print("FCM registration token: \(String(describing: fcmToken))")
+            
+            // 這裡可以將 token 發送到後端
+            if let token = fcmToken {
+                Task {
+                    // 呼叫你的 sendFCMToken 方法
+                }
+            }
+        }
+        
+        // 讓通知在前景顯示
+        func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                    willPresent notification: UNNotification,
+                                    withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+            
+            print("🔔 前景通知觸發: \(notification.request.content.title)")
+            
+            // iOS 14+
+            completionHandler([.banner, .sound, .badge])
+        }
+        
+        // 點擊通知時
+        func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                    didReceive response: UNNotificationResponse,
+                                    withCompletionHandler completionHandler: @escaping () -> Void) {
+            
+            print("👆 使用者點擊通知")
+            completionHandler()
+        }
+    }
+    
+    
+    // 啟動時請求通知權限
+    private func requestNotificationPermission() {
+        let center = UNUserNotificationCenter.current()
+        center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, error in
+            if let error = error {
+                print("授權錯誤：\(error.localizedDescription)")
+                return
+            }
+            
+            if granted {
+                print("使用者允許通知 ✅")
+                DispatchQueue.main.async {
+                    UIApplication.shared.registerForRemoteNotifications()
+                }
+            } else {
+                print("使用者拒絕通知 ❌")
+            }
         }
     }
 }

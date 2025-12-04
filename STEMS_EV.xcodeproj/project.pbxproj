@@ -6,8 +6,20 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		AD0B3B5C2E84E77500B9FA74 /* KeychainSwift in Frameworks */ = {isa = PBXBuildFile; productRef = AD0B3B5B2E84E77500B9FA74 /* KeychainSwift */; };
+		AD2AFD152ED0459000D2CC25 /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = AD2AFD142ED0459000D2CC25 /* FirebaseAnalytics */; };
+		AD2AFD172ED0459000D2CC25 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = AD2AFD162ED0459000D2CC25 /* FirebaseMessaging */; };
+		AD6497122E7E78EB00D5332E /* MBProgressHUD in Frameworks */ = {isa = PBXBuildFile; productRef = AD6497112E7E78EB00D5332E /* MBProgressHUD */; };
+		AD6497932E838A7D00D5332E /* CryptoSwift in Frameworks */ = {isa = PBXBuildFile; productRef = AD6497922E838A7D00D5332E /* CryptoSwift */; };
+		AD67B4ED2E950D66007CD15C /* CocoaMQTT in Frameworks */ = {isa = PBXBuildFile; productRef = AD67B4EC2E950D66007CD15C /* CocoaMQTT */; };
+		AD67B4EF2E950D66007CD15C /* CocoaMQTTWebSocket in Frameworks */ = {isa = PBXBuildFile; productRef = AD67B4EE2E950D66007CD15C /* CocoaMQTTWebSocket */; };
+		ADEC03422EA23A7D000800B8 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = ADEC03412EA23A7D000800B8 /* AppIcon.icon */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		AD8591FF2E30CDC600B512CC /* STEMS_EV.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = STEMS_EV.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		ADEC03412EA23A7D000800B8 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -23,6 +35,13 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AD67B4EF2E950D66007CD15C /* CocoaMQTTWebSocket in Frameworks */,
+				AD67B4ED2E950D66007CD15C /* CocoaMQTT in Frameworks */,
+				AD2AFD172ED0459000D2CC25 /* FirebaseMessaging in Frameworks */,
+				AD2AFD152ED0459000D2CC25 /* FirebaseAnalytics in Frameworks */,
+				AD0B3B5C2E84E77500B9FA74 /* KeychainSwift in Frameworks */,
+				AD6497122E7E78EB00D5332E /* MBProgressHUD in Frameworks */,
+				AD6497932E838A7D00D5332E /* CryptoSwift in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -34,6 +53,7 @@
 			children = (
 				AD8592012E30CDC600B512CC /* STEMS_EV */,
 				AD8592002E30CDC600B512CC /* Products */,
+				ADEC03412EA23A7D000800B8 /* AppIcon.icon */,
 			);
 			sourceTree = "<group>";
 		};
@@ -65,6 +85,13 @@
 			);
 			name = STEMS_EV;
 			packageProductDependencies = (
+				AD6497112E7E78EB00D5332E /* MBProgressHUD */,
+				AD6497922E838A7D00D5332E /* CryptoSwift */,
+				AD0B3B5B2E84E77500B9FA74 /* KeychainSwift */,
+				AD67B4EC2E950D66007CD15C /* CocoaMQTT */,
+				AD67B4EE2E950D66007CD15C /* CocoaMQTTWebSocket */,
+				AD2AFD142ED0459000D2CC25 /* FirebaseAnalytics */,
+				AD2AFD162ED0459000D2CC25 /* FirebaseMessaging */,
 			);
 			productName = STEMS_EV;
 			productReference = AD8591FF2E30CDC600B512CC /* STEMS_EV.app */;
@@ -91,9 +118,17 @@
 			knownRegions = (
 				en,
 				Base,
+				"zh-Hant",
 			);
 			mainGroup = AD8591F62E30CDC600B512CC;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				AD6497102E7E78EB00D5332E /* XCRemoteSwiftPackageReference "MBProgressHUD" */,
+				AD6497912E838A7D00D5332E /* XCRemoteSwiftPackageReference "CryptoSwift" */,
+				AD0B3B5A2E84E77500B9FA74 /* XCRemoteSwiftPackageReference "keychain-swift" */,
+				AD67B4EB2E950D66007CD15C /* XCRemoteSwiftPackageReference "CocoaMQTT" */,
+				AD2AFD132ED0459000D2CC25 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = AD8592002E30CDC600B512CC /* Products */;
 			projectDirPath = "";
@@ -109,6 +144,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				ADEC03422EA23A7D000800B8 /* AppIcon.icon in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -251,16 +287,21 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = STEMS_EV/STEMS_EV.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 10;
 				DEVELOPMENT_TEAM = GRV8UPTTB3;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "STEMS-EV-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "STEMS EV";
+				INFOPLIST_KEY_NSCameraUsageDescription = "We need to access your camera for scanning QR code";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "以Touch ID/Face ID 登入App";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				IPHONEOS_DEPLOYMENT_TARGET = 16;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -280,16 +321,21 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = STEMS_EV/STEMS_EV.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 10;
 				DEVELOPMENT_TEAM = GRV8UPTTB3;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "STEMS-EV-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "STEMS EV";
+				INFOPLIST_KEY_NSCameraUsageDescription = "We need to access your camera for scanning QR code";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "以Touch ID/Face ID 登入App";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				IPHONEOS_DEPLOYMENT_TARGET = 16;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -326,6 +372,87 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		AD0B3B5A2E84E77500B9FA74 /* XCRemoteSwiftPackageReference "keychain-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/evgenyneu/keychain-swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 24.0.0;
+			};
+		};
+		AD2AFD132ED0459000D2CC25 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 12.6.0;
+			};
+		};
+		AD6497102E7E78EB00D5332E /* XCRemoteSwiftPackageReference "MBProgressHUD" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/jdg/MBProgressHUD.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.2.0;
+			};
+		};
+		AD6497912E838A7D00D5332E /* XCRemoteSwiftPackageReference "CryptoSwift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/krzyzanowskim/CryptoSwift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.9.0;
+			};
+		};
+		AD67B4EB2E950D66007CD15C /* XCRemoteSwiftPackageReference "CocoaMQTT" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/emqx/CocoaMQTT";
+			requirement = {
+				kind = exactVersion;
+				version = 2.1.6;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		AD0B3B5B2E84E77500B9FA74 /* KeychainSwift */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AD0B3B5A2E84E77500B9FA74 /* XCRemoteSwiftPackageReference "keychain-swift" */;
+			productName = KeychainSwift;
+		};
+		AD2AFD142ED0459000D2CC25 /* FirebaseAnalytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AD2AFD132ED0459000D2CC25 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAnalytics;
+		};
+		AD2AFD162ED0459000D2CC25 /* FirebaseMessaging */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AD2AFD132ED0459000D2CC25 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseMessaging;
+		};
+		AD6497112E7E78EB00D5332E /* MBProgressHUD */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AD6497102E7E78EB00D5332E /* XCRemoteSwiftPackageReference "MBProgressHUD" */;
+			productName = MBProgressHUD;
+		};
+		AD6497922E838A7D00D5332E /* CryptoSwift */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AD6497912E838A7D00D5332E /* XCRemoteSwiftPackageReference "CryptoSwift" */;
+			productName = CryptoSwift;
+		};
+		AD67B4EC2E950D66007CD15C /* CocoaMQTT */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AD67B4EB2E950D66007CD15C /* XCRemoteSwiftPackageReference "CocoaMQTT" */;
+			productName = CocoaMQTT;
+		};
+		AD67B4EE2E950D66007CD15C /* CocoaMQTTWebSocket */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AD67B4EB2E950D66007CD15C /* XCRemoteSwiftPackageReference "CocoaMQTT" */;
+			productName = CocoaMQTTWebSocket;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = AD8591F72E30CDC600B512CC /* Project object */;
 }
