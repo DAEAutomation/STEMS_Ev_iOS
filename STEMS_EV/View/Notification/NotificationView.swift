@@ -66,7 +66,7 @@ struct NotificationView: View {
                                         VStack (alignment: .leading){
                                             Spacer()
                                                 .frame(height: 15)
-                                            Text(notificationArray[index].timestamp ?? "")
+                                            Text(formatISODate(notificationArray[index].timestamp ?? ""))
                                                 .font(.callout)
                                                 .foregroundStyle(Color.white)
                                             Spacer()
@@ -156,6 +156,21 @@ struct NotificationView: View {
             }
             .animation(.easeInOut, value: showAlertView)
         }
+    }
+    
+    fileprivate func formatISODate(_ isoString: String) -> String {
+        let isoFormatter = ISO8601DateFormatter()
+        isoFormatter.formatOptions = [.withInternetDateTime]
+        
+        guard let date = isoFormatter.date(from: isoString) else {
+            return ""
+        }
+        
+        let dateFormatter = DateFormatter()
+        dateFormatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        dateFormatter.timeZone = .current
+        
+        return dateFormatter.string(from: date)
     }
 }
 
