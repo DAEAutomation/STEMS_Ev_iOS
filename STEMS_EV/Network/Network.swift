@@ -36,6 +36,26 @@ struct NetworkController {
         case networkError(Error)
     }
     
+    //MARK: - Service Check
+    
+    func serviceCheck() async throws -> EvServiceChecck {
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.httpBody = "d=service-check&app-id=com.dae.STEMS-EV".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvServiceChecck.self, from: data)
+            return parseData
+            
+        }catch let error as DecodingError {
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            throw NetworkError.networkError(error)
+        }
+    }
+    
     
     //MARK: - 註冊
     

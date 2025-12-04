@@ -13,6 +13,7 @@ import FirebaseMessaging
 @main
 struct STEMS_EVApp: App {
     @StateObject private var session = SessionManager()
+    @StateObject private var versionManager = VersionManager()
     
     @State private var showSplash = true
     // 建立 AppDelegate
@@ -23,11 +24,12 @@ struct STEMS_EVApp: App {
                 SplashScreenView()
                     .task {
                         // 同時執行兩個任務
+                        async let versionCheck: () = versionManager.checkVersion()
                         async let authCheck: () = session.checkRefreshToken()
                         async let minDelay: () = Task.sleep(nanoseconds: 4_000_000_000)
                         
-                        // 等待兩者都完成
-                        _ = try? await (authCheck, minDelay)
+                        // 等待三者都完成
+                        _ = try? await (versionCheck, authCheck, minDelay)
                         
                         // 然後才關閉啟動畫面
                         withAnimation(.easeOut(duration: 0.5)) {
@@ -48,7 +50,22 @@ struct STEMS_EVApp: App {
                 .onAppear {
                     requestNotificationPermission()
                 }
+                .overlay {
+                    if versionManager.shouldForceUpdate {
+                        // Alert 本體
+                        ForceUpdateView(
+                            message: versionManager.updateMessage,
+                            onUpdate: {
+                                openAppStore()
+                            }
+                        )
+                        .transition(.opacity)
+                        .zIndex(1) // 確保在最上層
+                    }
+                }
+                .animation(.easeInOut, value: versionManager.shouldForceUpdate)
             }
+            
         }
     }
     
@@ -155,5 +172,14 @@ struct STEMS_EVApp: App {
                 print("使用者拒絕通知 ❌")
             }
         }
+    }
+    
+    private func openAppStore() {
+        versionManager.shouldForceUpdate = false
+        guard let appID = Bundle.main.infoDictionary?["APP_STORE_ID"] as? String,
+              let url = URL(string: "itms-apps://itunes.apple.com/app/id\(appID)") else {
+            return
+        }
+        UIApplication.shared.open(url)
     }
 }
