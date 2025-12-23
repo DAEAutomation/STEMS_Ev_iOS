@@ -49,6 +49,9 @@ struct HomeInfoView: View {
 
     @State private var accumulatedTime: TimeInterval = 0
     @State private var finishChargerFlag: Bool = false
+    
+    @State private var powerOnFlag: Bool = false
+    @State private var powerOffFlag: Bool = false
 
     @EnvironmentObject var session: SessionManager
     private let authManager = AuthenticationManager.shared
@@ -327,6 +330,7 @@ struct HomeInfoView: View {
                                                     showAlertView = false
                                                     hModel.mqttConnect()
                                                     isPasswordPowerOnShowingBottomSheet = false
+                                                    powerOnFlag = true
                                                     showTabBar(true)
                                                 }
                                             }
@@ -423,6 +427,7 @@ struct HomeInfoView: View {
                                                     showAlertView = false
                                                     hModel.mqttConnect()
                                                     isPasswordPowerOffShowingBottomSheet = false
+                                                    powerOffFlag = true
                                                     showTabBar(true)
                                                 }
                                             }
@@ -492,6 +497,7 @@ struct HomeInfoView: View {
                                             withAnimation {
                                                 showAlertView = false
                                                 isBiometricsPowerOnShowingBottomSheet = false
+                                                powerOnFlag = true
                                                 showTabBar(true)
                                             }
                                         }
@@ -571,6 +577,7 @@ struct HomeInfoView: View {
                                             withAnimation {
                                                 showAlertView = false
                                                 isBiometricsPowerOffShowingBottomSheet = false
+                                                powerOffFlag = true
                                                 showTabBar(true)
                                             }
                                         }
@@ -913,6 +920,7 @@ struct HomeInfoView: View {
             }
             .onChange(of: hModel.mode) { newValue in
                 print("newValue = \(newValue)")
+                //充電中 -> 充電完成
                 if (previousMode == 1 || previousMode == 6) && previousMode != newValue {
                     showChargerFinishAlertView = true
                     finishDateTime = dateFormatToStr(inputDateSt: hModel.timestampValue)
@@ -921,6 +929,12 @@ struct HomeInfoView: View {
                     averagePower = String(format: "%.1f",hModel.computeAveragePower(energyKWh: Double(powerConsumption) ?? 0.0, duration: currentStartChagerTimeDuration))
                     finishChargerFlag = false
                     
+                }
+                // 關機
+                if newValue == 3 {
+                    powerOffFlag = false
+                }else{
+                    powerOnFlag = false
                 }
                 previousMode = newValue
                 currentStartChagerTime = hModel.chagerStartTimeStr
@@ -949,6 +963,28 @@ struct HomeInfoView: View {
                 }
             }
             .animation(.easeInOut, value: showChargerFinishAlertView)
+            
+            // 用 overlay 蓋在最上層
+            .overlay {
+                if powerOffFlag {
+                    // Alert 本體
+                    AlertView(alertMessage: "ClosingCharger".localized())
+                        .transition(.opacity) // 動畫效果
+                        .zIndex(1) // 確保在最上層
+                }
+            }
+            .animation(.easeInOut, value: powerOffFlag)
+            
+            // 用 overlay 蓋在最上層
+            .overlay {
+                if powerOnFlag {
+                    // Alert 本體
+                    AlertView(alertMessage: "OpeningCharger".localized())
+                        .transition(.opacity) // 動畫效果
+                        .zIndex(1) // 確保在最上層
+                }
+            }
+            .animation(.easeInOut, value: powerOnFlag)
         }
     }
     
