@@ -985,7 +985,7 @@ struct HomeInfoView: View {
                                     .frame(width: 25)
                                 Image("MainPiggyBank")
                                     .foregroundStyle(Color.white)
-                                Text("$\(hModel.creditValue)")
+                                Text("$\(formatAmount(Double(hModel.creditValue) ?? 0.0))")
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                 Spacer()
@@ -1084,7 +1084,7 @@ struct HomeInfoView: View {
                                     .foregroundStyle(Color.white)
                                 Spacer()
                                     .frame(width: 15)
-                                Text("$\(hModel.creditValue)")
+                                Text("$\(formatAmount(Double(hModel.creditValue) ?? 0.0))")
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                 
@@ -1187,7 +1187,7 @@ struct HomeInfoView: View {
                                     .frame(width: 25)
                                 Image("MainPiggyBank")
                                     .foregroundStyle(Color.white)
-                                Text("$\(hModel.creditValue)")
+                                Text("$\(formatAmount(Double(hModel.creditValue) ?? 0.0))")
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                 Spacer()
@@ -1284,7 +1284,7 @@ struct HomeInfoView: View {
                                     .frame(width: 25)
                                 Image("MainPiggyBank")
                                     .foregroundStyle(Color.white)
-                                Text("$\(hModel.creditValue)")
+                                Text("$\(formatAmount(Double(hModel.creditValue) ?? 0.0))")
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                 Spacer()
@@ -1375,7 +1375,7 @@ struct HomeInfoView: View {
                                     .frame(width: 25)
                                 Image("MainPiggyBank")
                                     .foregroundStyle(Color.white)
-                                Text("$\(hModel.creditValue)")
+                                Text("$\(formatAmount(Double(hModel.creditValue) ?? 0.0))")
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                 Spacer()
@@ -1453,7 +1453,7 @@ struct HomeInfoView: View {
                                     .frame(width: 25)
                                 Image("MainPiggyBank")
                                     .foregroundStyle(Color.white)
-                                Text("$\(hModel.creditValue)")
+                                Text("$\(formatAmount(Double(hModel.creditValue) ?? 0.0))")
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                 Spacer()
@@ -1551,7 +1551,7 @@ struct HomeInfoView: View {
                                     .foregroundStyle(Color.white)
                                 Spacer()
                                     .frame(width: 15)
-                                Text("$\(hModel.creditValue)")
+                                Text("$\(formatAmount(Double(hModel.creditValue) ?? 0.0))")
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                 
@@ -2020,6 +2020,15 @@ struct HomeInfoView: View {
         }
         
         return finalSt
+    }
+    
+    func formatAmount(_ value: Double) -> String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.groupingSeparator = ","
+        formatter.maximumFractionDigits = 2
+        formatter.minimumFractionDigits = 0
+        return formatter.string(from: NSNumber(value: value)) ?? "\(value)"
     }
 
 }

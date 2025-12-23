@@ -86,7 +86,7 @@ struct CreditBindingView: View {
                             .font(.title)
                             .bold()
                             .foregroundStyle(.white)
-                        Text("$\(dModel.creditValue)")
+                        Text("$\(formatAmount(Double(dModel.creditValue) ?? 0.0))")
                             .font(.title)
                             .bold()
                             .foregroundStyle(.white)
@@ -183,7 +183,7 @@ struct CreditBindingView: View {
                             .font(.title)
                             .bold()
                             .foregroundStyle(.white)
-                        Text("$\(dModel.creditValue)")
+                        Text("$\(formatAmount(Double(dModel.creditValue) ?? 0.0))")
                             .font(.title)
                             .bold()
                             .foregroundStyle(.white)
@@ -320,6 +320,15 @@ struct CreditBindingView: View {
             }
         }
         .animation(.easeInOut, value: showAlertView)
+    }
+    
+    fileprivate func formatAmount(_ value: Double) -> String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.groupingSeparator = ","
+        formatter.maximumFractionDigits = 2
+        formatter.minimumFractionDigits = 0
+        return formatter.string(from: NSNumber(value: value)) ?? "\(value)"
     }
 }
 
