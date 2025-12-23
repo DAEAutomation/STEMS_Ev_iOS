@@ -39,7 +39,6 @@ struct HomeInfoView: View {
     @State private var powerConsumption: String = ""
     @State private var averagePower: String = ""
     @State private var deductedAmount: String = ""
-    @State private var rate:String = ""
     @State private var todayValue:String = ""
     @State private var todayAmount:String = ""
     @State private var yesterdayValue:String = ""
@@ -248,7 +247,6 @@ struct HomeInfoView: View {
                             }
                         }else{
                             if electricityUsageResult.isSuccess {
-                                rate = electricityUsageResult.usageData?.rate ?? "0.0"
                                 todayValue = electricityUsageResult.usageData?.consumption?.today_value ?? ""
                                 todayAmount = electricityUsageResult.usageData?.consumption?.today_amount ?? ""
                                 yesterdayValue = electricityUsageResult.usageData?.consumption?.yesterday_value ?? ""
@@ -871,7 +869,6 @@ struct HomeInfoView: View {
                                 }
                                 let electricityUsageResult = await hModel.electricityUsageData(aDeviceCode: currentSelectDeviceCode)
                                 if electricityUsageResult.isSuccess {
-                                    rate = electricityUsageResult.usageData?.rate ?? "0.0"
                                     todayValue = electricityUsageResult.usageData?.consumption?.today_value ?? ""
                                     todayAmount = electricityUsageResult.usageData?.consumption?.today_amount ?? ""
                                     yesterdayValue = electricityUsageResult.usageData?.consumption?.yesterday_value ?? ""
@@ -1676,7 +1673,7 @@ struct HomeInfoView: View {
                         HStack (alignment: .lastTextBaseline){
                             Spacer()
                                 .frame(width: 20)
-                            Text(hModel.meterPowerValue)
+                            Text(processkWh(valueString: hModel.meterPowerValue))
                                 .foregroundStyle(.white)
                                 .font(.largeTitle)
                             Spacer()
@@ -1732,7 +1729,7 @@ struct HomeInfoView: View {
                         HStack (alignment: .lastTextBaseline){
                             Spacer()
                                 .frame(width: 20)
-                            Text(hModel.meterUseValue)
+                            Text(processkWh(valueString: hModel.meterUseValue))
                                 .foregroundStyle(.white)
                                 .font(.largeTitle)
                             Spacer()
@@ -1759,7 +1756,7 @@ struct HomeInfoView: View {
                         HStack (alignment: .lastTextBaseline){
                             Spacer()
                                 .frame(width: 25)
-                            Text(hModel.computeEstimatedAmount(rate: rate, meterUse: hModel.meterUseValue))
+                            Text(processAmount(valueString: hModel.computeEstimatedAmount(rate: hModel.rateValue, meterUse: hModel.meterUseValue)))
                                 .foregroundStyle(.white)
                                 .font(.largeTitle)
                             Spacer()
@@ -1860,7 +1857,7 @@ struct HomeInfoView: View {
                     Spacer()
                         .frame(height: 20)
                     HStack (alignment: .lastTextBaseline){
-                        Text(todayValue)
+                        Text(processkWh(valueString: todayValue))
                             .foregroundStyle(.white)
                             .font(.largeTitle)
                         Text("ElectricityUnit")
@@ -1876,7 +1873,7 @@ struct HomeInfoView: View {
                     Spacer()
                         .frame(height: 20)
                     HStack (alignment: .lastTextBaseline){
-                        Text(todayAmount)
+                        Text(processAmount(valueString: todayAmount))
                             .foregroundStyle(.white)
                             .font(.largeTitle)
                         Text("CurrencyUnit")
@@ -1910,7 +1907,7 @@ struct HomeInfoView: View {
                     HStack (alignment: .lastTextBaseline){
                         Spacer()
                             .frame(width: 25)
-                        Text(yesterdayValue)
+                        Text(processkWh(valueString: yesterdayValue))
                             .foregroundStyle(Color(red: 202/255, green: 191/255, blue: 244/255))
                             .font(.largeTitle)
                         Spacer()
@@ -1940,7 +1937,7 @@ struct HomeInfoView: View {
                     HStack (alignment: .lastTextBaseline){
                         Spacer()
                             .frame(width: 25)
-                        Text(currentMonthValue)
+                        Text(processkWh(valueString: currentMonthValue))
                             .foregroundStyle(Color(red: 202/255, green: 191/255, blue: 244/255))
                             .font(.largeTitle)
                         Spacer()
@@ -1970,7 +1967,7 @@ struct HomeInfoView: View {
                     HStack (alignment: .lastTextBaseline){
                         Spacer()
                             .frame(width: 25)
-                        Text(yesterdayAmount)
+                        Text(processAmount(valueString: yesterdayAmount))
                             .foregroundStyle(Color(red: 202/255, green: 191/255, blue: 244/255))
                             .font(.largeTitle)
                         Spacer()
@@ -2000,7 +1997,7 @@ struct HomeInfoView: View {
                     HStack (alignment: .lastTextBaseline){
                         Spacer()
                             .frame(width: 25)
-                        Text(currentMonthAmount)
+                        Text(processAmount(valueString: currentMonthAmount ))
                             .foregroundStyle(Color(red: 202/255, green: 191/255, blue: 244/255))
                             .font(.largeTitle)
                         Spacer()
@@ -2065,6 +2062,46 @@ struct HomeInfoView: View {
         formatter.maximumFractionDigits = 2
         formatter.minimumFractionDigits = 0
         return formatter.string(from: NSNumber(value: value)) ?? "\(value)"
+    }
+    
+    //處理金額顯示 (四捨五入，但小於1時無需四捨五入直接小數點兩位顯示即可)
+    fileprivate func processAmount(valueString:String) -> String {
+        guard let value = Double(valueString) else {
+            return "0"
+        }
+        
+        let formatter = NumberFormatter()
+        formatter.usesGroupingSeparator = true
+        formatter.groupingSeparator = ","
+        formatter.decimalSeparator = "."
+        formatter.locale = Locale(identifier: "en")
+        
+        if value >= 1 {
+            // 大於等於 1：四捨五入到整數
+            // 顯示整數，帶千分位
+            formatter.minimumFractionDigits = 0
+            formatter.maximumFractionDigits = 0
+            return formatter.string(from: NSNumber(value: value)) ?? "0"
+        } else if value > 0 {
+            // 大於 0 但小於 1：顯示小數點後兩位
+            // 顯示小數點後兩位，帶千分位
+            formatter.minimumFractionDigits = 0
+            formatter.maximumFractionDigits = 2
+            return formatter.string(from: NSNumber(value: value)) ?? "0"
+        } else {
+            // 等於 0
+            return "0"
+        }
+    }
+    
+    //處理度數顯示 小數點一位，無條件捨去
+    fileprivate func processkWh(valueString:String) -> String {
+        guard let value = Double(valueString) else {
+            return "0"
+        }
+        let result = floor(value * 10) / 10
+        
+        return String(result)
     }
 
 }
