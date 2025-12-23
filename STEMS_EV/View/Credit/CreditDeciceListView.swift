@@ -162,6 +162,8 @@ struct CreditDeciceListView: View {
                             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                 withAnimation {
                                     showAlertView = false
+                                    dismiss()
+                                    dismissAction()
                                 }
                             }
                         }
