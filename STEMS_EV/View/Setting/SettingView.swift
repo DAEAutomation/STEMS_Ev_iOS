@@ -377,7 +377,7 @@ struct SettingView: View {
                 .padding(.bottom)
             }
             .navigationDestination(isPresented: $goNextPageByName) {
-                ChangeNameView() // 跳轉至『變更名稱』頁面
+                ChangeNameView(accountName: sModel.getAccountName()) // 跳轉至『變更名稱』頁面
             }
             .navigationDestination(isPresented: $goNextPageByAuthentication) {
 //                ChangePwView() // 跳轉至『變更密碼』頁面
