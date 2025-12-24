@@ -68,8 +68,8 @@ struct HomeInfoView: View {
         let totalSpacing: CGFloat = spacing * 3 // 兩個間距加左右邊距
         let availableWidth = screenWidth - totalSpacing
         
-        let firstColumnWidth = availableWidth * 0.47  // 40%
-        let secondColumnWidth = availableWidth * 0.53 // 60%
+        let firstColumnWidth = availableWidth * 0.46  // 40%
+        let secondColumnWidth = availableWidth * 0.57 // 60%
         
         return [
             GridItem(.fixed(firstColumnWidth), spacing: spacing),
@@ -981,7 +981,7 @@ struct HomeInfoView: View {
             .overlay {
                 if powerOffFlag {
                     // Alert 本體
-                    AlertView(alertMessage: "ClosingCharger".localized())
+                    AlertLoadingView(alertMessage: "ClosingCharger".localized())
                         .transition(.opacity) // 動畫效果
                         .zIndex(1) // 確保在最上層
                 }
@@ -992,7 +992,7 @@ struct HomeInfoView: View {
             .overlay {
                 if powerOnFlag {
                     // Alert 本體
-                    AlertView(alertMessage: "OpeningCharger".localized())
+                    AlertLoadingView(alertMessage: "OpeningCharger".localized())
                         .transition(.opacity) // 動畫效果
                         .zIndex(1) // 確保在最上層
                 }
@@ -1067,7 +1067,7 @@ struct HomeInfoView: View {
                             }
                         }
                         Spacer()
-                            .frame(width: 110)
+                            .frame(width: 100)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -1169,7 +1169,7 @@ struct HomeInfoView: View {
                             }
                         }
                         Spacer()
-                            .frame(width: 110)
+                            .frame(width: 100)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -1273,7 +1273,7 @@ struct HomeInfoView: View {
                             }
                         }
                         Spacer()
-                            .frame(width: 110)
+                            .frame(width: 100)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -1341,11 +1341,12 @@ struct HomeInfoView: View {
                                     .frame(width: 25)
                                 Image("MainPiggyBank")
                                     .foregroundStyle(Color.white)
+                                Spacer()
+                                    .frame(width: 15)
                                 Text("$\(formatAmount(Double(hModel.creditValue) ?? 0.0))")
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                 Spacer()
-                                    .frame(width: 30)
                                 Button(action: {
                                     withAnimation {
                                         goNextCreditPage = true
@@ -1372,7 +1373,7 @@ struct HomeInfoView: View {
                             }
                         }
                         Spacer()
-                            .frame(width: 150)
+                            .frame(width: 100)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -1465,7 +1466,7 @@ struct HomeInfoView: View {
                             }
                         }
                         Spacer()
-                            .frame(width: 110)
+                            .frame(width: 100)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -1545,7 +1546,7 @@ struct HomeInfoView: View {
                             }
                         }
                         Spacer()
-                            .frame(width: 110)
+                            .frame(width: 100)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -1646,7 +1647,7 @@ struct HomeInfoView: View {
                             }
                         }
                         Spacer()
-                            .frame(width: 110)
+                            .frame(width: 100)
                     }
                     Spacer()
                         .frame(height: 50)
