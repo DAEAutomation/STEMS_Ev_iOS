@@ -61,6 +61,22 @@ struct HomeInfoView: View {
         GridItem(.flexible())
     ]
     
+    //充電中的兩欄位設定(4.7:5.3)
+    @State private var screenWidth: CGFloat = UIScreen.main.bounds.width
+    var columnsByChargingPower: [GridItem] {
+        let spacing: CGFloat = 20 // 你目前的 spacing
+        let totalSpacing: CGFloat = spacing * 3 // 兩個間距加左右邊距
+        let availableWidth = screenWidth - totalSpacing
+        
+        let firstColumnWidth = availableWidth * 0.47  // 40%
+        let secondColumnWidth = availableWidth * 0.53 // 60%
+        
+        return [
+            GridItem(.fixed(firstColumnWidth), spacing: spacing),
+            GridItem(.fixed(secondColumnWidth), spacing: spacing)
+        ]
+    }
+    
     
     
     var body: some View {
@@ -1009,6 +1025,8 @@ struct HomeInfoView: View {
                     
                     // <-----金額及儲值----->
                     HStack {
+                        Spacer()
+                            .frame(width: 10)
                         ZStack {
                             RoundedRectangle(cornerRadius: 30)
                                 .fill(grayColorHalfOpacity)
@@ -1106,6 +1124,8 @@ struct HomeInfoView: View {
                     
                     // <-----金額及儲值----->
                     HStack {
+                        Spacer()
+                            .frame(width: 10)
                         ZStack {
                             RoundedRectangle(cornerRadius: 30)
                                 .fill(grayColorHalfOpacity)
@@ -1211,6 +1231,8 @@ struct HomeInfoView: View {
                     
                     // <-----金額及儲值----->
                     HStack {
+                        Spacer()
+                            .frame(width: 10)
                         ZStack {
                             RoundedRectangle(cornerRadius: 30)
                                 .fill(grayColorHalfOpacity)
@@ -1308,6 +1330,8 @@ struct HomeInfoView: View {
                     
                     // <-----金額及儲值----->
                     HStack {
+                        Spacer()
+                            .frame(width: 10)
                         ZStack {
                             RoundedRectangle(cornerRadius: 30)
                                 .fill(grayColorHalfOpacity)
@@ -1399,6 +1423,8 @@ struct HomeInfoView: View {
                     
                     // <-----金額及儲值----->
                     HStack {
+                        Spacer()
+                            .frame(width: 10)
                         ZStack {
                             RoundedRectangle(cornerRadius: 30)
                                 .fill(grayColorHalfOpacity)
@@ -1477,6 +1503,8 @@ struct HomeInfoView: View {
                     
                     // <-----金額及儲值----->
                     HStack {
+                        Spacer()
+                            .frame(width: 10)
                         ZStack {
                             RoundedRectangle(cornerRadius: 30)
                                 .fill(grayColorHalfOpacity)
@@ -1573,6 +1601,8 @@ struct HomeInfoView: View {
                     
                     // <-----金額及儲值----->
                     HStack {
+                        Spacer()
+                            .frame(width: 10)
                         ZStack {
                             RoundedRectangle(cornerRadius: 30)
                                 .fill(grayColorHalfOpacity)
@@ -1653,12 +1683,13 @@ struct HomeInfoView: View {
     
     //充電中 用電資訊View
     fileprivate func chargingPowerInfoView () -> some View {
+        
         ZStack {
             RoundedRectangle(cornerRadius: 30)
                 .fill(grayColorHalfOpacity)
                 .frame(height: 300)
             
-            LazyVGrid(columns: columns, spacing: 20) {
+            LazyVGrid(columns: columnsByChargingPower, spacing: 20) {
                 ZStack {
                     VStack (alignment: .leading){
                         HStack {
@@ -1733,7 +1764,7 @@ struct HomeInfoView: View {
                                 .foregroundStyle(.white)
                                 .font(.largeTitle)
                             Spacer()
-                                .frame(width: 20)
+                                .frame(width: 15)
                             Text("ElectricityUnit")
                                 .foregroundStyle(.white)
                                 .font(.callout)
