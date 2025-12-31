@@ -77,7 +77,12 @@ struct MainTabView: View {
             ZStack {
                 Spacer()
                 RoundedRectangle(cornerRadius: 60)
-                    .fill(Color(red: 146/255, green: 146/255, blue: 146/255).opacity(0.8))
+                    .fill(Color(red: 146/255, green: 146/255, blue: 146/255).opacity(0.3))
+                    .background {
+                        RoundedRectangle(cornerRadius: 60)
+                            .fill(.ultraThinMaterial)
+                            .opacity(0.95)
+                    }
                     .frame(height: 60)
 
                 HStack {
@@ -127,7 +132,12 @@ struct MainTabView: View {
             ZStack {
                 Spacer()
                 RoundedRectangle(cornerRadius: 60)
-                    .fill(Color(red: 146/255, green: 146/255, blue: 146/255).opacity(0.8))
+                    .fill(Color(red: 146/255, green: 146/255, blue: 146/255).opacity(0.3))
+                    .background {
+                        RoundedRectangle(cornerRadius: 60)
+                            .fill(.ultraThinMaterial)
+                            .opacity(0.95)
+                    }
                     .frame(height: 60)
 
                 HStack {
@@ -179,7 +189,12 @@ struct MainTabView: View {
             ZStack {
                 Spacer()
                 RoundedRectangle(cornerRadius: 60)
-                    .fill(Color(red: 146/255, green: 146/255, blue: 146/255).opacity(0.8))
+                    .fill(Color(red: 146/255, green: 146/255, blue: 146/255).opacity(0.3))
+                    .background {
+                        RoundedRectangle(cornerRadius: 60)
+                            .fill(.ultraThinMaterial)
+                            .opacity(0.95)
+                    }
                     .frame(height: 60)
 
                 HStack {

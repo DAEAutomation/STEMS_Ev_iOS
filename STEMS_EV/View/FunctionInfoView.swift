@@ -243,7 +243,7 @@ struct FunctionInfoView: View {
                                 .frame(height: 60)
                         }
                     }
-                    .padding(.bottom)
+//                    .padding(.bottom)
                 }
             }
             .navigationDestination(isPresented: $goNextDevicePage) {

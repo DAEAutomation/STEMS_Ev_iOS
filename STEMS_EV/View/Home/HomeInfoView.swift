@@ -213,7 +213,7 @@ struct HomeInfoView: View {
                             
                         }
                     }
-                    .padding(.bottom)
+//                    .padding(.bottom)
                 }
                 .navigationDestination(isPresented: $goNextCreditPage) {
                     CreditBindingView(goToCreditBindingPage: $goNextCreditPage, chargerName: currentSelectChargerName, currentDeviceCode: currentSelectDeviceCode , dismissAction: {
