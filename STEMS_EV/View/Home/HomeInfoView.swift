@@ -82,7 +82,12 @@ struct HomeInfoView: View {
     var body: some View {
         NavigationStack {
             ZStack (alignment: .top){
-                Color.black.ignoresSafeArea()
+                LinearGradient(
+                        gradient: Gradient(colors: [.black, Color(red: 29/255, green: 29/255, blue: 29/255)]),
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .ignoresSafeArea()
                 // 右上角浮水印
                 VStack {
                     HStack {
@@ -1028,7 +1033,7 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 10)
                         ZStack {
-                            RoundedRectangle(cornerRadius: 30)
+                            RoundedRectangle(cornerRadius: 23.5)
                                 .fill(grayColorHalfOpacity)
                                 .frame(height: 60)
                             HStack {
@@ -1076,11 +1081,11 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 20)
                         Text("CurrentRate")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Text("$\(hModel.rateValue)")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Text("CurrencyUnit".localized()+"/" + "ElectricityUnit".localized())
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Spacer()
                     }
                     
@@ -1092,7 +1097,7 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 20)
                         Text("HistoryElectricity")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Spacer()
                     }
                     historyPowerInfoView()
@@ -1127,7 +1132,7 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 10)
                         ZStack {
-                            RoundedRectangle(cornerRadius: 30)
+                            RoundedRectangle(cornerRadius: 23.5)
                                 .fill(grayColorHalfOpacity)
                                 .frame(height: 60)
                             HStack {
@@ -1180,11 +1185,11 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 20)
                         Text("CurrentRate")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Text("$\(hModel.rateValue)")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Text("CurrencyUnit".localized()+"/" + "ElectricityUnit".localized())
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Spacer()
                     }
                     if finishChargerFlag {
@@ -1199,7 +1204,7 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 20)
                         Text("HistoryElectricity")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Spacer()
                     }
                     historyPowerInfoView()
@@ -1234,7 +1239,7 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 10)
                         ZStack {
-                            RoundedRectangle(cornerRadius: 30)
+                            RoundedRectangle(cornerRadius: 23.5)
                                 .fill(grayColorHalfOpacity)
                                 .frame(height: 60)
                             HStack {
@@ -1282,11 +1287,11 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 20)
                         Text("CurrentRate")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Text("$\(hModel.rateValue)")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Text("CurrencyUnit".localized()+"/" + "ElectricityUnit".localized())
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Spacer()
                     }
                     
@@ -1298,7 +1303,7 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 20)
                         Text("HistoryElectricity")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Spacer()
                     }
                     historyPowerInfoView()
@@ -1333,7 +1338,7 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 10)
                         ZStack {
-                            RoundedRectangle(cornerRadius: 30)
+                            RoundedRectangle(cornerRadius: 23.5)
                                 .fill(grayColorHalfOpacity)
                                 .frame(height: 60)
                             HStack {
@@ -1427,7 +1432,7 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 10)
                         ZStack {
-                            RoundedRectangle(cornerRadius: 30)
+                            RoundedRectangle(cornerRadius: 23.5)
                                 .fill(grayColorHalfOpacity)
                                 .frame(height: 60)
                             HStack {
@@ -1476,7 +1481,7 @@ struct HomeInfoView: View {
                             .frame(height: 80)
                         HStack {
                             Text("DeviceUnderMaintenance")
-                                .foregroundStyle(Color.white)
+                                .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         }
                         HStack {
                             Text("PleaseWaitPatiently")
@@ -1507,7 +1512,7 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 10)
                         ZStack {
-                            RoundedRectangle(cornerRadius: 30)
+                            RoundedRectangle(cornerRadius: 23.5)
                                 .fill(grayColorHalfOpacity)
                                 .frame(height: 60)
                             HStack {
@@ -1555,9 +1560,9 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 20)
                         Text("CurrentRate")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Text("FreePowerSupply")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Spacer()
                     }
                     
@@ -1569,7 +1574,7 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 20)
                         Text("HistoryElectricity")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Spacer()
                     }
                     historyPowerInfoView()
@@ -1605,7 +1610,7 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 10)
                         ZStack {
-                            RoundedRectangle(cornerRadius: 30)
+                            RoundedRectangle(cornerRadius: 23.5)
                                 .fill(grayColorHalfOpacity)
                                 .frame(height: 60)
                             HStack {
@@ -1658,9 +1663,9 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 20)
                         Text("CurrentRate")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Text("FreePowerSupply")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Spacer()
                     }
                     chargingPowerInfoView()
@@ -1671,7 +1676,7 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 20)
                         Text("HistoryElectricity")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Spacer()
                     }
                     historyPowerInfoView()
@@ -1924,8 +1929,12 @@ struct HomeInfoView: View {
         LazyVGrid(columns: columns, spacing: 20) {
             ZStack {
                 RoundedRectangle(cornerRadius: 30)
-                    .fill(Color(red: 44/255, green: 44/255, blue: 44/255).opacity(0.5))
+                    .fill(Color(red: 18/255, green: 18/255, blue: 18/255))
                     .frame(height: 128)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 30)
+                            .stroke(Color(red: 65/255, green: 65/255, blue: 65/255), lineWidth: 1)
+                    )
                 VStack (alignment: .leading){
                     HStack {
                         Spacer()
@@ -1954,8 +1963,12 @@ struct HomeInfoView: View {
             }
             ZStack {
                 RoundedRectangle(cornerRadius: 30)
-                    .fill(Color(red: 44/255, green: 44/255, blue: 44/255).opacity(0.5))
+                    .fill(Color(red: 18/255, green: 18/255, blue: 18/255))
                     .frame(height: 128)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 30)
+                            .stroke(Color(red: 65/255, green: 65/255, blue: 65/255), lineWidth: 1)
+                    )
                 VStack (alignment: .leading){
                     HStack {
                         Spacer()
@@ -1984,8 +1997,12 @@ struct HomeInfoView: View {
             }
             ZStack {
                 RoundedRectangle(cornerRadius: 30)
-                    .fill(Color(red: 44/255, green: 44/255, blue: 44/255).opacity(0.5))
+                    .fill(Color(red: 18/255, green: 18/255, blue: 18/255))
                     .frame(height: 128)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 30)
+                            .stroke(Color(red: 65/255, green: 65/255, blue: 65/255), lineWidth: 1)
+                    )
                 VStack (alignment: .leading){
                     HStack {
                         Spacer()
@@ -2014,8 +2031,12 @@ struct HomeInfoView: View {
             }
             ZStack {
                 RoundedRectangle(cornerRadius: 30)
-                    .fill(Color(red: 44/255, green: 44/255, blue: 44/255).opacity(0.5))
+                    .fill(Color(red: 18/255, green: 18/255, blue: 18/255))
                     .frame(height: 128)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 30)
+                            .stroke(Color(red: 65/255, green: 65/255, blue: 65/255), lineWidth: 1)
+                    )
                 VStack (alignment: .leading){
                     HStack {
                         Spacer()
