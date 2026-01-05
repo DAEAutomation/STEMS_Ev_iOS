@@ -23,6 +23,8 @@ struct HomeInfoView: View {
     @State private var isChargingPowerOffShowingBottomSheet = false
     @State private var isChargingBiometricsPowerOffShowingBottomSheet = false
     @State private var isHaveDevice = false
+    
+    @State private var isScroll = false
 
     @State private var devices:[MultipleChargerData] = []
     @State private var currentSelectDeviceCode:String = ""
@@ -206,11 +208,7 @@ struct HomeInfoView: View {
                                     VStack {
                                         Spacer()
                                             .frame(height: 150)
-                                        Button(action: {
-                                            
-                                        }, label: {
-                                            Image("ip")
-                                        })
+                                        Image("ip")
                                     }
                                 }
                             }
@@ -218,6 +216,7 @@ struct HomeInfoView: View {
                             
                         }
                     }
+                    .scrollDisabled(isScroll)
 //                    .padding(.bottom)
                 }
                 .navigationDestination(isPresented: $goNextCreditPage) {
@@ -844,6 +843,7 @@ struct HomeInfoView: View {
                             let count = result.multipleDeviceData?.chargers?.count ?? 0
                             if count > 0 {
                                 isHaveDevice = true
+                                isScroll = false
                                 let chargers:[MultipleChargerData] = result.multipleDeviceData?.chargers ?? []
                                 devices = chargers
                                 //判斷是否選擇過裝置
@@ -907,12 +907,14 @@ struct HomeInfoView: View {
                                     }
                                 }
                             }else{
+                                isScroll = true
                                 UserDefaults.EvInfo.remove(forKey: .E8)
                             }
                             
                             
                         }else{
                             isHaveDevice = false
+                            isScroll = true
                             //暫時解法
                             if result.message != "使用者未綁定電表!" {
                                 showAlertView = true
@@ -956,6 +958,35 @@ struct HomeInfoView: View {
                 }
                 previousMode = newValue
                 currentStartChagerTime = hModel.chagerStartTimeStr
+                
+                //處理主頁面是否可以滑動
+                switch newValue {
+                case 0:
+                    isScroll = false
+                    break
+                case 1:
+                    isScroll = false
+                    break
+                case 2:
+                    isScroll = false
+                    break
+                case 3:
+                    isScroll = true
+                    break
+                case 4:
+                    isScroll = true
+                    break
+                case 5:
+                    isScroll = false
+                    break
+                case 6:
+                    isScroll = false
+                    break
+                    
+                default:
+                    isScroll = false
+                    break
+                }
             }
             // 用 overlay 蓋在最上層
             .overlay {
@@ -1485,7 +1516,7 @@ struct HomeInfoView: View {
                         }
                         HStack {
                             Text("PleaseWaitPatiently")
-                                .foregroundStyle(Color.white)
+                                .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         }
                     }
                     
