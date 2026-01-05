@@ -10,6 +10,8 @@ import SwiftUI
 struct oneTextFieldBottomSheetContentView: View {
     
     @State private var text: String = ""
+    @State private var hasError: Bool = false  // 新增：追蹤是否有錯誤
+    @State private var errorMessage: String = ""
     @ObservedObject private var keyboard = KeyboardObserver()
     
     var titleContent: String
@@ -18,7 +20,7 @@ struct oneTextFieldBottomSheetContentView: View {
     var placeholder: String
     var isPassword: Bool
     var oneBtnColor: Color
-    var oneBtnAction: ((_ input: String) -> ())
+    var oneBtnAction: ((_ input: String, _ setError: @escaping (Bool) -> Void, _ setErrorMsg: @escaping (String) -> Void) -> ())
     var twoBtnAction: (() -> ())
     
     var body: some View {
@@ -35,7 +37,7 @@ struct oneTextFieldBottomSheetContentView: View {
                 .frame(height: 24)
             Rectangle()
                 .frame(height: 1)
-                .foregroundColor(.black)
+                .foregroundColor(Color(red: 65/255, green: 65/255, blue: 65/255))
                 .padding(.leading, 16)
                 .padding(.trailing, 16)
             Spacer()
@@ -59,8 +61,12 @@ struct oneTextFieldBottomSheetContentView: View {
                     // 四角圓弧 邊框
                         .overlay(
                             RoundedRectangle(cornerRadius: 7)
-                                .stroke(Color.white, lineWidth: 2)
+                                .stroke(hasError ? Color(red: 245/255, green: 84/255, blue: 84/255) : Color.white, lineWidth: 2)  // 修改：根據錯誤狀態改變顏色
                         )
+                        .onChange(of: text) { _ in
+                            hasError = false  // 當用戶重新輸入時，清除錯誤狀態
+                            errorMessage = ""
+                        }
                        
                     
                     Spacer()
@@ -91,12 +97,27 @@ struct oneTextFieldBottomSheetContentView: View {
                         .frame(width: 20)
                 }
             }
-
+            
+            Spacer()
+                .frame(height: 10)
+            HStack {
+                Spacer()
+                    .frame(width: 20)
+                Text(errorMessage)
+                    .foregroundStyle(Color(red: 245/255, green: 84/255, blue: 84/255))
+                    .font(.callout)
+                Spacer()
+            }
+            
             Spacer()
                 .frame(height: 30)
             
             Button(action: {
-                oneBtnAction(text)
+                oneBtnAction(text, { error in  // 傳入 setError callback
+                    hasError = error
+                }, { errorMsg in
+                    errorMessage = errorMsg
+                })
             }, label: {
                 Text(oneBtnText.localized())
                     .frame(maxWidth: .infinity, maxHeight: 40)
@@ -296,5 +317,5 @@ struct threeTextFieldBottomSheetContentView: View {
 }
 
 #Preview {
-    oneTextFieldBottomSheetContentView(titleContent: "ddddd", oneBtnText: "aaa", twoBtnText: "ssss", placeholder: "", isPassword: false, oneBtnColor: Color.blue, oneBtnAction: {input in }, twoBtnAction: {})
+    oneTextFieldBottomSheetContentView(titleContent: "ddddd", oneBtnText: "aaa", twoBtnText: "ssss", placeholder: "", isPassword: false, oneBtnColor: Color.blue, oneBtnAction: {input,error,errorMsg  in }, twoBtnAction: {})
 }

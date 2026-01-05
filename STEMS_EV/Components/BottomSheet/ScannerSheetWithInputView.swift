@@ -9,11 +9,13 @@ import SwiftUI
 
 struct ScannerSheetWithInputView: View {
     @State private var text: String = ""
+    @State private var hasError: Bool = false  // 新增：追蹤是否有錯誤
+    @State private var errorMessage: String = ""
     @ObservedObject private var keyboard = KeyboardObserver()
     @FocusState private var isInputActive: Bool
     var projectName: String
     var deviceName: String
-    var oneBtnAction: ((_ inputCode: String) -> ())
+    var oneBtnAction: ((_ inputCode: String, _ setError: @escaping (Bool) -> Void, _ setErrorMsg: @escaping (String) -> Void) -> ())
     var twoBtnAction: (() -> ())
     var body: some View {
         VStack {
@@ -69,20 +71,37 @@ struct ScannerSheetWithInputView: View {
                 // 四角圓弧 邊框
                     .overlay(
                         RoundedRectangle(cornerRadius: 7)
-                            .stroke(Color.white, lineWidth: 2)
+                            .stroke(hasError ? Color(red: 245/255, green: 84/255, blue: 84/255) : Color.white, lineWidth: 2)  // 修改：根據錯誤狀態改變顏色
                     )
+                    .onChange(of: text) { _ in
+                        hasError = false  // 當用戶重新輸入時，清除錯誤狀態
+                        errorMessage = ""
+                    }
                    
                 
                 Spacer()
                     .frame(width: 20)
             }
             
-            
+            Spacer()
+                .frame(height: 10)
+            HStack {
+                Spacer()
+                    .frame(width: 20)
+                Text(errorMessage)
+                    .foregroundStyle(Color(red: 245/255, green: 84/255, blue: 84/255))
+                    .font(.callout)
+                Spacer()
+            }
             Spacer()
                 .frame(height: 30)
             
             Button(action: {
-                oneBtnAction(text)
+                oneBtnAction(text, { error in  // 傳入 setError callback
+                    hasError = error
+                }, { errorMsg in
+                    errorMessage = errorMsg
+                })
             }, label: {
                 Text("Bind")
                     .frame(maxWidth: .infinity, maxHeight: 40)
@@ -127,5 +146,5 @@ struct ScannerSheetWithInputView: View {
 }
 
 #Preview {
-    ScannerSheetWithInputView(projectName: "台科電", deviceName: "B1-1111", oneBtnAction: {inputCode in }, twoBtnAction: {})
+    ScannerSheetWithInputView(projectName: "台科電", deviceName: "B1-1111", oneBtnAction: {inputCode,error,errorMsg in }, twoBtnAction: {})
 }

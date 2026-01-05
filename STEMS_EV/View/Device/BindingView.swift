@@ -385,7 +385,7 @@ struct BindingView: View {
             }
             .ignoresSafeArea(edges: .bottom)
 
-            BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(ScannerSheetWithInputView(projectName: fieldName, deviceName: chargerName, oneBtnAction: { inputCode in
+            BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(ScannerSheetWithInputView(projectName: fieldName, deviceName: chargerName, oneBtnAction: { inputCode, setError, setErrorMsg in
                 Task {
                     let result = await bModel.bindDevice(pairingCode: inputCode)
                     if result.isLogout {
@@ -415,14 +415,8 @@ struct BindingView: View {
                                 }
                             }
                         }else{
-                            showAlertView = true
-                            showAlertViewMsg = result.message
-                            // 1.5秒後自動關閉
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                withAnimation {
-                                    showAlertView = false
-                                }
-                            }
+                            setError(true)
+                            setErrorMsg(result.message)
                         }
                     }
                 }

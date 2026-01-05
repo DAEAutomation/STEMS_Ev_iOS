@@ -291,16 +291,10 @@ struct HomeInfoView: View {
                 })
                 
                 //開機密碼驗證
-                BottomSheet(isShowing: $isPasswordPowerOnShowingBottomSheet, content: AnyView(oneTextFieldBottomSheetContentView(titleContent: "EnterPassword".localized(), oneBtnText: "OpenCharger".localized(), twoBtnText: "Cancel".localized(), placeholder: "EnterPassword".localized(), isPassword: true, oneBtnColor: Color(red: 0/255, green: 163/255, blue: 106/255), oneBtnAction: { input in
+                BottomSheet(isShowing: $isPasswordPowerOnShowingBottomSheet, content: AnyView(oneTextFieldBottomSheetContentView(titleContent: "EnterPassword".localized(), oneBtnText: "OpenCharger".localized(), twoBtnText: "Cancel".localized(), placeholder: "EnterPassword".localized(), isPassword: true, oneBtnColor: Color(red: 0/255, green: 163/255, blue: 106/255), oneBtnAction: { input, setError, setErrorMsg in
                     if input.isEmpty {
-                        showAlertView = true
-                        showAlertViewMsg = "PasswordNotEntered".localized()
-                        // 1.5秒後自動關閉
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                            withAnimation {
-                                showAlertView = false
-                            }
-                        }
+                        setError(true)
+                        setErrorMsg("PasswordNotEntered".localized())
                     }else{
                         sModel.checkPwTf = input
                         Task {
@@ -354,25 +348,13 @@ struct HomeInfoView: View {
                                             }
                                             
                                         }else{
-                                            showAlertView = true
-                                            showAlertViewMsg = result.message
-                                            // 1.5秒後自動關閉
-                                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                                withAnimation {
-                                                    showAlertView = false
-                                                }
-                                            }
+                                            setError(true)  // 設置錯誤狀態為 true
+                                            setErrorMsg(result.message)
                                         }
                                     }
                                 }else{
-                                    showAlertView = true
-                                    showAlertViewMsg = result.message
-                                    // 1.5秒後自動關閉
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                        withAnimation {
-                                            showAlertView = false
-                                        }
-                                    }
+                                    setError(true)  // 設置錯誤狀態為 true
+                                    setErrorMsg(result.message)
                                 }
                             }
                         }
@@ -388,16 +370,10 @@ struct HomeInfoView: View {
                 })
                 
                 //關機密碼驗證
-                BottomSheet(isShowing: $isPasswordPowerOffShowingBottomSheet, content: AnyView(oneTextFieldBottomSheetContentView(titleContent: "EnterPassword".localized(), oneBtnText: "CloseCharger".localized(), twoBtnText: "Cancel".localized(), placeholder: "EnterPassword".localized(), isPassword: true, oneBtnColor: Color(red: 245/255, green: 84/255, blue: 84/255), oneBtnAction: { input in
+                BottomSheet(isShowing: $isPasswordPowerOffShowingBottomSheet, content: AnyView(oneTextFieldBottomSheetContentView(titleContent: "EnterPassword".localized(), oneBtnText: "CloseCharger".localized(), twoBtnText: "Cancel".localized(), placeholder: "EnterPassword".localized(), isPassword: true, oneBtnColor: Color(red: 245/255, green: 84/255, blue: 84/255), oneBtnAction: { input, setError, setErrorMsg  in
                     if input.isEmpty {
-                        showAlertView = true
-                        showAlertViewMsg = "PasswordNotEntered".localized()
-                        // 1.5秒後自動關閉
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                            withAnimation {
-                                showAlertView = false
-                            }
-                        }
+                        setError(true)
+                        setErrorMsg("PasswordNotEntered".localized())
                     }else{
                         sModel.checkPwTf = input
                         Task {
@@ -451,25 +427,13 @@ struct HomeInfoView: View {
                                             }
                                             
                                         }else{
-                                            showAlertView = true
-                                            showAlertViewMsg = result.message
-                                            // 1.5秒後自動關閉
-                                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                                withAnimation {
-                                                    showAlertView = false
-                                                }
-                                            }
+                                            setError(true)  // 設置錯誤狀態為 true
+                                            setErrorMsg(result.message)
                                         }
                                     }
                                 }else{
-                                    showAlertView = true
-                                    showAlertViewMsg = result.message
-                                    // 1.5秒後自動關閉
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                        withAnimation {
-                                            showAlertView = false
-                                        }
-                                    }
+                                    setError(true)  // 設置錯誤狀態為 true
+                                    setErrorMsg(result.message)
                                 }
                             }
                         }
@@ -564,7 +528,7 @@ struct HomeInfoView: View {
                 })
                 
                 //有啟用生物辨識功能，跳出關機畫面
-                BottomSheet(isShowing: $isBiometricsPowerOffShowingBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "ConfirmCloseCharger".localized(), oneBtnText: "PowerOff", twoBtnText: "Cancel", oneBtnColor: Color.red, oneBtnAction: {
+                BottomSheet(isShowing: $isBiometricsPowerOffShowingBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "ConfirmCloseCharger".localized(), oneBtnText: "PowerOff", twoBtnText: "Cancel", oneBtnColor: Color(red: 245/255, green: 84/255, blue: 84/255), oneBtnAction: {
                     Task {
                         let biometricsAuthenticationResult = await lModel.performBiometricsAuthentication()
                         if biometricsAuthenticationResult.isOK {
@@ -644,7 +608,7 @@ struct HomeInfoView: View {
                 })
                 
                 //充電中，進行關機 (生物辨識)
-                BottomSheet(isShowing: $isChargingBiometricsPowerOffShowingBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "ChargingShutdownWarning".localized(), oneBtnText: "InterruptAndShutdown", twoBtnText: "Cancel", oneBtnColor: Color.red, oneBtnAction: {
+                BottomSheet(isShowing: $isChargingBiometricsPowerOffShowingBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "ChargingShutdownWarning".localized(), oneBtnText: "InterruptAndShutdown", twoBtnText: "Cancel", oneBtnColor: Color(red: 245/255, green: 84/255, blue: 84/255), oneBtnAction: {
                     Task {
                         let biometricsAuthenticationResult = await lModel.performBiometricsAuthentication()
                         if biometricsAuthenticationResult.isOK {
@@ -724,16 +688,10 @@ struct HomeInfoView: View {
                 })
                 
                 //充電中，進行關機 (無啟用生物辨識，輸入密碼樣式)
-                BottomSheet(isShowing: $isChargingPowerOffShowingBottomSheet, content: AnyView(oneTextFieldBottomSheetContentView(titleContent: "ChargingShutdownWarning".localized(), oneBtnText: "InterruptAndShutdown".localized(), twoBtnText: "Cancel".localized(), placeholder: "EnterPassword".localized(), isPassword: true, oneBtnColor: Color(red: 245/255, green: 84/255, blue: 84/255), oneBtnAction: { input in
+                BottomSheet(isShowing: $isChargingPowerOffShowingBottomSheet, content: AnyView(oneTextFieldBottomSheetContentView(titleContent: "ChargingShutdownWarning".localized(), oneBtnText: "InterruptAndShutdown".localized(), twoBtnText: "Cancel".localized(), placeholder: "EnterPassword".localized(), isPassword: true, oneBtnColor: Color(red: 245/255, green: 84/255, blue: 84/255), oneBtnAction: { input, setError, setErrorMsg in
                     if input.isEmpty {
-                        showAlertView = true
-                        showAlertViewMsg = "PasswordNotEntered".localized()
-                        // 1.5秒後自動關閉
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                            withAnimation {
-                                showAlertView = false
-                            }
-                        }
+                        setError(true)  // 設置錯誤狀態為 true
+                        setErrorMsg("PasswordNotEntered".localized())
                     }else{
                         sModel.checkPwTf = input
                         Task {
@@ -787,25 +745,13 @@ struct HomeInfoView: View {
                                             }
                                             
                                         }else{
-                                            showAlertView = true
-                                            showAlertViewMsg = result.message
-                                            // 1.5秒後自動關閉
-                                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                                withAnimation {
-                                                    showAlertView = false
-                                                }
-                                            }
+                                            setError(true)  // 設置錯誤狀態為 true
+                                            setErrorMsg(result.message)
                                         }
                                     }
                                 }else{
-                                    showAlertView = true
-                                    showAlertViewMsg = result.message
-                                    // 1.5秒後自動關閉
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                        withAnimation {
-                                            showAlertView = false
-                                        }
-                                    }
+                                    setError(true)  // 設置錯誤狀態為 true
+                                    setErrorMsg(result.message)
                                 }
                             }
                         }
