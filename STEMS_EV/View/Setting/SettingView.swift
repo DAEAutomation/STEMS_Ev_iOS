@@ -405,16 +405,10 @@ struct SettingView: View {
             })), onDismiss: {})
             
             //開啟FaceID密碼驗證
-            BottomSheet(isShowing: $isPasswordFaceIDOpenShowingBottomSheet, content: AnyView(oneTextFieldGradientBottomSheetContentView(titleContent: "EnableTouchFaceIDLogin".localized(), oneBtnText: "Confirm".localized(), twoBtnText: "Cancel".localized(), placeholder: "EnterPassword".localized(), isPassword: true, oneBtnAction: { input in
+            BottomSheet(isShowing: $isPasswordFaceIDOpenShowingBottomSheet, content: AnyView(oneTextFieldGradientBottomSheetContentView(titleContent: "EnableTouchFaceIDLogin".localized(), oneBtnText: "Confirm".localized(), twoBtnText: "Cancel".localized(), placeholder: "EnterPassword".localized(), isPassword: true, oneBtnAction: { input, setError, setErrorMsg in
                 if input.isEmpty {
-                    showAlertView = true
-                    showAlertViewMsg = "PasswordNotEntered".localized()
-                    // 1.5秒後自動關閉
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                        withAnimation {
-                            showAlertView = false
-                        }
-                    }
+                    setError(true)
+                    setErrorMsg("PasswordNotEntered".localized())
                 }else{
                     sModel.checkPwTf = input
                     Task {
@@ -467,25 +461,13 @@ struct SettingView: View {
                                         }
                                         
                                     }else{
-                                        showAlertView = true
-                                        showAlertViewMsg = result.message
-                                        // 1.5秒後自動關閉
-                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                            withAnimation {
-                                                showAlertView = false
-                                            }
-                                        }
+                                        setError(true)
+                                        setErrorMsg(result.message)
                                     }
                                 }
                             }else{
-                                showAlertView = true
-                                showAlertViewMsg = result.message
-                                // 1.5秒後自動關閉
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                    withAnimation {
-                                        showAlertView = false
-                                    }
-                                }
+                                setError(true)
+                                setErrorMsg(result.message)
                             }
                         }
                     }
@@ -504,16 +486,10 @@ struct SettingView: View {
             
             
             //關閉FaceID密碼驗證
-            BottomSheet(isShowing: $isPasswordFaceIDCloseShowingBottomSheet, content: AnyView(oneTextFieldGradientBottomSheetContentView(titleContent: "DisableTouchFaceIDLogin".localized(), oneBtnText: "Confirm".localized(), twoBtnText: "Cancel".localized(), placeholder: "EnterPassword".localized(), isPassword: true, oneBtnAction: { input in
+            BottomSheet(isShowing: $isPasswordFaceIDCloseShowingBottomSheet, content: AnyView(oneTextFieldGradientBottomSheetContentView(titleContent: "DisableTouchFaceIDLogin".localized(), oneBtnText: "Confirm".localized(), twoBtnText: "Cancel".localized(), placeholder: "EnterPassword".localized(), isPassword: true, oneBtnAction: { input, setError, setErrorMsg in
                 if input.isEmpty {
-                    showAlertView = true
-                    showAlertViewMsg = "PasswordNotEntered".localized()
-                    // 1.5秒後自動關閉
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                        withAnimation {
-                            showAlertView = false
-                        }
-                    }
+                    setError(true)
+                    setErrorMsg("PasswordNotEntered".localized())
                 }else{
                     sModel.checkPwTf = input
                     Task {
@@ -566,25 +542,13 @@ struct SettingView: View {
                                         }
                                         
                                     }else{
-                                        showAlertView = true
-                                        showAlertViewMsg = result.message
-                                        // 1.5秒後自動關閉
-                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                            withAnimation {
-                                                showAlertView = false
-                                            }
-                                        }
+                                        setError(true)
+                                        setErrorMsg(result.message)
                                     }
                                 }
                             }else{
-                                showAlertView = true
-                                showAlertViewMsg = result.message
-                                // 1.5秒後自動關閉
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                    withAnimation {
-                                        showAlertView = false
-                                    }
-                                }
+                                setError(true)
+                                setErrorMsg(result.message)
                             }
                         }
                     }
