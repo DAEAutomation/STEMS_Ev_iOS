@@ -77,7 +77,7 @@ struct ScannerSheetView: View {
                 twoBtnAction()
             }, label: {
                 Text("Cancel".localized())
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: 100, maxHeight: 40)
                     .foregroundStyle(Color.white)
                     .underline()
                     

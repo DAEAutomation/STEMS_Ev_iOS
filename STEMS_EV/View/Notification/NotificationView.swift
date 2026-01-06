@@ -93,7 +93,7 @@ struct NotificationView: View {
                                                 .frame(width : 20)
                                         }
                                     }
-                                    .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
+                                    .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                                     .onTapGesture {
                                         withAnimation {
                                             goNextDetailPage = true

@@ -199,7 +199,7 @@ struct FunctionInfoView: View {
                                     }
                                     
                                 }
-                                .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
+                                .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                                 .onTapGesture {
                                     
                                 }

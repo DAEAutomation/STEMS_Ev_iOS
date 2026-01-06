@@ -35,7 +35,7 @@ struct TwoBtnBottomSheet<Background: View>: View {
                 twoBtnAction()
             }, label: {
                 Text(twoBtnText.localized())
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: 100, maxHeight: 40)
                     .foregroundStyle(Color.white)
                     .underline()
                     

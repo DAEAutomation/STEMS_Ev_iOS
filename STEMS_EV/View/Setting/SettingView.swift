@@ -109,7 +109,7 @@ struct SettingView: View {
                             }
                             
                         }
-                        .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
+                        .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                         .onTapGesture {
                             withAnimation {
                                 goNextPageByName = true
@@ -140,7 +140,7 @@ struct SettingView: View {
                                 Spacer()
                             }
                         }
-                        .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
+                        .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                         
                         //<-----變更密碼----->
                         ZStack {
@@ -168,7 +168,7 @@ struct SettingView: View {
                                     .frame(width : 20)
                             }
                         }
-                        .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
+                        .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                         .onTapGesture {
                             withAnimation {
                                 goNextPageByAuthentication = true
@@ -225,7 +225,7 @@ struct SettingView: View {
                             ))
                             .padding(.trailing,15)
                         }
-                        .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
+                        .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
 
                         //<-----語言設定----->
                         ZStack {
@@ -255,7 +255,7 @@ struct SettingView: View {
                                     .frame(width : 20)
                             }
                         }
-                        .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
+                        .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                         .onTapGesture {
                             withAnimation {
                                 goNextPageByLanguage = true
@@ -290,7 +290,7 @@ struct SettingView: View {
 //                                    .frame(width : 20)
 //                            }
 //                        }
-//                        .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
+//                        .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
 
                         
                         
@@ -318,7 +318,7 @@ struct SettingView: View {
                                         .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
                                     Spacer()
                                         .frame(height: 10)
-                                    Text("DAE 1.0.0")
+                                    Text(getVersion() + getVersionBuild())
                                         .foregroundStyle(.white)
                                     Spacer()
                                         .frame(height: 15)
@@ -327,7 +327,7 @@ struct SettingView: View {
                                 
                             }
                         }
-                        .padding(EdgeInsets(top: 0, leading: 5, bottom: 0, trailing: 5))
+                        .padding(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
                         
                         //<-----其它----->
                         ZStack {
@@ -347,7 +347,7 @@ struct SettingView: View {
                                 
                             }
                         }
-                        .padding(EdgeInsets(top: 0, leading: 5, bottom: 0, trailing: 5))
+                        .padding(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
                         .onTapGesture {
                             goNextPageOther = true
                         }
@@ -368,7 +368,7 @@ struct SettingView: View {
                                 
                             }
                         }
-                        .padding(EdgeInsets(top: 0, leading: 5, bottom: 0, trailing: 5))
+                        .padding(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
                         .onTapGesture {
                             isShowingBottomSheet = true
                         }
@@ -623,6 +623,22 @@ struct SettingView: View {
             languageName = "LanguageEnglish".localized()
         }
         print("Full Identifier: \(Locale.preferredLanguages)")
+    }
+    
+    fileprivate func getVersion() -> String {
+        if let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String {
+            return "DAE \(appVersion)"
+        } else {
+            return "DAE"
+        }
+    }
+    
+    fileprivate func getVersionBuild() -> String {
+        if let appBuild = Bundle.main.infoDictionary?["CFBundleVersion"] as? String {
+            return " (\(appBuild))"
+        } else {
+            return " (?)"
+        }
     }
 }
 
