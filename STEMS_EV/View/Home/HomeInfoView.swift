@@ -1018,11 +1018,11 @@ struct HomeInfoView: View {
                                     .frame(width: 25)
                                 Image("MainPiggyBank")
                                     .foregroundStyle(Color.white)
-                                Text("$\(formatAmount(Double(hModel.creditValue) ?? 0.0))")
+                                Text("$\(processAmount(valueString: hModel.creditValue))")
                                     .foregroundStyle(.white)
                                     .font(.title3)
+                               
                                 Spacer()
-                                    .frame(width: 30)
                                 Button(action: {
                                     withAnimation {
                                         goNextCreditPage = true
@@ -1031,7 +1031,8 @@ struct HomeInfoView: View {
                                     }
                                 }, label: {
                                     Text("Credit")
-                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                        .frame(maxHeight: .infinity)
+                                        .frame(width: 100)
                                         .foregroundStyle(Color.white)
                                         .background(
                                             Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
@@ -1049,7 +1050,7 @@ struct HomeInfoView: View {
                             }
                         }
                         Spacer()
-                            .frame(width: 100)
+                            .frame(width: 90)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -1133,7 +1134,8 @@ struct HomeInfoView: View {
                                     }
                                 }, label: {
                                     Text("Credit")
-                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                        .frame(maxHeight: .infinity)
+                                        .frame(width: 100)
                                         .foregroundStyle(Color.white)
                                         .background(
                                             Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
@@ -1151,7 +1153,7 @@ struct HomeInfoView: View {
                             }
                         }
                         Spacer()
-                            .frame(width: 100)
+                            .frame(width: 90)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -1228,7 +1230,6 @@ struct HomeInfoView: View {
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                 Spacer()
-                                    .frame(width: 30)
                                 Button(action: {
                                     withAnimation {
                                         goNextCreditPage = true
@@ -1237,7 +1238,8 @@ struct HomeInfoView: View {
                                     }
                                 }, label: {
                                     Text("Credit")
-                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                        .frame(maxHeight: .infinity)
+                                        .frame(width: 100)
                                         .foregroundStyle(Color.white)
                                         .background(
                                             Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
@@ -1255,7 +1257,7 @@ struct HomeInfoView: View {
                             }
                         }
                         Spacer()
-                            .frame(width: 100)
+                            .frame(width: 90)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -1337,7 +1339,8 @@ struct HomeInfoView: View {
                                     }
                                 }, label: {
                                     Text("Credit")
-                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                        .frame(maxHeight: .infinity)
+                                        .frame(width: 100)
                                         .foregroundStyle(Color.white)
                                         .background(
                                             Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
@@ -1355,7 +1358,7 @@ struct HomeInfoView: View {
                             }
                         }
                         Spacer()
-                            .frame(width: 100)
+                            .frame(width: 90)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -1421,7 +1424,6 @@ struct HomeInfoView: View {
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                 Spacer()
-                                    .frame(width: 30)
                                 Button(action: {
                                     withAnimation {
                                         goNextCreditPage = true
@@ -1430,7 +1432,8 @@ struct HomeInfoView: View {
                                     }
                                 }, label: {
                                     Text("Credit")
-                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                        .frame(maxHeight: .infinity)
+                                        .frame(width: 100)
                                         .foregroundStyle(Color.white)
                                         .background(
                                             Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
@@ -1448,7 +1451,7 @@ struct HomeInfoView: View {
                             }
                         }
                         Spacer()
-                            .frame(width: 100)
+                            .frame(width: 90)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -1501,7 +1504,6 @@ struct HomeInfoView: View {
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                 Spacer()
-                                    .frame(width: 30)
                                 Button(action: {
                                     withAnimation {
                                         goNextCreditPage = true
@@ -1510,7 +1512,8 @@ struct HomeInfoView: View {
                                     }
                                 }, label: {
                                     Text("Credit")
-                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                        .frame(maxHeight: .infinity)
+                                        .frame(width: 100)
                                         .foregroundStyle(Color.white)
                                         .background(
                                             Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
@@ -1528,7 +1531,7 @@ struct HomeInfoView: View {
                             }
                         }
                         Spacer()
-                            .frame(width: 100)
+                            .frame(width: 90)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -1611,7 +1614,8 @@ struct HomeInfoView: View {
                                     }
                                 }, label: {
                                     Text("Credit")
-                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                        .frame(maxHeight: .infinity)
+                                        .frame(width: 100)
                                         .foregroundStyle(Color.white)
                                         .background(
                                             Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
@@ -1629,7 +1633,7 @@ struct HomeInfoView: View {
                             }
                         }
                         Spacer()
-                            .frame(width: 100)
+                            .frame(width: 90)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -2097,7 +2101,7 @@ struct HomeInfoView: View {
     //處理金額顯示 (四捨五入，但小於1時無需四捨五入直接小數點兩位顯示即可)
     fileprivate func processAmount(valueString:String) -> String {
         guard let value = Double(valueString) else {
-            return "0"
+            return ""
         }
         
         let formatter = NumberFormatter()

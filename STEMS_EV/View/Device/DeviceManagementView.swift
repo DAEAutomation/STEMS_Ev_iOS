@@ -90,7 +90,7 @@ struct DeviceManagementView: View {
                                                 .font(.title3)
                                             Spacer()
                                                 .frame(height: 10)
-                                            Text(devices[index].device_code ?? "")
+                                            Text("\("ElectricMeterNumber".localized())：\(devices[index].device_code ?? "")")
                                                 .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
                                                 .font(.subheadline)
                                             Spacer()
@@ -107,7 +107,7 @@ struct DeviceManagementView: View {
                                                 .frame(maxWidth: 100, maxHeight: 40)
                                                 .foregroundStyle(.white)
                                                 .font(.headline)
-                                                .background(Color.red,
+                                                .background(Color(red: 245/255, green: 84/255, blue: 84/255),
                                                             in: RoundedRectangle(
                                                                 cornerRadius: 16,
                                                                 style: .continuous
@@ -185,7 +185,7 @@ struct DeviceManagementView: View {
                 BindingView(dismissAction: {})
             }
 
-            BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "\("ConfirmActionPrefix".localized()) \(selectChargerName) \("Unbind".localized())?", oneBtnText: "Unbind", twoBtnText: "Cancel", oneBtnColor: Color.red, oneBtnAction: {
+            BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "\("ConfirmActionPrefix".localized()) \(selectChargerName) \("Unbind".localized())?", oneBtnText: "Unbind", twoBtnText: "Cancel", oneBtnColor: Color(red: 245/255, green: 84/255, blue: 84/255), oneBtnAction: {
                 Task {
                     let result = await bModel.unBindDevice(deviceCode: selectDeviceCode, chargerID: selectChargerID)
                     if result.isLogout {

@@ -280,12 +280,6 @@ struct CreditBindingView: View {
             }
             .ignoresSafeArea(edges: .bottom)
             
-            BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(ScannerSheetWithInputView(projectName: "台科電", deviceName: "B1-1111", oneBtnAction: { inputCode in
-               
-            }, twoBtnAction: {
-                isShowingBottomSheet = false
-            })), onDismiss: {})
-            
             .navigationDestination(isPresented: $cbModel.shouldNavigateToNextPage) {
                 CreditInfoView(connectedSuccessMsg: cbModel.connectedMessage, creditValue: cbModel.depositAmount, depositName: cbModel.depositName, chargerName: chargerName, maxCreditValue: cbModel.maxCreditAmount, dismissToHomePage: {
                     // 這裡執行回到第一頁的邏輯
