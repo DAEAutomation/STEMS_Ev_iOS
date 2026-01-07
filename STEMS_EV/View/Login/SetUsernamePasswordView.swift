@@ -319,7 +319,8 @@ struct SetUsernamePasswordView: View {
                             
                         }, label: {
                             Text("StartGreenLife")
-                                .frame(maxWidth: .infinity, maxHeight: 35)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 35) // 改用固定高度
                                 .foregroundStyle(.white)
                                 .font(.headline)
                                 .background(Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),

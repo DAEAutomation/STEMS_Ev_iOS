@@ -87,7 +87,7 @@ class CreditBindingViewModel: ObservableObject {
                         
                         self.depositName = depositName
                         self.depositAmount = creditValue
-                        self.maxCreditAmount = String(maxCreditAmount)
+                        self.maxCreditAmount = processAmount(valueString: String(maxCreditAmount))
                         
                         
                         var msgDialog = ""
@@ -96,9 +96,9 @@ class CreditBindingViewModel: ObservableObject {
                         if self.creditMethod == 1{
                             
                             if (appLang == "en"){
-                                msgDialog = "FollowTheInstructionsByKiosk".localized() + "\n" + "MaxTopUpAmountIs".localized() + " $\(maxCreditAmount) " + "CurrencyUnit".localized();
+                                msgDialog = "FollowTheInstructionsByKiosk".localized() + "\n" + "MaxTopUpAmountIs".localized() + " $\(self.maxCreditAmount) " + "CurrencyUnit".localized();
                             }else{
-                                msgDialog = "FollowTheInstructionsByKiosk".localized() + "\n" + "MaxTopUpAmountIs".localized() + " \(maxCreditAmount) " + "CurrencyUnit".localized();
+                                msgDialog = "FollowTheInstructionsByKiosk".localized() + "\n" + "MaxTopUpAmountIs".localized() + " \(self.maxCreditAmount) " + "CurrencyUnit".localized();
                             }
                         }else{
                             msgDialog = "FollowTheInstructionsByKiosk".localized()
@@ -127,6 +127,38 @@ class CreditBindingViewModel: ObservableObject {
                     }
                 }
             }
+        }
+    }
+    
+    //MARK: - Assistant Methods
+    
+    //處理金額顯示 (四捨五入，但小於1時無需四捨五入直接小數點兩位顯示即可)
+    fileprivate func processAmount(valueString:String) -> String {
+        guard let value = Double(valueString) else {
+            return "0"
+        }
+        
+        let formatter = NumberFormatter()
+        formatter.usesGroupingSeparator = true
+        formatter.groupingSeparator = ","
+        formatter.decimalSeparator = "."
+        formatter.locale = Locale(identifier: "en")
+        
+        if value >= 1 {
+            // 大於等於 1：四捨五入到整數
+            // 顯示整數，帶千分位
+            formatter.minimumFractionDigits = 0
+            formatter.maximumFractionDigits = 0
+            return formatter.string(from: NSNumber(value: value)) ?? "0"
+        } else if value > 0 {
+            // 大於 0 但小於 1：顯示小數點後兩位
+            // 顯示小數點後兩位，帶千分位
+            formatter.minimumFractionDigits = 0
+            formatter.maximumFractionDigits = 2
+            return formatter.string(from: NSNumber(value: value)) ?? "0"
+        } else {
+            // 等於 0
+            return "0"
         }
     }
 }

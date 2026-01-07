@@ -75,7 +75,7 @@
 "BindConnection" = "綁定連線";
 "TopUpMachineTopUp" = "儲值機儲值";
 "ScanChargerQRCode" = "請掃描充電樁上的QR Code";
-"EnterChargerNumber" = "請輸入充電樁編號";
+"EnterChargerNumber" = "請輸入電號";
 "EnterTopUpMachineNumber" = "請輸入儲值機號碼";
 "Balance" = "餘額";
 "Register" = "註冊";
@@ -97,7 +97,7 @@
 "ElectricityUnit" = "度";
 "Done" = "完成";
 "ScanToBind" = "掃描綁定";
-"BindWithNumber" = "編號綁定";
+"BindWithNumber" = "電號綁定";
 "Bind" = "綁定";
 "ScanTopUp" = "掃描儲值";
 "ConfirmNetworkConnected" = "請確認網路已連線";
@@ -167,3 +167,6 @@
 "PleaseWaitPatiently" = "請耐心等待";
 "Back" = "返回";
 "Calculating" = "計算中";
+"ClosingCharger" = "正在關閉充電樁...";
+"OpeningCharger" = "正在開啟充電樁...";
+"Second" = "s";

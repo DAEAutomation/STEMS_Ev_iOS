@@ -11,7 +11,7 @@ import FirebaseMessaging
 
 class HomeInfoViewModel: ObservableObject {
     
-    @Published var mode: Int = 0
+    @Published var mode: Int = -1
     @Published var timestampValue: String = ""
     @Published var creditValue: String = ""
     @Published var meterPowerValue: String = ""

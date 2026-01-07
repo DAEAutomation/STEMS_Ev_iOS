@@ -86,7 +86,7 @@ struct CreditBindingView: View {
                             .font(.title)
                             .bold()
                             .foregroundStyle(.white)
-                        Text("$\(dModel.creditValue)")
+                        Text("$\(formatAmount(Double(dModel.creditValue) ?? 0.0))")
                             .font(.title)
                             .bold()
                             .foregroundStyle(.white)
@@ -183,7 +183,7 @@ struct CreditBindingView: View {
                             .font(.title)
                             .bold()
                             .foregroundStyle(.white)
-                        Text("$\(dModel.creditValue)")
+                        Text("$\(formatAmount(Double(dModel.creditValue) ?? 0.0))")
                             .font(.title)
                             .bold()
                             .foregroundStyle(.white)
@@ -280,12 +280,6 @@ struct CreditBindingView: View {
             }
             .ignoresSafeArea(edges: .bottom)
             
-            BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(ScannerSheetWithInputView(projectName: "台科電", deviceName: "B1-1111", oneBtnAction: { inputCode in
-               
-            }, twoBtnAction: {
-                isShowingBottomSheet = false
-            })), onDismiss: {})
-            
             .navigationDestination(isPresented: $cbModel.shouldNavigateToNextPage) {
                 CreditInfoView(connectedSuccessMsg: cbModel.connectedMessage, creditValue: cbModel.depositAmount, depositName: cbModel.depositName, chargerName: chargerName, maxCreditValue: cbModel.maxCreditAmount, dismissToHomePage: {
                     // 這裡執行回到第一頁的邏輯
@@ -320,6 +314,15 @@ struct CreditBindingView: View {
             }
         }
         .animation(.easeInOut, value: showAlertView)
+    }
+    
+    fileprivate func formatAmount(_ value: Double) -> String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.groupingSeparator = ","
+        formatter.maximumFractionDigits = 2
+        formatter.minimumFractionDigits = 0
+        return formatter.string(from: NSNumber(value: value)) ?? "\(value)"
     }
 }
 

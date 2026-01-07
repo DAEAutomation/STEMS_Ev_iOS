@@ -23,6 +23,8 @@ struct HomeInfoView: View {
     @State private var isChargingPowerOffShowingBottomSheet = false
     @State private var isChargingBiometricsPowerOffShowingBottomSheet = false
     @State private var isHaveDevice = false
+    @State private var isLoading = true
+    @State private var isScroll = false
 
     @State private var devices:[MultipleChargerData] = []
     @State private var currentSelectDeviceCode:String = ""
@@ -39,7 +41,6 @@ struct HomeInfoView: View {
     @State private var powerConsumption: String = ""
     @State private var averagePower: String = ""
     @State private var deductedAmount: String = ""
-    @State private var rate:String = ""
     @State private var todayValue:String = ""
     @State private var todayAmount:String = ""
     @State private var yesterdayValue:String = ""
@@ -49,6 +50,9 @@ struct HomeInfoView: View {
 
     @State private var accumulatedTime: TimeInterval = 0
     @State private var finishChargerFlag: Bool = false
+    
+    @State private var powerOnFlag: Bool = false
+    @State private var powerOffFlag: Bool = false
 
     @EnvironmentObject var session: SessionManager
     private let authManager = AuthenticationManager.shared
@@ -59,12 +63,33 @@ struct HomeInfoView: View {
         GridItem(.flexible())
     ]
     
+    //充電中的兩欄位設定(4.7:5.3)
+    @State private var screenWidth: CGFloat = UIScreen.main.bounds.width
+    var columnsByChargingPower: [GridItem] {
+        let spacing: CGFloat = 20 // 你目前的 spacing
+        let totalSpacing: CGFloat = spacing * 3 // 兩個間距加左右邊距
+        let availableWidth = screenWidth - totalSpacing
+        
+        let firstColumnWidth = availableWidth * 0.46  // 40%
+        let secondColumnWidth = availableWidth * 0.57 // 60%
+        
+        return [
+            GridItem(.fixed(firstColumnWidth), spacing: spacing),
+            GridItem(.fixed(secondColumnWidth), spacing: spacing)
+        ]
+    }
+    
     
     
     var body: some View {
         NavigationStack {
             ZStack (alignment: .top){
-                Color.black.ignoresSafeArea()
+                LinearGradient(
+                        gradient: Gradient(colors: [.black, Color(red: 29/255, green: 29/255, blue: 29/255)]),
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .ignoresSafeArea()
                 // 右上角浮水印
                 VStack {
                     HStack {
@@ -133,6 +158,13 @@ struct HomeInfoView: View {
                                     Image("Power")
                                     
                                 }
+                            }else if hModel.mode == -1 {
+                                //因為增設預載頁面，所以為了畫面一致性添加此按鈕
+                                Button(action: {
+                                    
+                                }) {
+                                    Image("Power")
+                                }
                             }
                         }
                     }
@@ -146,7 +178,9 @@ struct HomeInfoView: View {
                         VStack {
                             Spacer()
                                 .frame(height: 30)
-                            if isHaveDevice {
+                            if isLoading {
+                                
+                            } else if isHaveDevice {
                                 
                                 HStack {
                                     Spacer()
@@ -183,11 +217,7 @@ struct HomeInfoView: View {
                                     VStack {
                                         Spacer()
                                             .frame(height: 150)
-                                        Button(action: {
-                                            
-                                        }, label: {
-                                            Image("ip")
-                                        })
+                                        Image("ip")
                                     }
                                 }
                             }
@@ -195,7 +225,7 @@ struct HomeInfoView: View {
                             
                         }
                     }
-                    .padding(.bottom)
+                    .scrollDisabled(isScroll)
                 }
                 .navigationDestination(isPresented: $goNextCreditPage) {
                     CreditBindingView(goToCreditBindingPage: $goNextCreditPage, chargerName: currentSelectChargerName, currentDeviceCode: currentSelectDeviceCode , dismissAction: {
@@ -245,7 +275,6 @@ struct HomeInfoView: View {
                             }
                         }else{
                             if electricityUsageResult.isSuccess {
-                                rate = electricityUsageResult.usageData?.rate ?? "0.0"
                                 todayValue = electricityUsageResult.usageData?.consumption?.today_value ?? ""
                                 todayAmount = electricityUsageResult.usageData?.consumption?.today_amount ?? ""
                                 yesterdayValue = electricityUsageResult.usageData?.consumption?.yesterday_value ?? ""
@@ -270,16 +299,10 @@ struct HomeInfoView: View {
                 })
                 
                 //開機密碼驗證
-                BottomSheet(isShowing: $isPasswordPowerOnShowingBottomSheet, content: AnyView(oneTextFieldBottomSheetContentView(titleContent: "EnterPassword".localized(), oneBtnText: "OpenCharger".localized(), twoBtnText: "Cancel".localized(), placeholder: "EnterPassword".localized(), isPassword: true, oneBtnColor: Color(red: 0/255, green: 163/255, blue: 106/255), oneBtnAction: { input in
+                BottomSheet(isShowing: $isPasswordPowerOnShowingBottomSheet, content: AnyView(oneTextFieldBottomSheetContentView(titleContent: "EnterPassword".localized(), oneBtnText: "OpenCharger".localized(), twoBtnText: "Cancel".localized(), placeholder: "EnterPassword".localized(), isPassword: true, oneBtnColor: Color(red: 0/255, green: 163/255, blue: 106/255), oneBtnAction: { input, setError, setErrorMsg in
                     if input.isEmpty {
-                        showAlertView = true
-                        showAlertViewMsg = "PasswordNotEntered".localized()
-                        // 1.5秒後自動關閉
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                            withAnimation {
-                                showAlertView = false
-                            }
-                        }
+                        setError(true)
+                        setErrorMsg("PasswordNotEntered".localized())
                     }else{
                         sModel.checkPwTf = input
                         Task {
@@ -327,30 +350,19 @@ struct HomeInfoView: View {
                                                     showAlertView = false
                                                     hModel.mqttConnect()
                                                     isPasswordPowerOnShowingBottomSheet = false
+                                                    powerOnFlag = true
                                                     showTabBar(true)
                                                 }
                                             }
                                             
                                         }else{
-                                            showAlertView = true
-                                            showAlertViewMsg = result.message
-                                            // 1.5秒後自動關閉
-                                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                                withAnimation {
-                                                    showAlertView = false
-                                                }
-                                            }
+                                            setError(true)  // 設置錯誤狀態為 true
+                                            setErrorMsg(result.message)
                                         }
                                     }
                                 }else{
-                                    showAlertView = true
-                                    showAlertViewMsg = result.message
-                                    // 1.5秒後自動關閉
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                        withAnimation {
-                                            showAlertView = false
-                                        }
-                                    }
+                                    setError(true)  // 設置錯誤狀態為 true
+                                    setErrorMsg(result.message)
                                 }
                             }
                         }
@@ -366,16 +378,10 @@ struct HomeInfoView: View {
                 })
                 
                 //關機密碼驗證
-                BottomSheet(isShowing: $isPasswordPowerOffShowingBottomSheet, content: AnyView(oneTextFieldBottomSheetContentView(titleContent: "EnterPassword".localized(), oneBtnText: "CloseCharger".localized(), twoBtnText: "Cancel".localized(), placeholder: "EnterPassword".localized(), isPassword: true, oneBtnColor: Color(red: 245/255, green: 84/255, blue: 84/255), oneBtnAction: { input in
+                BottomSheet(isShowing: $isPasswordPowerOffShowingBottomSheet, content: AnyView(oneTextFieldBottomSheetContentView(titleContent: "EnterPassword".localized(), oneBtnText: "CloseCharger".localized(), twoBtnText: "Cancel".localized(), placeholder: "EnterPassword".localized(), isPassword: true, oneBtnColor: Color(red: 245/255, green: 84/255, blue: 84/255), oneBtnAction: { input, setError, setErrorMsg  in
                     if input.isEmpty {
-                        showAlertView = true
-                        showAlertViewMsg = "PasswordNotEntered".localized()
-                        // 1.5秒後自動關閉
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                            withAnimation {
-                                showAlertView = false
-                            }
-                        }
+                        setError(true)
+                        setErrorMsg("PasswordNotEntered".localized())
                     }else{
                         sModel.checkPwTf = input
                         Task {
@@ -423,30 +429,19 @@ struct HomeInfoView: View {
                                                     showAlertView = false
                                                     hModel.mqttConnect()
                                                     isPasswordPowerOffShowingBottomSheet = false
+                                                    powerOffFlag = true
                                                     showTabBar(true)
                                                 }
                                             }
                                             
                                         }else{
-                                            showAlertView = true
-                                            showAlertViewMsg = result.message
-                                            // 1.5秒後自動關閉
-                                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                                withAnimation {
-                                                    showAlertView = false
-                                                }
-                                            }
+                                            setError(true)  // 設置錯誤狀態為 true
+                                            setErrorMsg(result.message)
                                         }
                                     }
                                 }else{
-                                    showAlertView = true
-                                    showAlertViewMsg = result.message
-                                    // 1.5秒後自動關閉
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                        withAnimation {
-                                            showAlertView = false
-                                        }
-                                    }
+                                    setError(true)  // 設置錯誤狀態為 true
+                                    setErrorMsg(result.message)
                                 }
                             }
                         }
@@ -492,6 +487,7 @@ struct HomeInfoView: View {
                                             withAnimation {
                                                 showAlertView = false
                                                 isBiometricsPowerOnShowingBottomSheet = false
+                                                powerOnFlag = true
                                                 showTabBar(true)
                                             }
                                         }
@@ -540,7 +536,7 @@ struct HomeInfoView: View {
                 })
                 
                 //有啟用生物辨識功能，跳出關機畫面
-                BottomSheet(isShowing: $isBiometricsPowerOffShowingBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "ConfirmCloseCharger".localized(), oneBtnText: "PowerOff", twoBtnText: "Cancel", oneBtnColor: Color.red, oneBtnAction: {
+                BottomSheet(isShowing: $isBiometricsPowerOffShowingBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "ConfirmCloseCharger".localized(), oneBtnText: "PowerOff", twoBtnText: "Cancel", oneBtnColor: Color(red: 245/255, green: 84/255, blue: 84/255), oneBtnAction: {
                     Task {
                         let biometricsAuthenticationResult = await lModel.performBiometricsAuthentication()
                         if biometricsAuthenticationResult.isOK {
@@ -571,6 +567,7 @@ struct HomeInfoView: View {
                                             withAnimation {
                                                 showAlertView = false
                                                 isBiometricsPowerOffShowingBottomSheet = false
+                                                powerOffFlag = true
                                                 showTabBar(true)
                                             }
                                         }
@@ -619,7 +616,7 @@ struct HomeInfoView: View {
                 })
                 
                 //充電中，進行關機 (生物辨識)
-                BottomSheet(isShowing: $isChargingBiometricsPowerOffShowingBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "ChargingShutdownWarning".localized(), oneBtnText: "InterruptAndShutdown", twoBtnText: "Cancel", oneBtnColor: Color.red, oneBtnAction: {
+                BottomSheet(isShowing: $isChargingBiometricsPowerOffShowingBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "ChargingShutdownWarning".localized(), oneBtnText: "InterruptAndShutdown", twoBtnText: "Cancel", oneBtnColor: Color(red: 245/255, green: 84/255, blue: 84/255), oneBtnAction: {
                     Task {
                         let biometricsAuthenticationResult = await lModel.performBiometricsAuthentication()
                         if biometricsAuthenticationResult.isOK {
@@ -699,16 +696,10 @@ struct HomeInfoView: View {
                 })
                 
                 //充電中，進行關機 (無啟用生物辨識，輸入密碼樣式)
-                BottomSheet(isShowing: $isChargingPowerOffShowingBottomSheet, content: AnyView(oneTextFieldBottomSheetContentView(titleContent: "ChargingShutdownWarning".localized(), oneBtnText: "InterruptAndShutdown".localized(), twoBtnText: "Cancel".localized(), placeholder: "EnterPassword".localized(), isPassword: true, oneBtnColor: Color(red: 245/255, green: 84/255, blue: 84/255), oneBtnAction: { input in
+                BottomSheet(isShowing: $isChargingPowerOffShowingBottomSheet, content: AnyView(oneTextFieldBottomSheetContentView(titleContent: "ChargingShutdownWarning".localized(), oneBtnText: "InterruptAndShutdown".localized(), twoBtnText: "Cancel".localized(), placeholder: "EnterPassword".localized(), isPassword: true, oneBtnColor: Color(red: 245/255, green: 84/255, blue: 84/255), oneBtnAction: { input, setError, setErrorMsg in
                     if input.isEmpty {
-                        showAlertView = true
-                        showAlertViewMsg = "PasswordNotEntered".localized()
-                        // 1.5秒後自動關閉
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                            withAnimation {
-                                showAlertView = false
-                            }
-                        }
+                        setError(true)  // 設置錯誤狀態為 true
+                        setErrorMsg("PasswordNotEntered".localized())
                     }else{
                         sModel.checkPwTf = input
                         Task {
@@ -762,25 +753,13 @@ struct HomeInfoView: View {
                                             }
                                             
                                         }else{
-                                            showAlertView = true
-                                            showAlertViewMsg = result.message
-                                            // 1.5秒後自動關閉
-                                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                                withAnimation {
-                                                    showAlertView = false
-                                                }
-                                            }
+                                            setError(true)  // 設置錯誤狀態為 true
+                                            setErrorMsg(result.message)
                                         }
                                     }
                                 }else{
-                                    showAlertView = true
-                                    showAlertViewMsg = result.message
-                                    // 1.5秒後自動關閉
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                        withAnimation {
-                                            showAlertView = false
-                                        }
-                                    }
+                                    setError(true)  // 設置錯誤狀態為 true
+                                    setErrorMsg(result.message)
                                 }
                             }
                         }
@@ -818,6 +797,8 @@ struct HomeInfoView: View {
                             let count = result.multipleDeviceData?.chargers?.count ?? 0
                             if count > 0 {
                                 isHaveDevice = true
+                                isScroll = false
+                                isLoading = false
                                 let chargers:[MultipleChargerData] = result.multipleDeviceData?.chargers ?? []
                                 devices = chargers
                                 //判斷是否選擇過裝置
@@ -864,7 +845,6 @@ struct HomeInfoView: View {
                                 }
                                 let electricityUsageResult = await hModel.electricityUsageData(aDeviceCode: currentSelectDeviceCode)
                                 if electricityUsageResult.isSuccess {
-                                    rate = electricityUsageResult.usageData?.rate ?? "0.0"
                                     todayValue = electricityUsageResult.usageData?.consumption?.today_value ?? ""
                                     todayAmount = electricityUsageResult.usageData?.consumption?.today_amount ?? ""
                                     yesterdayValue = electricityUsageResult.usageData?.consumption?.yesterday_value ?? ""
@@ -882,12 +862,17 @@ struct HomeInfoView: View {
                                     }
                                 }
                             }else{
+                                isScroll = true
+                                isHaveDevice = false
+                                isLoading = false
                                 UserDefaults.EvInfo.remove(forKey: .E8)
                             }
                             
                             
                         }else{
                             isHaveDevice = false
+                            isScroll = true
+                            isLoading = false
                             //暫時解法
                             if result.message != "使用者未綁定電表!" {
                                 showAlertView = true
@@ -913,6 +898,7 @@ struct HomeInfoView: View {
             }
             .onChange(of: hModel.mode) { newValue in
                 print("newValue = \(newValue)")
+                //充電中 -> 充電完成
                 if (previousMode == 1 || previousMode == 6) && previousMode != newValue {
                     showChargerFinishAlertView = true
                     finishDateTime = dateFormatToStr(inputDateSt: hModel.timestampValue)
@@ -922,8 +908,43 @@ struct HomeInfoView: View {
                     finishChargerFlag = false
                     
                 }
+                // 關機
+                if newValue == 3 {
+                    powerOffFlag = false
+                }else{
+                    powerOnFlag = false
+                }
                 previousMode = newValue
                 currentStartChagerTime = hModel.chagerStartTimeStr
+                
+                //處理主頁面是否可以滑動
+                switch newValue {
+                case 0:
+                    isScroll = false
+                    break
+                case 1:
+                    isScroll = false
+                    break
+                case 2:
+                    isScroll = false
+                    break
+                case 3:
+                    isScroll = true
+                    break
+                case 4:
+                    isScroll = true
+                    break
+                case 5:
+                    isScroll = false
+                    break
+                case 6:
+                    isScroll = false
+                    break
+                    
+                default:
+                    isScroll = false
+                    break
+                }
             }
             // 用 overlay 蓋在最上層
             .overlay {
@@ -949,6 +970,28 @@ struct HomeInfoView: View {
                 }
             }
             .animation(.easeInOut, value: showChargerFinishAlertView)
+            
+            // 用 overlay 蓋在最上層
+            .overlay {
+                if powerOffFlag {
+                    // Alert 本體
+                    AlertLoadingView(alertMessage: "ClosingCharger".localized())
+                        .transition(.opacity) // 動畫效果
+                        .zIndex(1) // 確保在最上層
+                }
+            }
+            .animation(.easeInOut, value: powerOffFlag)
+            
+            // 用 overlay 蓋在最上層
+            .overlay {
+                if powerOnFlag {
+                    // Alert 本體
+                    AlertLoadingView(alertMessage: "OpeningCharger".localized())
+                        .transition(.opacity) // 動畫效果
+                        .zIndex(1) // 確保在最上層
+                }
+            }
+            .animation(.easeInOut, value: powerOnFlag)
         }
     }
     
@@ -957,6 +1000,81 @@ struct HomeInfoView: View {
     fileprivate func combinationAllStateViewSwitch(mode:DeviceMode) -> some View  {
         VStack {
             switch mode {
+            case .loading_data:
+                Group {
+                    //待機中
+                    
+                    // <-----充電狀態----->
+                    HStack (alignment: .lastTextBaseline){
+                        Spacer()
+                            .frame(width: 10)
+                        SkeletonView(height: 50)
+                            .frame(width: 150)
+                        Spacer()
+                    }
+                    Spacer()
+                        .frame(height: 20)
+                    
+                    // <-----金額及儲值----->
+                    HStack {
+                        Spacer()
+                            .frame(width: 10)
+                        SkeletonView(height: 60,cornerRadius: 23.5)
+                        
+                        Spacer()
+                            .frame(width: 90)
+                    }
+                    Spacer()
+                        .frame(height: 50)
+                    // <-----用電資訊----->
+                    HStack {
+                        Spacer()
+                            .frame(width: 20)
+                        SkeletonView(height: 25,cornerRadius: 8)
+                            .frame(width: 160)
+                        Spacer()
+                    }
+                    
+                    HStack {
+                        Spacer()
+                            .frame(width: 20)
+                        SkeletonView(height:150,cornerRadius: 30)
+                        Spacer()
+                            .frame(width: 20)
+                    }
+                
+                    Spacer()
+                        .frame(height: 50)
+                    // <-----歷史用電資訊----->
+                    HStack {
+                        Spacer()
+                            .frame(width: 20)
+                        Text("HistoryElectricity")
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
+                        Spacer()
+                    }
+                    
+                    
+                    LazyVGrid(columns: columns, spacing: 20) {
+                        ZStack {
+                            SkeletonView(height: 128, cornerRadius: 30)
+                        }
+                        ZStack {
+                            SkeletonView(height: 128, cornerRadius: 30)
+                        }
+                        ZStack {
+                            SkeletonView(height: 128, cornerRadius: 30)
+                        }
+                        ZStack {
+                            SkeletonView(height: 128, cornerRadius: 30)
+                        }
+                    }
+                    .padding()
+                    
+                    
+                    Spacer()
+                        .frame(height: 60)
+                }
             case .standby:
                 Group {
                     //待機中
@@ -976,8 +1094,10 @@ struct HomeInfoView: View {
                     
                     // <-----金額及儲值----->
                     HStack {
+                        Spacer()
+                            .frame(width: 10)
                         ZStack {
-                            RoundedRectangle(cornerRadius: 30)
+                            RoundedRectangle(cornerRadius: 23.5)
                                 .fill(grayColorHalfOpacity)
                                 .frame(height: 60)
                             HStack {
@@ -985,11 +1105,11 @@ struct HomeInfoView: View {
                                     .frame(width: 25)
                                 Image("MainPiggyBank")
                                     .foregroundStyle(Color.white)
-                                Text("$\(hModel.creditValue)")
+                                Text("$\(processAmount(valueString: hModel.creditValue))")
                                     .foregroundStyle(.white)
                                     .font(.title3)
+                               
                                 Spacer()
-                                    .frame(width: 30)
                                 Button(action: {
                                     withAnimation {
                                         goNextCreditPage = true
@@ -998,7 +1118,8 @@ struct HomeInfoView: View {
                                     }
                                 }, label: {
                                     Text("Credit")
-                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                        .frame(maxHeight: .infinity)
+                                        .frame(width: 100)
                                         .foregroundStyle(Color.white)
                                         .background(
                                             Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
@@ -1016,7 +1137,7 @@ struct HomeInfoView: View {
                             }
                         }
                         Spacer()
-                            .frame(width: 110)
+                            .frame(width: 90)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -1025,11 +1146,11 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 20)
                         Text("CurrentRate")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Text("$\(hModel.rateValue)")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Text("CurrencyUnit".localized()+"/" + "ElectricityUnit".localized())
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Spacer()
                     }
                     
@@ -1041,7 +1162,7 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 20)
                         Text("HistoryElectricity")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Spacer()
                     }
                     historyPowerInfoView()
@@ -1073,8 +1194,10 @@ struct HomeInfoView: View {
                     
                     // <-----金額及儲值----->
                     HStack {
+                        Spacer()
+                            .frame(width: 10)
                         ZStack {
-                            RoundedRectangle(cornerRadius: 30)
+                            RoundedRectangle(cornerRadius: 23.5)
                                 .fill(grayColorHalfOpacity)
                                 .frame(height: 60)
                             HStack {
@@ -1084,7 +1207,7 @@ struct HomeInfoView: View {
                                     .foregroundStyle(Color.white)
                                 Spacer()
                                     .frame(width: 15)
-                                Text("$\(hModel.creditValue)")
+                                Text("$\(formatAmount(Double(hModel.creditValue) ?? 0.0))")
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                 
@@ -1098,7 +1221,8 @@ struct HomeInfoView: View {
                                     }
                                 }, label: {
                                     Text("Credit")
-                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                        .frame(maxHeight: .infinity)
+                                        .frame(width: 100)
                                         .foregroundStyle(Color.white)
                                         .background(
                                             Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
@@ -1116,7 +1240,7 @@ struct HomeInfoView: View {
                             }
                         }
                         Spacer()
-                            .frame(width: 110)
+                            .frame(width: 90)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -1127,11 +1251,11 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 20)
                         Text("CurrentRate")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Text("$\(hModel.rateValue)")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Text("CurrencyUnit".localized()+"/" + "ElectricityUnit".localized())
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Spacer()
                     }
                     if finishChargerFlag {
@@ -1146,7 +1270,7 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 20)
                         Text("HistoryElectricity")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Spacer()
                     }
                     historyPowerInfoView()
@@ -1178,8 +1302,10 @@ struct HomeInfoView: View {
                     
                     // <-----金額及儲值----->
                     HStack {
+                        Spacer()
+                            .frame(width: 10)
                         ZStack {
-                            RoundedRectangle(cornerRadius: 30)
+                            RoundedRectangle(cornerRadius: 23.5)
                                 .fill(grayColorHalfOpacity)
                                 .frame(height: 60)
                             HStack {
@@ -1187,11 +1313,10 @@ struct HomeInfoView: View {
                                     .frame(width: 25)
                                 Image("MainPiggyBank")
                                     .foregroundStyle(Color.white)
-                                Text("$\(hModel.creditValue)")
+                                Text("$\(formatAmount(Double(hModel.creditValue) ?? 0.0))")
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                 Spacer()
-                                    .frame(width: 30)
                                 Button(action: {
                                     withAnimation {
                                         goNextCreditPage = true
@@ -1200,7 +1325,8 @@ struct HomeInfoView: View {
                                     }
                                 }, label: {
                                     Text("Credit")
-                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                        .frame(maxHeight: .infinity)
+                                        .frame(width: 100)
                                         .foregroundStyle(Color.white)
                                         .background(
                                             Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
@@ -1218,7 +1344,7 @@ struct HomeInfoView: View {
                             }
                         }
                         Spacer()
-                            .frame(width: 110)
+                            .frame(width: 90)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -1227,11 +1353,11 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 20)
                         Text("CurrentRate")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Text("$\(hModel.rateValue)")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Text("CurrencyUnit".localized()+"/" + "ElectricityUnit".localized())
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Spacer()
                     }
                     
@@ -1243,7 +1369,7 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 20)
                         Text("HistoryElectricity")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Spacer()
                     }
                     historyPowerInfoView()
@@ -1275,8 +1401,10 @@ struct HomeInfoView: View {
                     
                     // <-----金額及儲值----->
                     HStack {
+                        Spacer()
+                            .frame(width: 10)
                         ZStack {
-                            RoundedRectangle(cornerRadius: 30)
+                            RoundedRectangle(cornerRadius: 23.5)
                                 .fill(grayColorHalfOpacity)
                                 .frame(height: 60)
                             HStack {
@@ -1284,11 +1412,12 @@ struct HomeInfoView: View {
                                     .frame(width: 25)
                                 Image("MainPiggyBank")
                                     .foregroundStyle(Color.white)
-                                Text("$\(hModel.creditValue)")
+                                Spacer()
+                                    .frame(width: 15)
+                                Text("$\(formatAmount(Double(hModel.creditValue) ?? 0.0))")
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                 Spacer()
-                                    .frame(width: 30)
                                 Button(action: {
                                     withAnimation {
                                         goNextCreditPage = true
@@ -1297,7 +1426,8 @@ struct HomeInfoView: View {
                                     }
                                 }, label: {
                                     Text("Credit")
-                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                        .frame(maxHeight: .infinity)
+                                        .frame(width: 100)
                                         .foregroundStyle(Color.white)
                                         .background(
                                             Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
@@ -1315,7 +1445,7 @@ struct HomeInfoView: View {
                             }
                         }
                         Spacer()
-                            .frame(width: 150)
+                            .frame(width: 90)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -1366,8 +1496,10 @@ struct HomeInfoView: View {
                     
                     // <-----金額及儲值----->
                     HStack {
+                        Spacer()
+                            .frame(width: 10)
                         ZStack {
-                            RoundedRectangle(cornerRadius: 30)
+                            RoundedRectangle(cornerRadius: 23.5)
                                 .fill(grayColorHalfOpacity)
                                 .frame(height: 60)
                             HStack {
@@ -1375,11 +1507,10 @@ struct HomeInfoView: View {
                                     .frame(width: 25)
                                 Image("MainPiggyBank")
                                     .foregroundStyle(Color.white)
-                                Text("$\(hModel.creditValue)")
+                                Text("$\(formatAmount(Double(hModel.creditValue) ?? 0.0))")
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                 Spacer()
-                                    .frame(width: 30)
                                 Button(action: {
                                     withAnimation {
                                         goNextCreditPage = true
@@ -1388,7 +1519,8 @@ struct HomeInfoView: View {
                                     }
                                 }, label: {
                                     Text("Credit")
-                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                        .frame(maxHeight: .infinity)
+                                        .frame(width: 100)
                                         .foregroundStyle(Color.white)
                                         .background(
                                             Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
@@ -1406,7 +1538,7 @@ struct HomeInfoView: View {
                             }
                         }
                         Spacer()
-                            .frame(width: 110)
+                            .frame(width: 90)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -1416,11 +1548,11 @@ struct HomeInfoView: View {
                             .frame(height: 80)
                         HStack {
                             Text("DeviceUnderMaintenance")
-                                .foregroundStyle(Color.white)
+                                .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         }
                         HStack {
                             Text("PleaseWaitPatiently")
-                                .foregroundStyle(Color.white)
+                                .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         }
                     }
                     
@@ -1444,8 +1576,10 @@ struct HomeInfoView: View {
                     
                     // <-----金額及儲值----->
                     HStack {
+                        Spacer()
+                            .frame(width: 10)
                         ZStack {
-                            RoundedRectangle(cornerRadius: 30)
+                            RoundedRectangle(cornerRadius: 23.5)
                                 .fill(grayColorHalfOpacity)
                                 .frame(height: 60)
                             HStack {
@@ -1453,11 +1587,10 @@ struct HomeInfoView: View {
                                     .frame(width: 25)
                                 Image("MainPiggyBank")
                                     .foregroundStyle(Color.white)
-                                Text("$\(hModel.creditValue)")
+                                Text("$\(formatAmount(Double(hModel.creditValue) ?? 0.0))")
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                 Spacer()
-                                    .frame(width: 30)
                                 Button(action: {
                                     withAnimation {
                                         goNextCreditPage = true
@@ -1466,7 +1599,8 @@ struct HomeInfoView: View {
                                     }
                                 }, label: {
                                     Text("Credit")
-                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                        .frame(maxHeight: .infinity)
+                                        .frame(width: 100)
                                         .foregroundStyle(Color.white)
                                         .background(
                                             Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
@@ -1484,7 +1618,7 @@ struct HomeInfoView: View {
                             }
                         }
                         Spacer()
-                            .frame(width: 110)
+                            .frame(width: 90)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -1493,9 +1627,9 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 20)
                         Text("CurrentRate")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Text("FreePowerSupply")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Spacer()
                     }
                     
@@ -1507,7 +1641,7 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 20)
                         Text("HistoryElectricity")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Spacer()
                     }
                     historyPowerInfoView()
@@ -1540,8 +1674,10 @@ struct HomeInfoView: View {
                     
                     // <-----金額及儲值----->
                     HStack {
+                        Spacer()
+                            .frame(width: 10)
                         ZStack {
-                            RoundedRectangle(cornerRadius: 30)
+                            RoundedRectangle(cornerRadius: 23.5)
                                 .fill(grayColorHalfOpacity)
                                 .frame(height: 60)
                             HStack {
@@ -1551,7 +1687,7 @@ struct HomeInfoView: View {
                                     .foregroundStyle(Color.white)
                                 Spacer()
                                     .frame(width: 15)
-                                Text("$\(hModel.creditValue)")
+                                Text("$\(formatAmount(Double(hModel.creditValue) ?? 0.0))")
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                 
@@ -1565,7 +1701,8 @@ struct HomeInfoView: View {
                                     }
                                 }, label: {
                                     Text("Credit")
-                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                        .frame(maxHeight: .infinity)
+                                        .frame(width: 100)
                                         .foregroundStyle(Color.white)
                                         .background(
                                             Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
@@ -1583,7 +1720,7 @@ struct HomeInfoView: View {
                             }
                         }
                         Spacer()
-                            .frame(width: 110)
+                            .frame(width: 90)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -1594,9 +1731,9 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 20)
                         Text("CurrentRate")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Text("FreePowerSupply")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Spacer()
                     }
                     chargingPowerInfoView()
@@ -1607,7 +1744,7 @@ struct HomeInfoView: View {
                         Spacer()
                             .frame(width: 20)
                         Text("HistoryElectricity")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Spacer()
                     }
                     historyPowerInfoView()
@@ -1620,12 +1757,13 @@ struct HomeInfoView: View {
     
     //充電中 用電資訊View
     fileprivate func chargingPowerInfoView () -> some View {
+        
         ZStack {
             RoundedRectangle(cornerRadius: 30)
                 .fill(grayColorHalfOpacity)
                 .frame(height: 300)
             
-            LazyVGrid(columns: columns, spacing: 20) {
+            LazyVGrid(columns: columnsByChargingPower, spacing: 20) {
                 ZStack {
                     VStack (alignment: .leading){
                         HStack {
@@ -1640,7 +1778,7 @@ struct HomeInfoView: View {
                         HStack (alignment: .lastTextBaseline){
                             Spacer()
                                 .frame(width: 20)
-                            Text(hModel.meterPowerValue)
+                            Text(processkWh(valueString: hModel.meterPowerValue))
                                 .foregroundStyle(.white)
                                 .font(.largeTitle)
                             Spacer()
@@ -1696,11 +1834,11 @@ struct HomeInfoView: View {
                         HStack (alignment: .lastTextBaseline){
                             Spacer()
                                 .frame(width: 20)
-                            Text(hModel.meterUseValue)
+                            Text(processkWh(valueString: hModel.meterUseValue))
                                 .foregroundStyle(.white)
                                 .font(.largeTitle)
                             Spacer()
-                                .frame(width: 20)
+                                .frame(width: 15)
                             Text("ElectricityUnit")
                                 .foregroundStyle(.white)
                                 .font(.callout)
@@ -1723,7 +1861,7 @@ struct HomeInfoView: View {
                         HStack (alignment: .lastTextBaseline){
                             Spacer()
                                 .frame(width: 25)
-                            Text(hModel.computeEstimatedAmount(rate: rate, meterUse: hModel.meterUseValue))
+                            Text(processAmount(valueString: hModel.computeEstimatedAmount(rate: hModel.rateValue, meterUse: hModel.meterUseValue)))
                                 .foregroundStyle(.white)
                                 .font(.largeTitle)
                             Spacer()
@@ -1824,7 +1962,7 @@ struct HomeInfoView: View {
                     Spacer()
                         .frame(height: 20)
                     HStack (alignment: .lastTextBaseline){
-                        Text(todayValue)
+                        Text(processkWh(valueString: todayValue))
                             .foregroundStyle(.white)
                             .font(.largeTitle)
                         Text("ElectricityUnit")
@@ -1840,7 +1978,7 @@ struct HomeInfoView: View {
                     Spacer()
                         .frame(height: 20)
                     HStack (alignment: .lastTextBaseline){
-                        Text(todayAmount)
+                        Text(processAmount(valueString: todayAmount))
                             .foregroundStyle(.white)
                             .font(.largeTitle)
                         Text("CurrencyUnit")
@@ -1859,8 +1997,12 @@ struct HomeInfoView: View {
         LazyVGrid(columns: columns, spacing: 20) {
             ZStack {
                 RoundedRectangle(cornerRadius: 30)
-                    .fill(Color(red: 44/255, green: 44/255, blue: 44/255).opacity(0.5))
+                    .fill(Color(red: 18/255, green: 18/255, blue: 18/255))
                     .frame(height: 128)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 30)
+                            .stroke(Color(red: 65/255, green: 65/255, blue: 65/255), lineWidth: 1)
+                    )
                 VStack (alignment: .leading){
                     HStack {
                         Spacer()
@@ -1874,7 +2016,7 @@ struct HomeInfoView: View {
                     HStack (alignment: .lastTextBaseline){
                         Spacer()
                             .frame(width: 25)
-                        Text(yesterdayValue)
+                        Text(processkWh(valueString: yesterdayValue))
                             .foregroundStyle(Color(red: 202/255, green: 191/255, blue: 244/255))
                             .font(.largeTitle)
                         Spacer()
@@ -1889,8 +2031,12 @@ struct HomeInfoView: View {
             }
             ZStack {
                 RoundedRectangle(cornerRadius: 30)
-                    .fill(Color(red: 44/255, green: 44/255, blue: 44/255).opacity(0.5))
+                    .fill(Color(red: 18/255, green: 18/255, blue: 18/255))
                     .frame(height: 128)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 30)
+                            .stroke(Color(red: 65/255, green: 65/255, blue: 65/255), lineWidth: 1)
+                    )
                 VStack (alignment: .leading){
                     HStack {
                         Spacer()
@@ -1904,7 +2050,7 @@ struct HomeInfoView: View {
                     HStack (alignment: .lastTextBaseline){
                         Spacer()
                             .frame(width: 25)
-                        Text(currentMonthValue)
+                        Text(processkWh(valueString: currentMonthValue))
                             .foregroundStyle(Color(red: 202/255, green: 191/255, blue: 244/255))
                             .font(.largeTitle)
                         Spacer()
@@ -1919,8 +2065,12 @@ struct HomeInfoView: View {
             }
             ZStack {
                 RoundedRectangle(cornerRadius: 30)
-                    .fill(Color(red: 44/255, green: 44/255, blue: 44/255).opacity(0.5))
+                    .fill(Color(red: 18/255, green: 18/255, blue: 18/255))
                     .frame(height: 128)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 30)
+                            .stroke(Color(red: 65/255, green: 65/255, blue: 65/255), lineWidth: 1)
+                    )
                 VStack (alignment: .leading){
                     HStack {
                         Spacer()
@@ -1934,7 +2084,7 @@ struct HomeInfoView: View {
                     HStack (alignment: .lastTextBaseline){
                         Spacer()
                             .frame(width: 25)
-                        Text(yesterdayAmount)
+                        Text(processAmount(valueString: yesterdayAmount))
                             .foregroundStyle(Color(red: 202/255, green: 191/255, blue: 244/255))
                             .font(.largeTitle)
                         Spacer()
@@ -1949,8 +2099,12 @@ struct HomeInfoView: View {
             }
             ZStack {
                 RoundedRectangle(cornerRadius: 30)
-                    .fill(Color(red: 44/255, green: 44/255, blue: 44/255).opacity(0.5))
+                    .fill(Color(red: 18/255, green: 18/255, blue: 18/255))
                     .frame(height: 128)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 30)
+                            .stroke(Color(red: 65/255, green: 65/255, blue: 65/255), lineWidth: 1)
+                    )
                 VStack (alignment: .leading){
                     HStack {
                         Spacer()
@@ -1964,7 +2118,7 @@ struct HomeInfoView: View {
                     HStack (alignment: .lastTextBaseline){
                         Spacer()
                             .frame(width: 25)
-                        Text(currentMonthAmount)
+                        Text(processAmount(valueString: currentMonthAmount ))
                             .foregroundStyle(Color(red: 202/255, green: 191/255, blue: 244/255))
                             .font(.largeTitle)
                         Spacer()
@@ -2020,6 +2174,55 @@ struct HomeInfoView: View {
         }
         
         return finalSt
+    }
+    
+    func formatAmount(_ value: Double) -> String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.groupingSeparator = ","
+        formatter.maximumFractionDigits = 2
+        formatter.minimumFractionDigits = 0
+        return formatter.string(from: NSNumber(value: value)) ?? "\(value)"
+    }
+    
+    //處理金額顯示 (四捨五入，但小於1時無需四捨五入直接小數點兩位顯示即可)
+    fileprivate func processAmount(valueString:String) -> String {
+        guard let value = Double(valueString) else {
+            return ""
+        }
+        
+        let formatter = NumberFormatter()
+        formatter.usesGroupingSeparator = true
+        formatter.groupingSeparator = ","
+        formatter.decimalSeparator = "."
+        formatter.locale = Locale(identifier: "en")
+        
+        if value >= 1 {
+            // 大於等於 1：四捨五入到整數
+            // 顯示整數，帶千分位
+            formatter.minimumFractionDigits = 0
+            formatter.maximumFractionDigits = 0
+            return formatter.string(from: NSNumber(value: value)) ?? "0"
+        } else if value > 0 {
+            // 大於 0 但小於 1：顯示小數點後兩位
+            // 顯示小數點後兩位，帶千分位
+            formatter.minimumFractionDigits = 0
+            formatter.maximumFractionDigits = 2
+            return formatter.string(from: NSNumber(value: value)) ?? "0"
+        } else {
+            // 等於 0
+            return "0"
+        }
+    }
+    
+    //處理度數顯示 小數點一位，無條件捨去
+    fileprivate func processkWh(valueString:String) -> String {
+        guard let value = Double(valueString) else {
+            return "0"
+        }
+        let result = floor(value * 10) / 10
+        
+        return String(result)
     }
 
 }

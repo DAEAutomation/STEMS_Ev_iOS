@@ -68,6 +68,8 @@ struct NotificationDetailView: View {
                         .background(grayColorHalfOpacity)
                         .cornerRadius(20)
                     }
+                    .padding(.leading,12)
+                    .padding(.trailing,12)
                 }
             }
         }

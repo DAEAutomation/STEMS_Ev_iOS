@@ -24,6 +24,7 @@ public enum RequestResult {
 }
 
 public enum DeviceMode: Int {
+    case loading_data = -1     // 資料載入中
     case standby = 0      // 待機中
     case charging = 1     // 充電中
     case abnormal = 2     // 異常中

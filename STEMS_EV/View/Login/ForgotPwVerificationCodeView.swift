@@ -21,6 +21,8 @@ struct ForgotPwVerificationCodeView: View {
     @State private var showAlertViewMsg: String = ""
     @State private var isInputError: Bool = false
     @State private var isInputErrorMsg: String = "InvalidVerificationCode".localized()
+    @State private var remainingTime: Int = 0
+    @State private var task: Task<Void, Never>?
     var body: some View {
         ZStack {
             Color.black
@@ -340,7 +342,8 @@ struct ForgotPwVerificationCodeView: View {
                             }
                         }, label: {
                             Text("Verify")
-                                .frame(maxWidth: .infinity, maxHeight: 35)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 35) // 改用固定高度
                                 .foregroundStyle(.white)
                                 .font(.headline)
                                 .background(Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
@@ -366,35 +369,46 @@ struct ForgotPwVerificationCodeView: View {
                     .frame(height: 30)
                 HStack {
                     Button(action: {
-                        Task {
-                            let result = await fpModel.reSendVerifyCode(mParameter: "forgot", aEmail: email)
-                            if result.isSuccess {
-                                showAlertView = true
-                                showAlertViewMsg = "VerificationCodeSent".localized()
-                                // 1.5秒後自動關閉
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                    withAnimation {
-                                        showAlertView = false
+                        if remainingTime == 0 {
+                            Task {
+                                let result = await fpModel.reSendVerifyCode(mParameter: "forgot", aEmail: email)
+                                if result.isSuccess {
+                                    showAlertView = true
+                                    showAlertViewMsg = "VerificationCodeSent".localized()
+                                    // 1.5秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                        withAnimation {
+                                            showAlertView = false
+                                        }
                                     }
-                                }
-                            }else{
-                                showAlertView = true
-                                showAlertViewMsg = result.message
-                                // 1.5秒後自動關閉
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                    withAnimation {
-                                        showAlertView = false
+                                }else{
+                                    showAlertView = true
+                                    showAlertViewMsg = result.message
+                                    // 1.5秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                        withAnimation {
+                                            showAlertView = false
+                                        }
                                     }
                                 }
                             }
+                            startCountdown()
                         }
                         
+                        
                     }, label: {
-                        Text("ResendVerificationCode")
-                            .font(.callout)
-                            .bold()
-                            .underline()
-                            .foregroundStyle(Color.white)
+                        if remainingTime > 0 {
+                            Text("\(remainingTime)" + "Second".localized())
+                                .font(.callout)
+                                .bold()
+                                .foregroundStyle(Color.white)
+                        }else{
+                            Text("ResendVerificationCode")
+                                .font(.callout)
+                                .bold()
+                                .underline()
+                                .foregroundStyle(Color.white)
+                        }
                     })
                 }
                 Spacer()
@@ -435,6 +449,21 @@ struct ForgotPwVerificationCodeView: View {
             }
         }
         .animation(.easeInOut, value: showAlertView)
+    }
+    
+    private func startCountdown() {
+        task?.cancel()
+        
+        task = Task {
+            remainingTime = 30
+            
+            while remainingTime > 0 {
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                if !Task.isCancelled {
+                    remainingTime -= 1
+                }
+            }
+        }
     }
 }
 

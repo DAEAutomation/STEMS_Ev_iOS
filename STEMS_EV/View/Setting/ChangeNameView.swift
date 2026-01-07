@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct ChangeNameView: View {
+    @State var accountName:String
     @StateObject private var sModel = SettingViewModel()
     @FocusState var isInputActive: Bool
     @Environment(\.dismiss) private var dismiss
@@ -61,7 +62,7 @@ struct ChangeNameView: View {
                             .foregroundColor(Color(red: 151/255, green: 151/255, blue: 151/255))
                             .padding(.leading,20)
                     }
-                    TextField("",text:$sModel.accountNameTf)
+                    TextField(accountName,text:$sModel.accountNameTf)
                         .focused($isInputActive)
                         .foregroundColor(.white)
                         .padding(.leading,20)
@@ -170,6 +171,9 @@ struct ChangeNameView: View {
                 
             }
         }
+        .onAppear {
+            sModel.accountNameTf = accountName
+        }
         .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
         
         // 用 overlay 蓋在最上層
@@ -209,5 +213,5 @@ struct ChangeNameView: View {
 }
 
 #Preview {
-    ChangeNameView()
+    ChangeNameView(accountName: "")
 }

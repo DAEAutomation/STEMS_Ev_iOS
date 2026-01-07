@@ -109,7 +109,7 @@ struct SettingView: View {
                             }
                             
                         }
-                        .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
+                        .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                         .onTapGesture {
                             withAnimation {
                                 goNextPageByName = true
@@ -140,7 +140,7 @@ struct SettingView: View {
                                 Spacer()
                             }
                         }
-                        .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
+                        .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                         
                         //<-----變更密碼----->
                         ZStack {
@@ -168,7 +168,7 @@ struct SettingView: View {
                                     .frame(width : 20)
                             }
                         }
-                        .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
+                        .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                         .onTapGesture {
                             withAnimation {
                                 goNextPageByAuthentication = true
@@ -225,7 +225,7 @@ struct SettingView: View {
                             ))
                             .padding(.trailing,15)
                         }
-                        .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
+                        .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
 
                         //<-----語言設定----->
                         ZStack {
@@ -255,7 +255,7 @@ struct SettingView: View {
                                     .frame(width : 20)
                             }
                         }
-                        .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
+                        .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                         .onTapGesture {
                             withAnimation {
                                 goNextPageByLanguage = true
@@ -290,7 +290,7 @@ struct SettingView: View {
 //                                    .frame(width : 20)
 //                            }
 //                        }
-//                        .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
+//                        .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
 
                         
                         
@@ -318,7 +318,7 @@ struct SettingView: View {
                                         .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
                                     Spacer()
                                         .frame(height: 10)
-                                    Text("DAE 1.0.0")
+                                    Text(getVersion() + getVersionBuild())
                                         .foregroundStyle(.white)
                                     Spacer()
                                         .frame(height: 15)
@@ -327,7 +327,7 @@ struct SettingView: View {
                                 
                             }
                         }
-                        .padding(EdgeInsets(top: 0, leading: 5, bottom: 0, trailing: 5))
+                        .padding(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
                         
                         //<-----其它----->
                         ZStack {
@@ -347,7 +347,7 @@ struct SettingView: View {
                                 
                             }
                         }
-                        .padding(EdgeInsets(top: 0, leading: 5, bottom: 0, trailing: 5))
+                        .padding(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
                         .onTapGesture {
                             goNextPageOther = true
                         }
@@ -368,7 +368,7 @@ struct SettingView: View {
                                 
                             }
                         }
-                        .padding(EdgeInsets(top: 0, leading: 5, bottom: 0, trailing: 5))
+                        .padding(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
                         .onTapGesture {
                             isShowingBottomSheet = true
                         }
@@ -377,7 +377,7 @@ struct SettingView: View {
                 .padding(.bottom)
             }
             .navigationDestination(isPresented: $goNextPageByName) {
-                ChangeNameView() // 跳轉至『變更名稱』頁面
+                ChangeNameView(accountName: sModel.getAccountName()) // 跳轉至『變更名稱』頁面
             }
             .navigationDestination(isPresented: $goNextPageByAuthentication) {
 //                ChangePwView() // 跳轉至『變更密碼』頁面
@@ -405,16 +405,10 @@ struct SettingView: View {
             })), onDismiss: {})
             
             //開啟FaceID密碼驗證
-            BottomSheet(isShowing: $isPasswordFaceIDOpenShowingBottomSheet, content: AnyView(oneTextFieldGradientBottomSheetContentView(titleContent: "EnableTouchFaceIDLogin".localized(), oneBtnText: "Confirm".localized(), twoBtnText: "Cancel".localized(), placeholder: "EnterPassword".localized(), isPassword: true, oneBtnAction: { input in
+            BottomSheet(isShowing: $isPasswordFaceIDOpenShowingBottomSheet, content: AnyView(oneTextFieldGradientBottomSheetContentView(titleContent: "EnableTouchFaceIDLogin".localized(), oneBtnText: "Confirm".localized(), twoBtnText: "Cancel".localized(), placeholder: "EnterPassword".localized(), isPassword: true, oneBtnAction: { input, setError, setErrorMsg in
                 if input.isEmpty {
-                    showAlertView = true
-                    showAlertViewMsg = "PasswordNotEntered".localized()
-                    // 1.5秒後自動關閉
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                        withAnimation {
-                            showAlertView = false
-                        }
-                    }
+                    setError(true)
+                    setErrorMsg("PasswordNotEntered".localized())
                 }else{
                     sModel.checkPwTf = input
                     Task {
@@ -467,25 +461,13 @@ struct SettingView: View {
                                         }
                                         
                                     }else{
-                                        showAlertView = true
-                                        showAlertViewMsg = result.message
-                                        // 1.5秒後自動關閉
-                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                            withAnimation {
-                                                showAlertView = false
-                                            }
-                                        }
+                                        setError(true)
+                                        setErrorMsg(result.message)
                                     }
                                 }
                             }else{
-                                showAlertView = true
-                                showAlertViewMsg = result.message
-                                // 1.5秒後自動關閉
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                    withAnimation {
-                                        showAlertView = false
-                                    }
-                                }
+                                setError(true)
+                                setErrorMsg(result.message)
                             }
                         }
                     }
@@ -504,16 +486,10 @@ struct SettingView: View {
             
             
             //關閉FaceID密碼驗證
-            BottomSheet(isShowing: $isPasswordFaceIDCloseShowingBottomSheet, content: AnyView(oneTextFieldGradientBottomSheetContentView(titleContent: "DisableTouchFaceIDLogin".localized(), oneBtnText: "Confirm".localized(), twoBtnText: "Cancel".localized(), placeholder: "EnterPassword".localized(), isPassword: true, oneBtnAction: { input in
+            BottomSheet(isShowing: $isPasswordFaceIDCloseShowingBottomSheet, content: AnyView(oneTextFieldGradientBottomSheetContentView(titleContent: "DisableTouchFaceIDLogin".localized(), oneBtnText: "Confirm".localized(), twoBtnText: "Cancel".localized(), placeholder: "EnterPassword".localized(), isPassword: true, oneBtnAction: { input, setError, setErrorMsg in
                 if input.isEmpty {
-                    showAlertView = true
-                    showAlertViewMsg = "PasswordNotEntered".localized()
-                    // 1.5秒後自動關閉
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                        withAnimation {
-                            showAlertView = false
-                        }
-                    }
+                    setError(true)
+                    setErrorMsg("PasswordNotEntered".localized())
                 }else{
                     sModel.checkPwTf = input
                     Task {
@@ -566,25 +542,13 @@ struct SettingView: View {
                                         }
                                         
                                     }else{
-                                        showAlertView = true
-                                        showAlertViewMsg = result.message
-                                        // 1.5秒後自動關閉
-                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                            withAnimation {
-                                                showAlertView = false
-                                            }
-                                        }
+                                        setError(true)
+                                        setErrorMsg(result.message)
                                     }
                                 }
                             }else{
-                                showAlertView = true
-                                showAlertViewMsg = result.message
-                                // 1.5秒後自動關閉
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                    withAnimation {
-                                        showAlertView = false
-                                    }
-                                }
+                                setError(true)
+                                setErrorMsg(result.message)
                             }
                         }
                     }
@@ -659,6 +623,22 @@ struct SettingView: View {
             languageName = "LanguageEnglish".localized()
         }
         print("Full Identifier: \(Locale.preferredLanguages)")
+    }
+    
+    fileprivate func getVersion() -> String {
+        if let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String {
+            return "DAE \(appVersion)"
+        } else {
+            return "DAE"
+        }
+    }
+    
+    fileprivate func getVersionBuild() -> String {
+        if let appBuild = Bundle.main.infoDictionary?["CFBundleVersion"] as? String {
+            return " (\(appBuild))"
+        } else {
+            return " (?)"
+        }
     }
 }
 

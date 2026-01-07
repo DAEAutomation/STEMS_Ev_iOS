@@ -64,7 +64,7 @@ struct FunctionInfoView: View {
                                 Spacer()
                                     .frame(width: 20)
                                 Text("MainFeatures")
-                                    .foregroundStyle(Color.white)
+                                    .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
                                 Spacer()
                             }
                             
@@ -118,7 +118,7 @@ struct FunctionInfoView: View {
                                 Spacer()
                                     .frame(width: 20)
                                 Text("SystemSettings".localized())
-                                    .foregroundStyle(Color.white)
+                                    .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
                                 Spacer()
                             }
                             LazyVGrid(columns: columns, spacing: 20) {
@@ -152,7 +152,7 @@ struct FunctionInfoView: View {
                                 Spacer()
                                     .frame(width: 20)
                                 Text("ContactUs".localized())
-                                    .foregroundStyle(Color.white)
+                                    .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
                                     .font(.callout)
                                 Spacer()
                             }
@@ -199,7 +199,7 @@ struct FunctionInfoView: View {
                                     }
                                     
                                 }
-                                .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
+                                .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                                 .onTapGesture {
                                     
                                 }
@@ -243,7 +243,6 @@ struct FunctionInfoView: View {
                                 .frame(height: 60)
                         }
                     }
-                    .padding(.bottom)
                 }
             }
             .navigationDestination(isPresented: $goNextDevicePage) {

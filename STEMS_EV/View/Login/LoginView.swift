@@ -34,6 +34,7 @@ struct LoginView: View {
     @State private var showAlertViewMsg: String = ""
     @State private var registerDoneTag: Bool = false
     @State private var showPushNotificationSettingAlert: Bool = false
+    @State private var screenHeight: CGFloat = UIScreen.main.bounds.height
     
     var body: some View {
         NavigationStack(path: $path) {
@@ -162,7 +163,7 @@ struct LoginView: View {
                     //<-----SignIn 主頁----->
                     VStack {
                         Spacer()
-                            .frame(height: 100)
+                            .frame(height: screenHeight * 0.1)
                         Image("STEMSev_logo_2")
                         Spacer()
                             .frame(height: 60)
@@ -385,7 +386,8 @@ struct LoginView: View {
                     
                 }, label: {
                     Text("Login")
-                        .frame(maxWidth: .infinity, maxHeight: 35)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 35) // 改用固定高度
                         .foregroundStyle(.white)
                         .font(.headline)
                         .background(Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),

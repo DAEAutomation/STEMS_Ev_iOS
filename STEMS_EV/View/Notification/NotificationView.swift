@@ -56,42 +56,55 @@ struct NotificationView: View {
                             Spacer()
                                 .frame(height: 30)
                             ForEach(0..<notificationArray.count, id: \.self) { index in
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 20)
-                                        .fill(grayColorHalfOpacity)
-                                        .frame(height: 80)
-                                    HStack {
-                                        Spacer()
-                                            .frame(width: 30)
-                                        VStack (alignment: .leading){
+                                if notificationArray.count - 1 == index {
+                                    //為了達到最後一則訊息不會被tab bar擋住，製作一筆空白資料，用黑色底
+                                    ZStack {
+                                        RoundedRectangle(cornerRadius: 20)
+                                            .fill(Color.black)
+                                            .frame(height: 80)
+                                    }
+                                    .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
+                                    
+                                }else{
+                                    ZStack {
+                                        RoundedRectangle(cornerRadius: 20)
+                                            .fill(grayColorHalfOpacity)
+                                            .frame(height: 80)
+                                        HStack {
                                             Spacer()
-                                                .frame(height: 15)
-                                            Text(formatISODate(notificationArray[index].timestamp ?? ""))
-                                                .font(.callout)
-                                                .foregroundStyle(Color.white)
+                                                .frame(width: 30)
+                                            VStack (alignment: .leading){
+                                                Spacer()
+                                                    .frame(height: 15)
+                                                Text(formatISODate(notificationArray[index].timestamp ?? ""))
+                                                    .font(.callout)
+                                                    .foregroundStyle(Color.white)
+                                                Spacer()
+                                                    .frame(height: 10)
+                                                Text(notificationArray[index].subject ?? "")
+                                                    .foregroundStyle(Color.white)
+                                                    .font(.title3)
+                                                Spacer()
+                                                    .frame(height: 15)
+                                            }
                                             Spacer()
-                                                .frame(height: 10)
-                                            Text(notificationArray[index].subject ?? "")
-                                                .foregroundStyle(Color.white)
-                                                .font(.title3)
+                                            Image("CaretRight")
                                             Spacer()
-                                                .frame(height: 15)
+                                                .frame(width : 20)
                                         }
-                                        Spacer()
-                                        Image("CaretRight")
-                                        Spacer()
-                                            .frame(width : 20)
+                                    }
+                                    .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
+                                    .onTapGesture {
+                                        withAnimation {
+                                            goNextDetailPage = true
+                                            showTabBar(false)
+                                            notificationSubject = notificationArray[index].subject ?? ""
+                                            notificationContent = notificationArray[index].content ?? ""
+                                        }
                                     }
                                 }
-                                .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
-                                .onTapGesture {
-                                    withAnimation {
-                                        goNextDetailPage = true
-                                        showTabBar(false)
-                                        notificationSubject = notificationArray[index].subject ?? ""
-                                        notificationContent = notificationArray[index].content ?? ""
-                                    }
-                                }
+
+                                
                             }
                             
                         }
@@ -119,6 +132,8 @@ struct NotificationView: View {
                                 let count = result.NotificationData?.notifications?.count ?? 0
                                 if count > 0 {
                                     notificationArray = result.NotificationData?.notifications ?? []
+                                    //為了達到最後一則訊息不會被tab bar擋住，製作一筆空白資料
+                                    notificationArray.append(NotificationData(id: -1, subject: "", content: "", type: -1, state: -1, timestamp: ""))
                                 }
                             }else{
                                 showAlertView = true
