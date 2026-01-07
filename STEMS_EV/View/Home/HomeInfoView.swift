@@ -23,7 +23,7 @@ struct HomeInfoView: View {
     @State private var isChargingPowerOffShowingBottomSheet = false
     @State private var isChargingBiometricsPowerOffShowingBottomSheet = false
     @State private var isHaveDevice = false
-    
+    @State private var isLoading = true
     @State private var isScroll = false
 
     @State private var devices:[MultipleChargerData] = []
@@ -158,6 +158,13 @@ struct HomeInfoView: View {
                                     Image("Power")
                                     
                                 }
+                            }else if hModel.mode == -1 {
+                                //因為增設預載頁面，所以為了畫面一致性添加此按鈕
+                                Button(action: {
+                                    
+                                }) {
+                                    Image("Power")
+                                }
                             }
                         }
                     }
@@ -171,7 +178,9 @@ struct HomeInfoView: View {
                         VStack {
                             Spacer()
                                 .frame(height: 30)
-                            if isHaveDevice {
+                            if isLoading {
+                                
+                            } else if isHaveDevice {
                                 
                                 HStack {
                                     Spacer()
@@ -217,7 +226,6 @@ struct HomeInfoView: View {
                         }
                     }
                     .scrollDisabled(isScroll)
-//                    .padding(.bottom)
                 }
                 .navigationDestination(isPresented: $goNextCreditPage) {
                     CreditBindingView(goToCreditBindingPage: $goNextCreditPage, chargerName: currentSelectChargerName, currentDeviceCode: currentSelectDeviceCode , dismissAction: {
@@ -790,6 +798,7 @@ struct HomeInfoView: View {
                             if count > 0 {
                                 isHaveDevice = true
                                 isScroll = false
+                                isLoading = false
                                 let chargers:[MultipleChargerData] = result.multipleDeviceData?.chargers ?? []
                                 devices = chargers
                                 //判斷是否選擇過裝置
@@ -854,6 +863,8 @@ struct HomeInfoView: View {
                                 }
                             }else{
                                 isScroll = true
+                                isHaveDevice = false
+                                isLoading = false
                                 UserDefaults.EvInfo.remove(forKey: .E8)
                             }
                             
@@ -861,6 +872,7 @@ struct HomeInfoView: View {
                         }else{
                             isHaveDevice = false
                             isScroll = true
+                            isLoading = false
                             //暫時解法
                             if result.message != "使用者未綁定電表!" {
                                 showAlertView = true
@@ -988,6 +1000,81 @@ struct HomeInfoView: View {
     fileprivate func combinationAllStateViewSwitch(mode:DeviceMode) -> some View  {
         VStack {
             switch mode {
+            case .loading_data:
+                Group {
+                    //待機中
+                    
+                    // <-----充電狀態----->
+                    HStack (alignment: .lastTextBaseline){
+                        Spacer()
+                            .frame(width: 10)
+                        SkeletonView(height: 50)
+                            .frame(width: 150)
+                        Spacer()
+                    }
+                    Spacer()
+                        .frame(height: 20)
+                    
+                    // <-----金額及儲值----->
+                    HStack {
+                        Spacer()
+                            .frame(width: 10)
+                        SkeletonView(height: 60,cornerRadius: 23.5)
+                        
+                        Spacer()
+                            .frame(width: 90)
+                    }
+                    Spacer()
+                        .frame(height: 50)
+                    // <-----用電資訊----->
+                    HStack {
+                        Spacer()
+                            .frame(width: 20)
+                        SkeletonView(height: 25,cornerRadius: 8)
+                            .frame(width: 160)
+                        Spacer()
+                    }
+                    
+                    HStack {
+                        Spacer()
+                            .frame(width: 20)
+                        SkeletonView(height:150,cornerRadius: 30)
+                        Spacer()
+                            .frame(width: 20)
+                    }
+                
+                    Spacer()
+                        .frame(height: 50)
+                    // <-----歷史用電資訊----->
+                    HStack {
+                        Spacer()
+                            .frame(width: 20)
+                        Text("HistoryElectricity")
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
+                        Spacer()
+                    }
+                    
+                    
+                    LazyVGrid(columns: columns, spacing: 20) {
+                        ZStack {
+                            SkeletonView(height: 128, cornerRadius: 30)
+                        }
+                        ZStack {
+                            SkeletonView(height: 128, cornerRadius: 30)
+                        }
+                        ZStack {
+                            SkeletonView(height: 128, cornerRadius: 30)
+                        }
+                        ZStack {
+                            SkeletonView(height: 128, cornerRadius: 30)
+                        }
+                    }
+                    .padding()
+                    
+                    
+                    Spacer()
+                        .frame(height: 60)
+                }
             case .standby:
                 Group {
                     //待機中
