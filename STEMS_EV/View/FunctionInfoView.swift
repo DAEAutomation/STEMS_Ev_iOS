@@ -148,61 +148,62 @@ struct FunctionInfoView: View {
                             
                             Spacer()
                                 .frame(height: 30)
-                            HStack {
-                                Spacer()
-                                    .frame(width: 20)
-                                Text("ContactUs".localized())
-                                    .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
-                                    .font(.callout)
-                                Spacer()
-                            }
-                            HStack {
-                                Spacer()
-                                    .frame(width: 20)
-                                Text("服務時間：週一至週五 08:30 ~ 12:30, 13:30 ~ 17:30")
-                                    .foregroundStyle(Color.white)
-                                    .font(.caption)
-                                Spacer()
-                            }
-                            Spacer()
-                                .frame(height: 20)
-                            VStack {
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 20)
-                                        .fill(grayColorHalfOpacity)
-                                        .frame(height: 60)
-                                    HStack {
-                                        Spacer()
-                                            .frame(width: 30)
-                                        VStack (alignment: .leading){
-                                            Spacer()
-                                                .frame(height: 15)
-                                            Text("02-7742-0333")
-                                                .foregroundStyle(Color.white)
-                                                .font(.title3)
-                                            Spacer()
-                                                .frame(height: 15)
-                                        }
-                                        Spacer()
-                                        Button(action: {
-                                            withAnimation {
-                                                if let url = URL(string: "telprompt://0277420333") {
-                                                    openURL(url)
-                                                }
-                                            }
-                                        }) {
-                                            Image("PhoneOutgoing")
-                                        }
-                                        
-                                        Spacer()
-                                            .frame(width: 30)
-                                    }
-                                    
-                                }
-                                .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
-                                .onTapGesture {
-                                    
-                                }
+                            //聯絡我們
+//                            HStack {
+//                                Spacer()
+//                                    .frame(width: 20)
+//                                Text("ContactUs".localized())
+//                                    .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
+//                                    .font(.callout)
+//                                Spacer()
+//                            }
+//                            HStack {
+//                                Spacer()
+//                                    .frame(width: 20)
+//                                Text("服務時間：週一至週五 08:30 ~ 12:30, 13:30 ~ 17:30")
+//                                    .foregroundStyle(Color.white)
+//                                    .font(.caption)
+//                                Spacer()
+//                            }
+//                            Spacer()
+//                                .frame(height: 20)
+//                            VStack {
+//                                ZStack {
+//                                    RoundedRectangle(cornerRadius: 20)
+//                                        .fill(grayColorHalfOpacity)
+//                                        .frame(height: 60)
+//                                    HStack {
+//                                        Spacer()
+//                                            .frame(width: 30)
+//                                        VStack (alignment: .leading){
+//                                            Spacer()
+//                                                .frame(height: 15)
+//                                            Text("02-7742-0333")
+//                                                .foregroundStyle(Color.white)
+//                                                .font(.title3)
+//                                            Spacer()
+//                                                .frame(height: 15)
+//                                        }
+//                                        Spacer()
+//                                        Button(action: {
+//                                            withAnimation {
+//                                                if let url = URL(string: "telprompt://0277420333") {
+//                                                    openURL(url)
+//                                                }
+//                                            }
+//                                        }) {
+//                                            Image("PhoneOutgoing")
+//                                        }
+//                                        
+//                                        Spacer()
+//                                            .frame(width: 30)
+//                                    }
+//                                    
+//                                }
+//                                .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
+//                                .onTapGesture {
+//                                    
+//                                }
                                 //加入官方LINE帳號
 //                                ZStack {
 //                                    RoundedRectangle(cornerRadius: 20)
@@ -238,9 +239,9 @@ struct FunctionInfoView: View {
 //                                .onTapGesture {
 //                                    
 //                                }
-                            }
-                            Spacer()
-                                .frame(height: 60)
+//                            }
+//                            Spacer()
+//                                .frame(height: 60)
                         }
                     }
                 }
