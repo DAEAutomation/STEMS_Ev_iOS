@@ -34,6 +34,12 @@ public enum DeviceMode: Int {
     case charging_free = 6 // 充電中-免費模式
 }
 
+public enum ReservationStatus: Int {
+    case full = 0          //滿位
+    case almostFull = 1    //即將滿位
+    case available = 2     //尚有空位
+}
+
 public func validateInput(_ text: String) -> Bool {
     // 使用單一正則表達式（較複雜但一次完成）
     let pattern = "^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9]).+$"
