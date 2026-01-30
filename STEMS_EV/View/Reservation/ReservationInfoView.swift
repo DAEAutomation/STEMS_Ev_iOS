@@ -65,7 +65,7 @@ struct ReservationInfoView: View {
                 Spacer()
                     .frame(height: 10)
                 
-                combinationAllStateViewSwitch(status: .full)
+                combinationAllStateViewSwitch(status: .available)
                 
                 Spacer()
             }
@@ -166,6 +166,14 @@ struct ReservationInfoView: View {
                             
                         }
                     }
+                    
+                    VStack {
+                        Image("parkingSpace1")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 400)
+                            .padding(.bottom, -70)
+                    }.frame(maxHeight: .infinity, alignment: .bottom)
                 }
             case .almostFull:
                 //<-----即將滿位----->
@@ -245,6 +253,13 @@ struct ReservationInfoView: View {
                             
                         }
                     }
+                    VStack {
+                        Image("parkingSpace2")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 400)
+                            .padding(.bottom, -70)
+                    }.frame(maxHeight: .infinity, alignment: .bottom)
                 }
             case .available:
                 //<-----尚有空位----->
@@ -317,6 +332,13 @@ struct ReservationInfoView: View {
                             
                         }
                     }
+                    VStack {
+                        Image("parkingSpace2")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 400)
+                            .padding(.bottom, -70)
+                    }.frame(maxHeight: .infinity, alignment: .bottom)
                 }
             }
         }

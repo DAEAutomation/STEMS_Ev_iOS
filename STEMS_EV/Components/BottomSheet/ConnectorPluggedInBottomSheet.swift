@@ -35,7 +35,7 @@ struct ConnectorPluggedInBottomSheet: View {
             
             Spacer()
                 .frame(height: 30)
-            Image("Power")
+            Image("PlugCharging")
             Spacer()
                 .frame(height: 30)
             Text("請將充電槍插入充電孔")
@@ -72,5 +72,5 @@ struct ConnectorPluggedInBottomSheet: View {
 }
 
 #Preview {
-    ConnectorPluggedInBottomSheet(titleContent: "", oneBtnText: "", twoBtnText: "", oneBtnColor: Color.black, oneBtnAction: {})
+    ConnectorPluggedInBottomSheet(titleContent: "xxx", oneBtnText: "", twoBtnText: "", oneBtnColor: Color.black, oneBtnAction: {})
 }

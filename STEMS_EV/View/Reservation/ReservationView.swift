@@ -137,7 +137,7 @@ struct ReservationView: View {
                                                 Spacer()
                                             }
                                             HStack {
-                                                Image("MainPiggyBank")
+                                                Image("ChargingStation 1")
                                                     .foregroundStyle(Color.white)
                                                     .padding(.leading,20)
                                                 Text("XXXXXX")
@@ -145,7 +145,7 @@ struct ReservationView: View {
                                                 Spacer()
                                             }
                                             HStack {
-                                                Image("MainPiggyBank")
+                                                Image("Alarm")
                                                     .foregroundStyle(Color.white)
                                                     .padding(.leading,20)
                                                 Text("XXXXXX")
@@ -158,7 +158,7 @@ struct ReservationView: View {
                                                     .foregroundStyle(.white)
                                                     .padding(.leading,20)
                                                     .underline()
-                                                Image("CaretRight")
+                                                Image("CaretRight_s")
                                                 Spacer()
                                                 Text("1")
                                                     .font(.largeTitle)
@@ -227,6 +227,9 @@ struct ReservationView: View {
                                 HStack {
                                     Spacer()
                                         .frame(width: 30)
+                                    Image("CheckCircle")
+                                    Spacer()
+                                        .frame(width : 10)
                                     Text("自動儲值機")
                                         .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
                                         .font(.title3)
