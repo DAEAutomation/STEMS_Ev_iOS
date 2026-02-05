@@ -15,6 +15,7 @@ struct LoginTwoBtnBottomSheet<Background: View>: View {
     var twoBtnText: String
     var oneBtnAction: (() -> ())
     var twoBtnAction: (() -> ())
+    var oneBtnSpacing: CGFloat
    
 
     var body: some View {
@@ -28,8 +29,8 @@ struct LoginTwoBtnBottomSheet<Background: View>: View {
                     .frame(maxWidth: .infinity, maxHeight: 40)
                     .foregroundStyle(Color.white)
                     .background(background())
-                    .padding(.leading,30)
-                    .padding(.trailing,30)
+                    .padding(.leading,oneBtnSpacing)
+                    .padding(.trailing,oneBtnSpacing)
             })
             Spacer()
                 .frame(height: 30)
@@ -51,6 +52,6 @@ struct LoginTwoBtnBottomSheet<Background: View>: View {
 }
 
 #Preview {
-    LoginTwoBtnBottomSheet(showSignIn: .constant(true),background: {}, oneBtnText: "關機", twoBtnText: "取消", oneBtnAction: {}, twoBtnAction: {})
+    LoginTwoBtnBottomSheet(showSignIn: .constant(true),background: {}, oneBtnText: "關機", twoBtnText: "取消", oneBtnAction: {}, twoBtnAction: {}, oneBtnSpacing: 30)
 
 }

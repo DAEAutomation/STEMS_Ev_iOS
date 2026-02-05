@@ -18,6 +18,10 @@ struct MainTabView: View {
     @State private var selectedTab: Tab = .home
     @State private var isShowTabBar: Bool = true
     @State var isTabBarHidden: Bool = false
+    @Environment(\.horizontalSizeClass) var horizontalSizeClass
+    var isIPad: Bool {
+        horizontalSizeClass == .regular
+    }
     var onLogout: (() -> Void)?   // callback
     var body: some View {
         ZStack {
@@ -72,7 +76,7 @@ struct MainTabView: View {
     fileprivate func homePage() -> some View {
         HStack {
             Spacer()
-                .frame(width: 60)
+                .frame(width: isIPad ? 250 : 60)
             
             ZStack {
                 Spacer()
@@ -120,14 +124,14 @@ struct MainTabView: View {
                 
             }
             Spacer()
-                .frame(width: 60)
+                .frame(width: isIPad ? 250 : 60)
         }
     }
     
     fileprivate func notificationPage() -> some View {
         HStack {
             Spacer()
-                .frame(width: 60)
+                .frame(width: isIPad ? 250 : 60)
             
             ZStack {
                 Spacer()
@@ -177,14 +181,14 @@ struct MainTabView: View {
                 
             }
             Spacer()
-                .frame(width: 60)
+                .frame(width: isIPad ? 250 : 60)
         }
     }
     
     fileprivate func functionPage() -> some View {
         HStack {
             Spacer()
-                .frame(width: 60)
+                .frame(width: isIPad ? 250 : 60)
             
             ZStack {
                 Spacer()
@@ -233,7 +237,7 @@ struct MainTabView: View {
                 
             }
             Spacer()
-                .frame(width: 60)
+                .frame(width: isIPad ? 250 : 60)
         }
     }
 }

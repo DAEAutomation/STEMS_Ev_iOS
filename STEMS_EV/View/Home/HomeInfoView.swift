@@ -55,8 +55,13 @@ struct HomeInfoView: View {
     @State private var powerOffFlag: Bool = false
 
     @EnvironmentObject var session: SessionManager
+    @Environment(\.horizontalSizeClass) var horizontalSizeClass
     private let authManager = AuthenticationManager.shared
     let showTabBar: (Bool) -> Void
+    
+    var isIPad: Bool {
+        horizontalSizeClass == .regular
+    }
     // 設定兩欄的 GridItem 配置
     let columns = [
         GridItem(.flexible(), spacing: 10),
@@ -1022,7 +1027,7 @@ struct HomeInfoView: View {
                         SkeletonView(height: 60,cornerRadius: 23.5)
                         
                         Spacer()
-                            .frame(width: 90)
+                            .frame(width: isIPad ? 360 : 90)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -1137,7 +1142,7 @@ struct HomeInfoView: View {
                             }
                         }
                         Spacer()
-                            .frame(width: 90)
+                            .frame(width: isIPad ? 360 : 90)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -1154,7 +1159,12 @@ struct HomeInfoView: View {
                         Spacer()
                     }
                     
-                    standbyPowerInfoView()
+                    if isIPad {
+                        standbyPowerInfoView_iPad()
+                    }else{
+                        standbyPowerInfoView()
+                    }
+                    
                     Spacer()
                         .frame(height: 50)
                     // <-----歷史用電資訊----->
@@ -1240,7 +1250,7 @@ struct HomeInfoView: View {
                             }
                         }
                         Spacer()
-                            .frame(width: 90)
+                            .frame(width: isIPad ? 360 : 90)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -1344,7 +1354,7 @@ struct HomeInfoView: View {
                             }
                         }
                         Spacer()
-                            .frame(width: 90)
+                            .frame(width: isIPad ? 360 : 90)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -1445,7 +1455,7 @@ struct HomeInfoView: View {
                             }
                         }
                         Spacer()
-                            .frame(width: 90)
+                            .frame(width: isIPad ? 360 : 90)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -1538,7 +1548,7 @@ struct HomeInfoView: View {
                             }
                         }
                         Spacer()
-                            .frame(width: 90)
+                            .frame(width: isIPad ? 360 : 90)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -1618,7 +1628,7 @@ struct HomeInfoView: View {
                             }
                         }
                         Spacer()
-                            .frame(width: 90)
+                            .frame(width: isIPad ? 360 : 90)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -1633,7 +1643,11 @@ struct HomeInfoView: View {
                         Spacer()
                     }
                     
-                    standbyPowerInfoView()
+                    if isIPad {
+                        standbyPowerInfoView_iPad()
+                    }else{
+                        standbyPowerInfoView()
+                    }
                     Spacer()
                         .frame(height: 50)
                     // <-----歷史用電資訊----->
@@ -1720,7 +1734,7 @@ struct HomeInfoView: View {
                             }
                         }
                         Spacer()
-                            .frame(width: 90)
+                            .frame(width: isIPad ? 360 : 90)
                     }
                     Spacer()
                         .frame(height: 50)
@@ -1901,7 +1915,7 @@ struct HomeInfoView: View {
         .padding(EdgeInsets(top: 0, leading: 15, bottom: 0, trailing: 15))
     }
     
-    
+
     fileprivate func errorPowerInfoView () -> some View {
         ZStack {
             RoundedRectangle(cornerRadius: 30)
@@ -1990,6 +2004,76 @@ struct HomeInfoView: View {
                     .frame(width: 30)
             }
         }.padding(EdgeInsets(top: 0, leading: 15, bottom: 0, trailing: 15))
+    }
+    
+    //待機中 用電資訊View (iPad)
+    fileprivate func standbyPowerInfoView_iPad () -> some View {
+        
+        ZStack {
+            RoundedRectangle(cornerRadius: 30)
+                .fill(grayColorHalfOpacity)
+                .frame(height: 150)
+            
+            LazyVGrid(columns: columnsByChargingPower, spacing: 20) {
+                ZStack {
+                    VStack (alignment: .leading){
+                        HStack {
+                            Spacer()
+                                .frame(width: 20)
+                            Text("TodayElectricity")
+                                .foregroundColor(.white)
+                                .bold()
+                        }
+                        Spacer()
+                            .frame(height: 30)
+                        HStack (alignment: .lastTextBaseline){
+                            Spacer()
+                                .frame(width: 20)
+                            Text(processkWh(valueString: todayValue))
+                                .foregroundStyle(.white)
+                                .font(.largeTitle)
+                            Spacer()
+                                .frame(width: 15)
+                            Text("ElectricityUnit")
+                                .foregroundStyle(.white)
+                                .font(.callout)
+                            Spacer()
+                        }
+                    }
+                    
+                }
+                ZStack {
+                    VStack (alignment: .leading){
+                        HStack {
+                            Spacer()
+                                .frame(width: 25)
+                            Text("TodayAmount")
+                                .foregroundColor(.white)
+                                .bold()
+                        }
+                        Spacer()
+                            .frame(height: 30)
+                        HStack (alignment: .lastTextBaseline){
+                            Spacer()
+                                .frame(width: 25)
+                            Text(processAmount(valueString: todayAmount))
+                                .foregroundStyle(.white)
+                                .font(.largeTitle)
+                            Spacer()
+                                .frame(width: 25)
+                            Text("CurrencyUnit")
+                                .foregroundStyle(.white)
+                                .font(.callout)
+                            Spacer()
+                        }
+                    }
+                    
+                }
+            }
+            
+            
+        }
+        .padding(EdgeInsets(top: 0, leading: 15, bottom: 0, trailing: 15))
     }
     
     fileprivate func historyPowerInfoView() -> some View {

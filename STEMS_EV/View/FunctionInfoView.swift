@@ -13,6 +13,10 @@ struct FunctionInfoView: View {
     @State private var goNextDevicePage = false
     @State private var goNextCreditPage = false
     @Environment(\.openURL) private var openURL
+    @Environment(\.horizontalSizeClass) var horizontalSizeClass
+    var isIPad: Bool {
+        horizontalSizeClass == .regular
+    }
     let showTabBar: (Bool) -> Void
     var onLogout: (() -> Void)?   // callback
     
@@ -72,14 +76,15 @@ struct FunctionInfoView: View {
                                 ZStack {
                                     RoundedRectangle(cornerRadius: 30)
                                         .fill(Color(red: 44/255, green: 44/255, blue: 44/255).opacity(0.5))
-                                        .frame(height: 110)
+                                        .frame(height: isIPad ? 150 : 110)
                                     VStack {
                                         Image("PiggyBank")
                                         Spacer()
-                                            .frame(height: 10)
+                                            .frame(height: isIPad ? 20 : 10)
                                         Text("Credit")
                                             .foregroundColor(.white)
-                                            .bold()
+                                            .font(isIPad ? .title2 : .callout)
+                                            
                                     }
                                     
                                 }
@@ -92,13 +97,15 @@ struct FunctionInfoView: View {
                                 ZStack {
                                     RoundedRectangle(cornerRadius: 30)
                                         .fill(Color(red: 44/255, green: 44/255, blue: 44/255).opacity(0.5))
-                                        .frame(height: 110)
+                                        .frame(height: isIPad ? 150 : 110)
                                     VStack {
                                         Image("ChargingStation")
                                         Spacer()
-                                            .frame(height: 10)
+                                            .frame(height: isIPad ? 20 : 10)
                                         Text("DeviceManagement")
                                             .foregroundColor(.white)
+                                            .font(isIPad ? .title2 : .callout)
+                                            
                                     }
                                     
                                 }
@@ -125,15 +132,16 @@ struct FunctionInfoView: View {
                                 ZStack {
                                     RoundedRectangle(cornerRadius: 30)
                                         .fill(grayColorHalfOpacity)
-                                        .frame(height: 110)
+                                        .frame(height: isIPad ? 150 : 110)
                                     VStack {
                                         Image("GearSix")
                                         
                                         Spacer()
-                                            .frame(height: 10)
+                                            .frame(height: isIPad ? 20 : 10)
                                         Text("SystemConfig")
                                             .foregroundColor(.white)
-                                            .bold()
+                                            .font(isIPad ? .title2 : .callout)
+                                            
                                     }
                                 }
                                 .onTapGesture {

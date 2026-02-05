@@ -65,7 +65,7 @@ struct ReservationInfoView: View {
                 Spacer()
                     .frame(height: 10)
                 
-                combinationAllStateViewSwitch(status: .available)
+                combinationAllStateViewSwitch(status: .almostFull)
                 
                 Spacer()
             }
@@ -91,8 +91,8 @@ struct ReservationInfoView: View {
                                 startPoint: .top,
                                 endPoint: .bottom
                             ))
-                            .font(.system(size: 50, weight: .medium))
-                            .bold()
+                            .font(.system(size: 50, weight: .regular))
+                            
                         Spacer()
                     }
                     .padding(.leading,20)
