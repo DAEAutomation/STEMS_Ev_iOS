@@ -70,7 +70,7 @@ struct ConfirmReservation: View {
                             .frame(height: 15)
                         Text("共2小時20分鐘")
                             .font(.callout)
-                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
+                            .foregroundStyle(Color(red: 114/255, green: 198/255, blue: 235/255))
                     }
                 }
                 .padding(EdgeInsets(top: 0, leading: 12, bottom: 15, trailing: 12))

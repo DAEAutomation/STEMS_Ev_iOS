@@ -69,7 +69,7 @@ struct WaitingListView: View {
                             .frame(height: 15)
                         Text("2小時20分鐘")
                             .font(.callout)
-                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
+                            .foregroundStyle(Color(red: 114/255, green: 198/255, blue: 235/255))
                     }
                 }
                 .padding(EdgeInsets(top: 0, leading: 12, bottom: 15, trailing: 12))
@@ -114,27 +114,17 @@ struct WaitingListView: View {
                         }
                         .padding(.top,5)
                         .padding(.leading,20)
-                        HStack {
+                        HStack (alignment: .lastTextBaseline){
                             Text("5")
-                                .font(.title3)
+                                .font(.largeTitle)
                                 .foregroundStyle(Color.white)
                             Text("人")
-                                .font(.title3)
+                                .font(.body)
                                 .foregroundStyle(Color.white)
                             Spacer()
                         }
                         .padding(.top,5)
                         .padding(.leading,20)
-                        
-                        HStack {
-                            Spacer()
-                            Text("詳情")
-                                .font(.callout)
-                                .foregroundStyle(Color.white)
-                                .underline()
-                            Image("CaretRight")
-                        }
-                        .padding(.trailing,30)
                         
                     }
                 }

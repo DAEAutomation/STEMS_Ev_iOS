@@ -151,7 +151,7 @@ struct ReservationView: View {
                                                 Text("XXXXXX")
                                                     .foregroundStyle(.white)
                                                 Spacer()
-                                            }.padding(.bottom,20)
+                                            }.padding(.bottom,10)
                                             
                                             HStack {
                                                 Text("詳情")
@@ -161,10 +161,13 @@ struct ReservationView: View {
                                                 Image("CaretRight_s")
                                                 Spacer()
                                                 Text("1")
-                                                    .font(.largeTitle)
+                                                    .font(.system(size: 50))
+                                                    .bold()
                                                 Spacer()
+                                                    .frame(width:40)
                                             }
                                             Spacer()
+                                                
 
                                         }
                                         .frame(width: itemWidth, height: 180)

@@ -65,7 +65,7 @@ struct ReservationInfoView: View {
                 Spacer()
                     .frame(height: 10)
                 
-                combinationAllStateViewSwitch(status: .almostFull)
+                combinationAllStateViewSwitch(status: .available)
                 
                 Spacer()
             }
@@ -155,7 +155,7 @@ struct ReservationInfoView: View {
                                 .frame(height: 60)
                             
                             HStack {
-                                Image("CaretRight")
+                                Image("CalendarCheck")
                                 Text("ReserveMy")
                                     .foregroundStyle(Color.white)
                                     .font(.title3)
@@ -242,7 +242,7 @@ struct ReservationInfoView: View {
                                 .frame(height: 60)
                             
                             HStack {
-                                Image("CaretRight")
+                                Image("CalendarCheck")
                                 Text("ReserveMy")
                                     .foregroundStyle(Color.white)
                                     .font(.title3)
@@ -321,7 +321,7 @@ struct ReservationInfoView: View {
                                 .frame(height: 60)
                             
                             HStack {
-                                Image("CaretRight")
+                                Image("CalendarCheck")
                                 Text("ReserveMy")
                                     .foregroundStyle(Color.white)
                                     .font(.title3)
