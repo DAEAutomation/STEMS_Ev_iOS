@@ -151,6 +151,11 @@ struct RateScheduleOverview: View {
                             Spacer()
                                 .frame(width: 60)
                         }
+                        Rectangle()
+                            .frame(height: 1)
+                            .foregroundColor(Color(red: 65/255, green: 65/255, blue: 65/255))
+                            .padding(.leading, 16)
+                            .padding(.trailing, 16)
                     }
                     
                     
