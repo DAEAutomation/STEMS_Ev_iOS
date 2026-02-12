@@ -102,6 +102,9 @@ class MqttManager: CocoaMQTTDelegate {
     
     private var timerWorkItem: DispatchWorkItem?
     
+    // 保存初始化錯誤狀態
+    private(set) var initError: String?
+    
     // 紀錄訂閱數量
     private var expectedSubscriptions: Set<String> = []
     private var completedSubscriptions: Set<String> = []
@@ -122,6 +125,8 @@ class MqttManager: CocoaMQTTDelegate {
               let userName = authManager.getMqttUserName(),
               let userPassword = authManager.getMqttPassword() else {
             print("❌ MQTT 設定資訊不完整")
+            // 初始化失敗時
+            self.initError = "initialize_error"
             return
         }
         
@@ -155,6 +160,11 @@ class MqttManager: CocoaMQTTDelegate {
         reconnectTimer?.invalidate()
         reconnectTimer = nil
         reconnectAttempts = 6 //才不會進行重連
+    }
+    
+    // 清除錯誤
+    func clearError() {
+        self.initError = nil
     }
     
     //MARK: - 計時器

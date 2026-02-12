@@ -781,6 +781,10 @@ struct HomeInfoView: View {
             }
             .onAppear {
                 showTabBar(true) //顯示TabBar
+                if hModel.mqttInitError == "initialize_error" {
+                    session.logout()
+                    return
+                }
                 Task {
                     let result = await dModel.fetchMultipleDevice()
                     if result.isLogout {
