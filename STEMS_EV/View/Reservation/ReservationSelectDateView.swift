@@ -10,6 +10,7 @@ import SwiftUI
 struct ReservationSelectDateView: View {
     
     @State private var selectedDate = Date()
+    @Binding var path: [reservationPage]
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         ZStack {
@@ -64,7 +65,8 @@ struct ReservationSelectDateView: View {
                 .padding(.leading,20)
                 .padding(.top,30)
                 .padding(.bottom,15)
-                
+                Spacer()
+                    .frame(height: 20)
                 DatePicker("選擇日期",
                            selection: $selectedDate,
                            displayedComponents: [.date])
@@ -73,7 +75,7 @@ struct ReservationSelectDateView: View {
                     .frame(height: 20)
                 
                 Button(action: {
-                    
+                    path.append(.time)
                 }, label: {
                     Text("NextStep")
                         .frame(maxWidth: .infinity)
@@ -95,10 +97,10 @@ struct ReservationSelectDateView: View {
                 Spacer()
             }
         }
-        
+        .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
     }
 }
 
 #Preview {
-    ReservationSelectDateView()
+    ReservationSelectDateView(path: .constant([]))
 }

@@ -8,6 +8,8 @@
 import SwiftUI
 
 struct ReservationSelectTimeView: View {
+    @State private var goNextRateScheduleOverviewPage = false
+    @Binding var path: [reservationPage]
     @Environment(\.dismiss) private var dismiss
     
     // 設定兩欄的 GridItem 配置
@@ -84,6 +86,14 @@ struct ReservationSelectTimeView: View {
                         .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255).opacity(1))
                     
                     Rectangle()
+                        .fill(Color(red: 44/255, green: 44/255, blue: 44/255))
+                        .frame(width: 10, height: 10)
+                        .cornerRadius(2)
+                    Text("不可選")
+                        .font(.callout)
+                        .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255).opacity(1))
+                    
+                    Rectangle()
                         .fill(LinearGradient(
                             gradient: Gradient(colors: [
                                 Color(red:  123/255, green: 88/255, blue: 219/255),
@@ -102,6 +112,9 @@ struct ReservationSelectTimeView: View {
                         .font(.callout)
                         .foregroundStyle(Color.white)
                         .underline()
+                        .onTapGesture {
+                            goNextRateScheduleOverviewPage = true
+                        }
                     Spacer()
                         .frame(width:20)
                 }
@@ -161,7 +174,7 @@ struct ReservationSelectTimeView: View {
                 
                 
                 Button(action: {
-                    
+                    path.append(.confirm)
                 }, label: {
                     Text("NextStep")
                         .frame(maxWidth: .infinity)
@@ -182,11 +195,14 @@ struct ReservationSelectTimeView: View {
                 .padding(.top,35)
                 Spacer()
             }
+            .navigationDestination(isPresented: $goNextRateScheduleOverviewPage) {
+                RateScheduleOverview()
+            }
         }
-        
+        .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
     }
 }
 
 #Preview {
-    ReservationSelectTimeView()
+    ReservationSelectTimeView(path: .constant([]))
 }

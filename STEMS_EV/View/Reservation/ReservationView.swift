@@ -7,16 +7,26 @@
 
 import SwiftUI
 
+enum reservationPage: Hashable {
+    case info
+    case date
+    case time
+    case confirm
+}
+
 struct ReservationView: View {
     
     @State private var goReservationPage = false
+    @State private var goNextReservationDetailPage = false
+    @State private var goNextReservationRecordsDetailPage = false
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
+    @State private var path: [reservationPage] = []
     let showTabBar: (Bool) -> Void
     @State private var currentIndex = 0
     
     var body: some View {
-        NavigationStack {
+        NavigationStack (path: $path){
             ZStack {
                 LinearGradient(
                         gradient: Gradient(colors: [.black, Color(red: 29/255, green: 29/255, blue: 29/255)]),
@@ -91,11 +101,8 @@ struct ReservationView: View {
                                 }
                                 .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                                 .onTapGesture {
-                                    withAnimation {
-                                        goReservationPage = true
-                                        showTabBar(false)
-                                       
-                                    }
+                                    path.append(.info)
+                                    showTabBar(false)
                                 }
                             }
                             
@@ -180,6 +187,10 @@ struct ReservationView: View {
                                             endPoint: .trailing
                                         ))
                                         .cornerRadius(30)
+                                        .onTapGesture {
+                                            goNextReservationDetailPage = true
+                                            showTabBar(false)
+                                        }
                                     }
                                 }
                                 .padding(.leading, currentIndex == 0 ? sidePadding :
@@ -250,7 +261,17 @@ struct ReservationView: View {
                                 }
                             }
                             .padding(EdgeInsets(top: 0, leading: 20, bottom: 5, trailing: 20))
+                            .onTapGesture {
+                                goNextReservationRecordsDetailPage = true
+                                showTabBar(false)
+                            }
                         }
+                    }
+                }
+                .onChange(of: path) { newValue in
+                    if newValue.isEmpty  {
+                        // 回到首頁了！可以在這裡觸發 action
+                        showTabBar(true)
                     }
                 }
                 .onAppear {
@@ -260,6 +281,28 @@ struct ReservationView: View {
                 }
                 .navigationDestination(isPresented: $goReservationPage) {
                     
+                }
+                .navigationDestination(isPresented: $goNextReservationDetailPage) {
+                    ReservationDetailView(dismissAction: {
+                        showTabBar(true) //顯示TabBar
+                    })
+                }
+                .navigationDestination(for: reservationPage.self) { page in
+                    switch page {
+                    case .info:
+                        ReservationInfoView(path: $path)
+                    case .date:
+                        ReservationSelectDateView(path: $path)
+                    case .time:
+                        ReservationSelectTimeView(path: $path)
+                    case .confirm:
+                        ConfirmReservation(path: $path)
+                    }
+                }
+                .navigationDestination(isPresented: $goNextReservationRecordsDetailPage) {
+                    ReservationRecordsDetailView(dismissAction: {
+                        showTabBar(true) //顯示TabBar
+                    })
                 }
 
             }

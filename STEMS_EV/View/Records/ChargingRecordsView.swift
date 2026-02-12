@@ -9,8 +9,9 @@ import SwiftUI
 
 struct ChargingRecordsView: View {
     
+    @State private var goNextChargingRecordsPage = false
     @Environment(\.dismiss) private var dismiss
-    
+    var dismissAction: () -> Void
     var body: some View {
         ZStack {
             LinearGradient(
@@ -37,13 +38,14 @@ struct ChargingRecordsView: View {
                     .frame(height: 10)
                 
                 ZStack {
-                    Text("充電紀錄")
+                    Text("ChargingRecord")
                         .foregroundStyle(.white)
                         .font(.title3)
                         .bold()
                     HStack {
                         Button(action: {
                             dismiss()
+                            dismissAction()
                         },
                                label: {
                             Image("ArrowBendUpLeft")
@@ -106,6 +108,9 @@ struct ChargingRecordsView: View {
                                     .frame(width : 20)
                             }
                         }
+                        .onTapGesture {
+                            goNextChargingRecordsPage = true
+                        }
                         .padding(EdgeInsets(top: 0, leading: 20, bottom: 5, trailing: 20))
                     }
                     Spacer()
@@ -120,10 +125,14 @@ struct ChargingRecordsView: View {
                 }
                 Spacer()
             }
+            .navigationDestination(isPresented: $goNextChargingRecordsPage) {
+                ChargingRecordsDetailView()
+            }
         }
+        .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
     }
 }
 
 #Preview {
-    ChargingRecordsView()
+    ChargingRecordsView(dismissAction: {})
 }

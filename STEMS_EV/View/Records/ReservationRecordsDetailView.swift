@@ -10,7 +10,7 @@ import SwiftUI
 struct ReservationRecordsDetailView: View {
     
     @Environment(\.dismiss) private var dismiss
-    
+    var dismissAction: () -> Void
     var body: some View {
         ZStack {
             LinearGradient(
@@ -44,6 +44,7 @@ struct ReservationRecordsDetailView: View {
                     HStack {
                         Button(action: {
                             dismiss()
+                            dismissAction()
                         },
                                label: {
                             Image("ArrowBendUpLeft")
@@ -63,7 +64,6 @@ struct ReservationRecordsDetailView: View {
                         .foregroundStyle(.white)
                         .font(.title2)
                         .bold()
-                    Image("CaretDown")
                     Spacer()
                 }
                 .onTapGesture {
@@ -154,9 +154,10 @@ struct ReservationRecordsDetailView: View {
                 Spacer()
             }
         }
+        .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
     }
 }
 
 #Preview {
-    ReservationRecordsDetailView()
+    ReservationRecordsDetailView(dismissAction: {})
 }

@@ -12,7 +12,6 @@ struct TimeBottomSheet: View {
     var bottomTitle: String
     var contenTilte:String
     var oneBtnText: String
-    var oneBtnColor: Color
     var oneBtnAction: (() -> ())
     
     @State private var selectedTime = Date()
@@ -51,7 +50,7 @@ struct TimeBottomSheet: View {
             Button(action: {
                 oneBtnAction()
             }, label: {
-                Text("NextStep")
+                Text(oneBtnText)
                     .frame(maxWidth: .infinity)
                     .frame(height: 40)
                     .foregroundStyle(Color.white)
@@ -78,5 +77,5 @@ struct TimeBottomSheet: View {
 }
 
 #Preview {
-    TimeBottomSheet(bottomTitle: "xxxx", contenTilte: "aaa", oneBtnText: "", oneBtnColor: Color.blue, oneBtnAction: {})
+    TimeBottomSheet(bottomTitle: "xxxx", contenTilte: "aaa", oneBtnText: "", oneBtnAction: {})
 }

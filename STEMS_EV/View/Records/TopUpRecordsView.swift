@@ -9,8 +9,9 @@ import SwiftUI
 
 struct TopUpRecordsView: View {
     
+    @State private var goNextTopUpRecordsDetailPage = false
     @Environment(\.dismiss) private var dismiss
-    
+    var dismissAction: () -> Void
     var body: some View {
         ZStack {
             LinearGradient(
@@ -37,13 +38,14 @@ struct TopUpRecordsView: View {
                     .frame(height: 10)
                 
                 ZStack {
-                    Text("儲值紀錄")
+                    Text("TopUpRecord")
                         .foregroundStyle(.white)
                         .font(.title3)
                         .bold()
                     HStack {
                         Button(action: {
                             dismiss()
+                            dismissAction()
                         },
                                label: {
                             Image("ArrowBendUpLeft")
@@ -67,7 +69,6 @@ struct TopUpRecordsView: View {
                     Spacer()
                 }
                 .onTapGesture {
-                    
                     
                 }
                 Spacer()
@@ -106,15 +107,23 @@ struct TopUpRecordsView: View {
                                     .frame(width : 20)
                             }
                         }
+                        .onTapGesture {
+                            goNextTopUpRecordsDetailPage = true
+                        }
                         .padding(EdgeInsets(top: 0, leading: 20, bottom: 5, trailing: 20))
                     }
                 }
                 Spacer()
             }
+            .navigationDestination(isPresented: $goNextTopUpRecordsDetailPage) {
+                TopUpRecordsDetailView()
+            }
+            
         }
+        .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
     }
 }
 
 #Preview {
-    TopUpRecordsView()
+    TopUpRecordsView(dismissAction: {})
 }

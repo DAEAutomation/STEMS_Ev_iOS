@@ -8,7 +8,9 @@
 import SwiftUI
 
 struct ConfirmReservation: View {
+    @State private var isDetailBottomSheet = false
     @Environment(\.dismiss) private var dismiss
+    @Binding var path: [reservationPage]
     
     var body: some View {
         ZStack {
@@ -133,6 +135,9 @@ struct ConfirmReservation: View {
                             Image("CaretRight")
                         }
                         .padding(.trailing,30)
+                        .onTapGesture {
+                            isDetailBottomSheet = true
+                        }
                         
                     }
                 }
@@ -180,7 +185,7 @@ struct ConfirmReservation: View {
                 .padding(.leading,20)
                 
                 Button(action: {
-                    
+                    path.removeAll()
                 }, label: {
                     Text("SubmitReservation")
                         .frame(maxWidth: .infinity)
@@ -199,22 +204,20 @@ struct ConfirmReservation: View {
                         .cornerRadius(30)
                 })
                 .padding(.top,25)
-                
-                Button(action: {
-                    
-                }, label: {
-                    Text("Cancel".localized())
-                        .frame(maxWidth: 100, maxHeight: 40)
-                        .foregroundStyle(Color.white)
-                        .underline()
-                        
-                })
+            
                 Spacer()
             }
+            
+            BottomSheet(isShowing: $isDetailBottomSheet, content: AnyView(RateScheduleBottomSheet(peakAmount: "0", midPeakAmount: "200", offPeakAmount: "0", oneBtnAction: {
+                isDetailBottomSheet = false
+            })), onDismiss: {
+                isDetailBottomSheet = false
+            })
         }
+        .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
     }
 }
 
 #Preview {
-    ConfirmReservation()
+    ConfirmReservation(path: .constant([]))
 }

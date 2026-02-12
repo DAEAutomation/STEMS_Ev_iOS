@@ -8,9 +8,10 @@
 import SwiftUI
 
 struct ReservationRecordsView: View {
-    
+    @State private var isReservationRuleBottomSheet = false
+    @State private var goNextReservationRecordsPage = false
     @Environment(\.dismiss) private var dismiss
-    
+    var dismissAction: () -> Void
     var body: some View {
         ZStack {
             LinearGradient(
@@ -37,13 +38,14 @@ struct ReservationRecordsView: View {
                     .frame(height: 10)
                 
                 ZStack {
-                    Text("預約紀錄")
+                    Text("ReservationRecord")
                         .foregroundStyle(.white)
                         .font(.title3)
                         .bold()
                     HStack {
                         Button(action: {
                             dismiss()
+                            dismissAction()
                         },
                                label: {
                             Image("ArrowBendUpLeft")
@@ -112,10 +114,7 @@ struct ReservationRecordsView: View {
                             .padding(.trailing, 30)
                             .padding(.bottom, 10)  // 距離底部的間距
                             .onTapGesture {
-                                withAnimation {
-                                   
-                                   
-                                }
+                                isReservationRuleBottomSheet = true
                             }
                         }
                 }
@@ -157,15 +156,27 @@ struct ReservationRecordsView: View {
                                     .frame(width : 20)
                             }
                         }
+                        .onTapGesture {
+                            goNextReservationRecordsPage = true
+                        }
                         .padding(EdgeInsets(top: 0, leading: 20, bottom: 5, trailing: 20))
                     }
                 }
                 Spacer()
             }
+            .navigationDestination(isPresented: $goNextReservationRecordsPage) {
+                ReservationRecordsDetailView(dismissAction: {})
+            }
+            BottomSheet(isShowing: $isReservationRuleBottomSheet, content: AnyView(ReservationPolicyBottomSheet(oneBtnAction: {
+                isReservationRuleBottomSheet = false
+            })), onDismiss: {
+                isReservationRuleBottomSheet = false
+            })
         }
+        .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
     }
 }
 
 #Preview {
-    ReservationRecordsView()
+    ReservationRecordsView(dismissAction: {})
 }

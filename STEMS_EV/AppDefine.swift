@@ -40,6 +40,12 @@ public enum ReservationStatus: Int {
     case available = 2     //尚有空位
 }
 
+public enum PlansItem: Int {
+    case unknow = 0
+    case bassic = 1
+    case advanced = 2
+}
+
 public func validateInput(_ text: String) -> Bool {
     // 使用單一正則表達式（較複雜但一次完成）
     let pattern = "^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9]).+$"

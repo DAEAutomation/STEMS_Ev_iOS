@@ -9,6 +9,7 @@ import SwiftUI
 
 struct ChargingRecordsDetailView: View {
     
+    @State private var isDetailBottomSheet = false
     @Environment(\.dismiss) private var dismiss
     
     var body: some View {
@@ -63,7 +64,6 @@ struct ChargingRecordsDetailView: View {
                         .foregroundStyle(.white)
                         .font(.title2)
                         .bold()
-                    Image("CaretDown")
                     Spacer()
                 }
                 .onTapGesture {
@@ -178,10 +178,7 @@ struct ChargingRecordsDetailView: View {
                             .padding(.trailing,30)
                             .padding(.bottom, 20)  // 距離底部的間距
                             .onTapGesture {
-                                withAnimation {
-                                   
-                                   
-                                }
+                                isDetailBottomSheet = true
                             }
                         }
                     
@@ -191,7 +188,14 @@ struct ChargingRecordsDetailView: View {
                
                 Spacer()
             }
+            
+            BottomSheet(isShowing: $isDetailBottomSheet, content: AnyView(DeductionDetailsBottomSheet(averageAmount: "4.0", additionalAmount: "10", oneBtnAction: {
+                isDetailBottomSheet = false
+            })), onDismiss: {
+                isDetailBottomSheet = false
+            })
         }
+        .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
     }
 }
 

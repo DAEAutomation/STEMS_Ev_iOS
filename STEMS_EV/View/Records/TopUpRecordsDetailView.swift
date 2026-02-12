@@ -175,6 +175,7 @@ struct TopUpRecordsDetailView: View {
                 Spacer()
             }
         }
+        .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
     }
 }
 

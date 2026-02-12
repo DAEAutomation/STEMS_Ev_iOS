@@ -204,6 +204,7 @@ struct WaitingListView: View {
                 Spacer()
             }
         }
+        .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
     }
 }
 

@@ -103,53 +103,62 @@ struct RateScheduleOverview: View {
                 
                 HStack {
                     Spacer()
-                        .frame(width: 50)
+                        .frame(width: 40)
                     Text("時")
                         .foregroundStyle(Color.white)
+                        .frame(width: 60)
                         .font(.body)
                     Spacer()
                     Text("平日")
                         .foregroundStyle(Color.white)
                         .font(.body)
+                        .frame(width: 60)
                     Spacer()
                     Text("週六")
                         .foregroundStyle(Color.white)
                         .font(.body)
+                        .frame(width: 60)
                     Spacer()
                     Text("週日")
                         .foregroundStyle(Color.white)
                         .font(.body)
+                        .frame(width: 60)
                     Spacer()
-                        .frame(width: 50)
+                        .frame(width: 40)
                 }
                 ScrollView {
                     ForEach(0..<25 , id: \.self) { index in
                         HStack {
                             
                             Spacer()
-                                .frame(width: 50)
+                                .frame(width: 40)
                             Text("\(index)")
                                 .foregroundStyle(Color.white)
                                 .font(.body)
-                                .frame(width: 25)
-                            Spacer()
-                                .frame(width: 74)
-                            Rectangle()
-                                .fill(Color(red: 62/255, green: 162/255, blue: 192/255))
-                                .frame(width: 10, height: 10)
-                                .cornerRadius(2)
-                            Spacer()
-                            Rectangle()
-                                .fill(Color(red: 62/255, green: 162/255, blue: 192/255))
-                                .frame(width: 10, height: 10)
-                                .cornerRadius(2)
-                            Spacer()
-                            Rectangle()
-                                .fill(Color(red: 62/255, green: 162/255, blue: 192/255))
-                                .frame(width: 10, height: 10)
-                                .cornerRadius(2)
-                            Spacer()
                                 .frame(width: 60)
+                                
+                            Spacer()
+                                
+                            Rectangle()
+                                .fill(Color(red: 62/255, green: 162/255, blue: 192/255))
+                                .frame(width: 10, height: 10)
+                                .cornerRadius(2)
+                                .frame(width: 60)
+                            Spacer()
+                            Rectangle()
+                                .fill(Color(red: 62/255, green: 162/255, blue: 192/255))
+                                .frame(width: 10, height: 10)
+                                .cornerRadius(2)
+                                .frame(width: 60)
+                            Spacer()
+                            Rectangle()
+                                .fill(Color(red: 62/255, green: 162/255, blue: 192/255))
+                                .frame(width: 10, height: 10)
+                                .cornerRadius(2)
+                                .frame(width: 60)
+                            Spacer()
+                                .frame(width: 40)
+                               
                         }
                         Rectangle()
                             .frame(height: 1)
@@ -167,7 +176,7 @@ struct RateScheduleOverview: View {
                 Spacer()
             }
         }
-        
+        .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
     }
 }
 

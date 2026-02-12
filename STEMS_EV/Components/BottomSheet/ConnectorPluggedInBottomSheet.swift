@@ -9,16 +9,12 @@ import SwiftUI
 
 struct ConnectorPluggedInBottomSheet: View {
     
-    var titleContent: String
-    var oneBtnText: String
-    var twoBtnText: String
-    var oneBtnColor: Color
     var oneBtnAction: (() -> ())
 
     var body: some View {
         VStack {
             HStack {
-                Text(titleContent)
+                Text("")
                     .foregroundStyle(.white)
                     .font(.title3)
                 Spacer()
@@ -72,5 +68,5 @@ struct ConnectorPluggedInBottomSheet: View {
 }
 
 #Preview {
-    ConnectorPluggedInBottomSheet(titleContent: "xxx", oneBtnText: "", twoBtnText: "", oneBtnColor: Color.black, oneBtnAction: {})
+    ConnectorPluggedInBottomSheet(oneBtnAction: {})
 }

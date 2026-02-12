@@ -8,9 +8,10 @@
 import SwiftUI
 
 struct ReservationInfoView: View {
-    
+    @State private var isChargeNowBottomSheet = false
+    @State private var isSelectChargeEndTimeBottomSheet = false
+    @Binding var path: [reservationPage]
     @Environment(\.dismiss) private var dismiss
-    
     var body: some View {
         ZStack {
             LinearGradient(
@@ -69,7 +70,21 @@ struct ReservationInfoView: View {
                 
                 Spacer()
             }
+            
+            BottomSheet(isShowing: $isChargeNowBottomSheet, content: AnyView(ConnectorPluggedInBottomSheet(oneBtnAction: {
+                isChargeNowBottomSheet = false
+                isSelectChargeEndTimeBottomSheet = true
+            })), onDismiss: {
+                isChargeNowBottomSheet = false
+            })
+            
+            BottomSheet(isShowing: $isSelectChargeEndTimeBottomSheet, content: AnyView(TimeBottomSheet(bottomTitle: "請選擇充電結束時間", contenTilte: "", oneBtnText: "開始充電", oneBtnAction: {
+                isSelectChargeEndTimeBottomSheet = false
+            })), onDismiss: {
+                isSelectChargeEndTimeBottomSheet = false
+            })
         }
+        .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
     }
     
     
@@ -99,7 +114,7 @@ struct ReservationInfoView: View {
                     Spacer()
                         .frame(height: 10)
                     HStack {
-                        Text("剩餘可充電位")
+                        Text("場域剩餘可充電位")
                             .font(.body)
                             .foregroundStyle(Color.white)
                         Spacer()
@@ -163,7 +178,7 @@ struct ReservationInfoView: View {
                         }
                         .padding(.trailing,20)
                         .onTapGesture {
-                            
+                            path.append(.date)
                         }
                     }
                     
@@ -172,7 +187,7 @@ struct ReservationInfoView: View {
                             .resizable()
                             .scaledToFit()
                             .frame(width: 400)
-                            .padding(.bottom, -70)
+                            .padding(.bottom, -50)
                     }.frame(maxHeight: .infinity, alignment: .bottom)
                 }
             case .almostFull:
@@ -196,7 +211,7 @@ struct ReservationInfoView: View {
                     Spacer()
                         .frame(height: 10)
                     HStack {
-                        Text("剩餘可充電位")
+                        Text("場域剩餘可充電位")
                             .font(.body)
                             .foregroundStyle(Color.white)
                         Spacer()
@@ -225,7 +240,7 @@ struct ReservationInfoView: View {
                         }
                         .padding(.leading,20)
                         .onTapGesture {
-                            
+                            isChargeNowBottomSheet = true
                         }
                         Spacer()
                             .frame(width: 25)
@@ -250,7 +265,7 @@ struct ReservationInfoView: View {
                         }
                         .padding(.trailing,20)
                         .onTapGesture {
-                            
+                            path.append(.date)
                         }
                     }
                     VStack {
@@ -258,7 +273,7 @@ struct ReservationInfoView: View {
                             .resizable()
                             .scaledToFit()
                             .frame(width: 400)
-                            .padding(.bottom, -70)
+                            .padding(.bottom, -50)
                     }.frame(maxHeight: .infinity, alignment: .bottom)
                 }
             case .available:
@@ -275,7 +290,7 @@ struct ReservationInfoView: View {
                     Spacer()
                         .frame(height: 10)
                     HStack {
-                        Text("剩餘可充電位")
+                        Text("場域剩餘可充電位")
                             .font(.body)
                             .foregroundStyle(Color.white)
                         Spacer()
@@ -304,6 +319,7 @@ struct ReservationInfoView: View {
                         }
                         .padding(.leading,20)
                         .onTapGesture {
+                            isChargeNowBottomSheet = true
                             
                         }
                         Spacer()
@@ -329,7 +345,7 @@ struct ReservationInfoView: View {
                         }
                         .padding(.trailing,20)
                         .onTapGesture {
-                            
+                            path.append(.date)
                         }
                     }
                     VStack {
@@ -337,7 +353,7 @@ struct ReservationInfoView: View {
                             .resizable()
                             .scaledToFit()
                             .frame(width: 400)
-                            .padding(.bottom, -70)
+                            .padding(.bottom, -50)
                     }.frame(maxHeight: .infinity, alignment: .bottom)
                 }
             }
@@ -346,5 +362,5 @@ struct ReservationInfoView: View {
 }
 
 #Preview {
-    ReservationInfoView()
+    ReservationInfoView(path: .constant([]))
 }
