@@ -21,12 +21,12 @@ class HomeInfoViewModel: ObservableObject {
     @Published var chagerStartTimeStr: String = ""
     @Published var chagerStartTime: Date?
     @Published var isRunning = false
+    @Published var mqttInitError: String = ""
     
     private let authManager = AuthenticationManager.shared
     
     init() {
-        MqttManager.shared.setupMQTT()
-        
+
         let name = NSNotification.Name(rawValue: "MQTTReceiveMode")
         NotificationCenter.default.addObserver(
             self,
@@ -34,10 +34,11 @@ class HomeInfoViewModel: ObservableObject {
             name: name,
             object: nil
         )
+        
+        // 直接檢查狀態
+        checkMQTTError()
     }
-    
-    
-    
+
     func getInfo() {
         
         print(">> Home email = \(authManager.getUserName())")
@@ -157,26 +158,6 @@ class HomeInfoViewModel: ObservableObject {
         }
     }
     
-    @objc func handleNotification(_ notification: Notification) {
-        guard let userInfo = notification.userInfo as? [String: AnyObject],
-              let timestamp = userInfo["timestamp"] as? String,
-              let deviceCode = userInfo["device_code"] as? String,
-              let deviceMode = userInfo["device_mode"] as? String,
-              let depositValue = userInfo["deposit_value"] as? String,
-              let meterPower = userInfo["meter_power"] as? String,
-              let meterUse = userInfo["meter_use"] as? String,
-              let rate = userInfo["rate"] as? String,
-              let chagerTimestamp = userInfo["charging_timestamp"] as? String else {return}
-        mode = Int(deviceMode) ?? 0
-        timestampValue = timestamp
-        creditValue = depositValue
-        meterPowerValue = meterPower
-        meterUseValue = meterUse
-        rateValue = rate
-        chagerStartTimeStr = chagerTimestamp
-        setStartTimeFromString(dateTimme: chagerTimestamp)
-    }
-    
     func computeEstimatedAmount(rate:String, meterUse:String) -> String {
         let rateF = Double(rate) ?? 0.0
         let value:Double = ((Double(meterUse) ?? 0.0) * rateF)
@@ -210,6 +191,44 @@ class HomeInfoViewModel: ObservableObject {
         let hours = duration / 3600.0       // 秒 → 小時
         print("--->\(energyKWh / hours)")
         return energyKWh / hours            // kW
+    }
+    
+    //MARK: - 監聽MQTT
+    
+    @objc func handleNotification(_ notification: Notification) {
+        guard let userInfo = notification.userInfo as? [String: AnyObject],
+              let timestamp = userInfo["timestamp"] as? String,
+              let deviceCode = userInfo["device_code"] as? String,
+              let deviceMode = userInfo["device_mode"] as? String,
+              let depositValue = userInfo["deposit_value"] as? String,
+              let meterPower = userInfo["meter_power"] as? String,
+              let meterUse = userInfo["meter_use"] as? String,
+              let rate = userInfo["rate"] as? String,
+              let chagerTimestamp = userInfo["charging_timestamp"] as? String else {return}
+        mode = Int(deviceMode) ?? 0
+        timestampValue = timestamp
+        creditValue = depositValue
+        meterPowerValue = meterPower
+        meterUseValue = meterUse
+        rateValue = rate
+        chagerStartTimeStr = chagerTimestamp
+        setStartTimeFromString(dateTimme: chagerTimestamp)
+    }
+
+    
+    private func checkMQTTError() {
+        if let error = MqttManager.shared.initError {
+            handleInitError(error)
+        }
+    }
+    
+    private func handleInitError(_ error: String) {
+        print("處理 MQTT 錯誤: \(error)")
+        // 你的錯誤處理邏輯
+        mqttInitError = error
+        
+        // 處理完清除錯誤，避免重複處理
+        MqttManager.shared.clearError()
     }
     
     //MARK: - private：執行單次請求

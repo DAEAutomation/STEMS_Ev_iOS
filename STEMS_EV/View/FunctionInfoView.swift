@@ -9,12 +9,24 @@ import SwiftUI
 
 struct FunctionInfoView: View {
     
+    @StateObject private var pModel = PlanViewModel()
     @State private var goNextSettingPage = false
     @State private var goNextDevicePage = false
     @State private var goNextCreditPage = false
+    @State private var goNextTopUpRecordPage = false
+    @State private var goNextRateSchedulePage = false
+    @State private var goNextChargingRecordPage = false
+    @State private var goNextReservationRecordPage = false
+    @State private var goNextReservationPage = false
+    @State private var planLevel: PlansItem = .unknow
     @Environment(\.openURL) private var openURL
+    @Environment(\.horizontalSizeClass) var horizontalSizeClass
+    var isIPad: Bool {
+        horizontalSizeClass == .regular
+    }
     let showTabBar: (Bool) -> Void
     var onLogout: (() -> Void)?   // callback
+    var onNavigateToReservation: (() -> Void)?
     
     // 設定兩欄的 GridItem 配置
     let columns = [
@@ -56,99 +68,248 @@ struct FunctionInfoView: View {
                     Spacer()
                         .frame(height: 20)
                     ScrollView {
+                        switch planLevel {
+                        case .unknow:
+                            basicProject()
+                        case .bassic:
+                            basicProject()
+                        case .advanced:
+                            advancedProject()
+                        }
+                    }
+                    
+                    Spacer()
+                        .frame(height:50)
+                }
+            }
+            .navigationDestination(isPresented: $goNextDevicePage) {
+                DeviceManagementView(dismissAction: {
+                    showTabBar(true) //顯示TabBar
+                })
+            }
+            .navigationDestination(isPresented: $goNextSettingPage) {
+                SettingView(dismissAction: {
+                    showTabBar(true) //顯示TabBar
+                }, onLogout: {
+                    onLogout?()
+                })
+            }
+            .navigationDestination(isPresented: $goNextCreditPage) {
+                CreditDeciceListView(dismissAction: {
+                    showTabBar(true) //顯示TabBar
+                })
+            }
+            .navigationDestination(isPresented: $goNextTopUpRecordPage) {
+                TopUpRecordsView(dismissAction: {
+                    showTabBar(true) //顯示TabBar
+                })
+            }
+            .navigationDestination(isPresented: $goNextReservationRecordPage) {
+                ReservationRecordsView(dismissAction: {
+                    showTabBar(true) //顯示TabBar
+                })
+            }.navigationDestination(isPresented: $goNextChargingRecordPage) {
+                ChargingRecordsView(dismissAction: {
+                    showTabBar(true) //顯示TabBar
+                })
+            }
+            .navigationDestination(isPresented:$goNextRateSchedulePage){
+                RateScheduleOverviewByDevice(dismissAction: {
+                    showTabBar(true) //顯示TabBar
+                })
+            }
+            .onAppear {
+                Task {
+                    let result = await pModel.planData()
+                    if result.isSuccess {
+                        self.planLevel = PlansItem(rawValue: result.plansInfo?.level ?? 0) ?? .unknow
+                    }else{
+                        self.planLevel = .unknow
+                    }
+                }
+            }
+        }
+        
+    }
+    
+    //MARK: - Subviews
+    
+    fileprivate func basicProject() -> some View  {
+        VStack {
+            Spacer()
+                .frame(height: 30)
+            HStack {
+                Spacer()
+                    .frame(width: 20)
+                Text("MainFeatures")
+                    .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
+                Spacer()
+            }
+            
+            LazyVGrid(columns: columns, spacing: 20) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 30)
+                        .fill(grayColorHalfOpacity)
+                        .frame(height: isIPad ? 150 : 110)
+                    VStack {
+                        Image("PiggyBank")
+                        Spacer()
+                            .frame(height: isIPad ? 20 : 10)
+                        Text("Credit")
+                            .foregroundColor(.white)
+                            .font(isIPad ? .title2 : .callout)
+                            
+                    }
+                    
+                }
+                .onTapGesture {
+                    withAnimation {
+                        goNextCreditPage = true
+                        showTabBar(false)
+                    }
+                }
+                ZStack {
+                    RoundedRectangle(cornerRadius: 30)
+                        .fill(grayColorHalfOpacity)
+                        .frame(height: isIPad ? 150 : 110)
+                    VStack {
+                        Image("CurrencyDollar")
+                        Spacer()
+                            .frame(height: isIPad ? 20 : 10)
+                        Text("RateSchedule")
+                            .foregroundColor(.white)
+                            .font(isIPad ? .title2 : .callout)
+                            
+                    }
+                    
+                }
+                .onTapGesture {
+                    withAnimation {
+                        goNextRateSchedulePage = true
+                        showTabBar(false)
+                    }
+                }
+                
+            }
+            .padding()
+            
+            Spacer()
+                .frame(height: 30)
+            HStack {
+                Spacer()
+                    .frame(width: 20)
+                Text("RecordQuery".localized())
+                    .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
+                Spacer()
+            }
+            LazyVGrid(columns: columns, spacing: 20) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 30)
+                        .fill(grayColorHalfOpacity)
+                        .frame(height: isIPad ? 150 : 110)
+                    VStack {
+                        Image("PiggyNoteBlank")
                         
-                        VStack {
-                            Spacer()
-                                .frame(height: 30)
-                            HStack {
-                                Spacer()
-                                    .frame(width: 20)
-                                Text("MainFeatures")
-                                    .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
-                                Spacer()
-                            }
+                        Spacer()
+                            .frame(height: isIPad ? 20 : 10)
+                        Text("TopUpRecord")
+                            .foregroundColor(.white)
+                            .font(isIPad ? .title2 : .callout)
                             
-                            LazyVGrid(columns: columns, spacing: 20) {
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 30)
-                                        .fill(Color(red: 44/255, green: 44/255, blue: 44/255).opacity(0.5))
-                                        .frame(height: 110)
-                                    VStack {
-                                        Image("PiggyBank")
-                                        Spacer()
-                                            .frame(height: 10)
-                                        Text("Credit")
-                                            .foregroundColor(.white)
-                                            .bold()
-                                    }
-                                    
-                                }
-                                .onTapGesture {
-                                    withAnimation {
-                                        goNextCreditPage = true
-                                        showTabBar(false)
-                                    }
-                                }
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 30)
-                                        .fill(Color(red: 44/255, green: 44/255, blue: 44/255).opacity(0.5))
-                                        .frame(height: 110)
-                                    VStack {
-                                        Image("ChargingStation")
-                                        Spacer()
-                                            .frame(height: 10)
-                                        Text("DeviceManagement")
-                                            .foregroundColor(.white)
-                                    }
-                                    
-                                }
-                                .onTapGesture {
-                                    withAnimation {
-                                        goNextDevicePage = true
-                                        showTabBar(false)
-                                    }
-                                }
-                                
-                            }
-                            .padding()
+                    }
+                }
+                .onTapGesture {
+                    withAnimation {
+                        goNextTopUpRecordPage = true
+                        showTabBar(false)
+                    }
+                }
+                
+                ZStack {
+                    RoundedRectangle(cornerRadius: 30)
+                        .fill(grayColorHalfOpacity)
+                        .frame(height: isIPad ? 150 : 110)
+                    VStack {
+                        Image("NoteBlank")
+                        Spacer()
+                            .frame(height: isIPad ? 20 : 10)
+                        Text("ChargingRecord")
+                            .foregroundColor(.white)
+                            .font(isIPad ? .title2 : .callout)
                             
-                            Spacer()
-                                .frame(height: 30)
-                            HStack {
-                                Spacer()
-                                    .frame(width: 20)
-                                Text("SystemSettings".localized())
-                                    .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
-                                Spacer()
-                            }
-                            LazyVGrid(columns: columns, spacing: 20) {
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 30)
-                                        .fill(grayColorHalfOpacity)
-                                        .frame(height: 110)
-                                    VStack {
-                                        Image("GearSix")
-                                        
-                                        Spacer()
-                                            .frame(height: 10)
-                                        Text("SystemConfig")
-                                            .foregroundColor(.white)
-                                            .bold()
-                                    }
-                                }
-                                .onTapGesture {
-                                    withAnimation {
-                                        goNextSettingPage = true
-                                        showTabBar(false)
-                                    }
-                                }
-                                
-                            }
-                            .padding()
+                    }
+                    
+                }
+                .onTapGesture {
+                    withAnimation {
+                        goNextChargingRecordPage = true
+                        showTabBar(false)
+                    }
+                }
+                
+            }
+            .padding()
+            
+            Spacer()
+                .frame(height: 30)
+            HStack {
+                Spacer()
+                    .frame(width: 20)
+                Text("SystemSettings".localized())
+                    .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
+                Spacer()
+            }
+            LazyVGrid(columns: columns, spacing: 20) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 30)
+                        .fill(grayColorHalfOpacity)
+                        .frame(height: isIPad ? 150 : 110)
+                    VStack {
+                        Image("GearSix")
+                        
+                        Spacer()
+                            .frame(height: isIPad ? 20 : 10)
+                        Text("SystemConfig")
+                            .foregroundColor(.white)
+                            .font(isIPad ? .title2 : .callout)
                             
-                            Spacer()
-                                .frame(height: 30)
-                            //聯絡我們
+                    }
+                }
+                .onTapGesture {
+                    withAnimation {
+                        goNextSettingPage = true
+                        showTabBar(false)
+                    }
+                }
+                
+                ZStack {
+                    RoundedRectangle(cornerRadius: 30)
+                        .fill(grayColorHalfOpacity)
+                        .frame(height: isIPad ? 150 : 110)
+                    VStack {
+                        Image("ChargingStation")
+                        Spacer()
+                            .frame(height: isIPad ? 20 : 10)
+                        Text("DeviceManagement")
+                            .foregroundColor(.white)
+                            .font(isIPad ? .title2 : .callout)
+                            
+                    }
+                    
+                }
+                .onTapGesture {
+                    withAnimation {
+                        goNextDevicePage = true
+                        showTabBar(false)
+                    }
+                }
+                
+            }
+            .padding()
+            
+            Spacer()
+                .frame(height: 30)
+            //聯絡我們
 //                            HStack {
 //                                Spacer()
 //                                    .frame(width: 20)
@@ -194,17 +355,17 @@ struct FunctionInfoView: View {
 //                                        }) {
 //                                            Image("PhoneOutgoing")
 //                                        }
-//                                        
+//
 //                                        Spacer()
 //                                            .frame(width: 30)
 //                                    }
-//                                    
+//
 //                                }
 //                                .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
 //                                .onTapGesture {
-//                                    
+//
 //                                }
-                                //加入官方LINE帳號
+                //加入官方LINE帳號
 //                                ZStack {
 //                                    RoundedRectangle(cornerRadius: 20)
 //                                        .fill(grayColorHalfOpacity)
@@ -237,34 +398,228 @@ struct FunctionInfoView: View {
 //                                }
 //                                .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
 //                                .onTapGesture {
-//                                    
+//
 //                                }
 //                            }
 //                            Spacer()
 //                                .frame(height: 60)
-                        }
+        }
+    }
+    
+    
+    fileprivate func advancedProject() -> some View  {
+        VStack {
+            Spacer()
+                .frame(height: 30)
+            HStack {
+                Spacer()
+                    .frame(width: 20)
+                Text("MainFeatures")
+                    .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
+                Spacer()
+            }
+            
+            LazyVGrid(columns: columns, spacing: 20) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 30)
+                        .fill(grayColorHalfOpacity)
+                        .frame(height: isIPad ? 150 : 110)
+                    VStack {
+                        Image("PiggyBank")
+                        Spacer()
+                            .frame(height: isIPad ? 20 : 10)
+                        Text("Credit")
+                            .foregroundColor(.white)
+                            .font(isIPad ? .title2 : .callout)
+                            
+                    }
+                    
+                }
+                .onTapGesture {
+                    withAnimation {
+                        goNextCreditPage = true
+                        showTabBar(false)
+                    }
+                }
+                ZStack {
+                    RoundedRectangle(cornerRadius: 30)
+                        .fill(grayColorHalfOpacity)
+                        .frame(height: isIPad ? 150 : 110)
+                    VStack {
+                        Image("CalendarCheckFun")
+                        Spacer()
+                            .frame(height: isIPad ? 20 : 10)
+                        Text("Reservation")
+                            .foregroundColor(.white)
+                            .font(isIPad ? .title2 : .callout)
+                            
+                    }
+                    
+                }
+                .onTapGesture {
+                    onNavigateToReservation?()
+                }
+                ZStack {
+                    RoundedRectangle(cornerRadius: 30)
+                        .fill(grayColorHalfOpacity)
+                        .frame(height: isIPad ? 150 : 110)
+                    VStack {
+                        Image("CurrencyDollar")
+                        Spacer()
+                            .frame(height: isIPad ? 20 : 10)
+                        Text("RateSchedule")
+                            .foregroundColor(.white)
+                            .font(isIPad ? .title2 : .callout)
+                            
+                    }
+                    
+                }
+                .onTapGesture {
+                    withAnimation {
+                        goNextRateSchedulePage = true
+                        showTabBar(false)
+                    }
+                }
+                
+            }
+            .padding()
+            
+            Spacer()
+                .frame(height: 30)
+            HStack {
+                Spacer()
+                    .frame(width: 20)
+                Text("RecordQuery".localized())
+                    .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
+                Spacer()
+            }
+            LazyVGrid(columns: columns, spacing: 20) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 30)
+                        .fill(grayColorHalfOpacity)
+                        .frame(height: isIPad ? 150 : 110)
+                    VStack {
+                        Image("PiggyNoteBlank")
+                        
+                        Spacer()
+                            .frame(height: isIPad ? 20 : 10)
+                        Text("TopUpRecord")
+                            .foregroundColor(.white)
+                            .font(isIPad ? .title2 : .callout)
+                            
+                    }
+                }
+                .onTapGesture {
+                    withAnimation {
+                        goNextTopUpRecordPage = true
+                        showTabBar(false)
+                    }
+                }
+                ZStack {
+                    RoundedRectangle(cornerRadius: 30)
+                        .fill(grayColorHalfOpacity)
+                        .frame(height: isIPad ? 150 : 110)
+                    VStack {
+                        Image("CheckNoteBlank")
+                        Spacer()
+                            .frame(height: isIPad ? 20 : 10)
+                        Text("ReservationRecord")
+                            .foregroundColor(.white)
+                            .font(isIPad ? .title2 : .callout)
+                            
+                    }
+                    
+                }
+                .onTapGesture {
+                    withAnimation {
+                        goNextReservationRecordPage = true
+                        showTabBar(false)
+                    }
+                }
+                
+                ZStack {
+                    RoundedRectangle(cornerRadius: 30)
+                        .fill(grayColorHalfOpacity)
+                        .frame(height: isIPad ? 150 : 110)
+                    VStack {
+                        Image("NoteBlank")
+                        Spacer()
+                            .frame(height: isIPad ? 20 : 10)
+                        Text("ChargingRecord")
+                            .foregroundColor(.white)
+                            .font(isIPad ? .title2 : .callout)
+                            
+                    }
+                    
+                }
+                .onTapGesture {
+                    withAnimation {
+                        goNextChargingRecordPage = true
+                        showTabBar(false)
+                    }
+                }
+                
+            }
+            .padding()
+            
+            Spacer()
+                .frame(height: 30)
+            HStack {
+                Spacer()
+                    .frame(width: 20)
+                Text("SystemSettings".localized())
+                    .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
+                Spacer()
+            }
+            LazyVGrid(columns: columns, spacing: 20) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 30)
+                        .fill(grayColorHalfOpacity)
+                        .frame(height: isIPad ? 150 : 110)
+                    VStack {
+                        Image("GearSix")
+                        
+                        Spacer()
+                            .frame(height: isIPad ? 20 : 10)
+                        Text("SystemConfig")
+                            .foregroundColor(.white)
+                            .font(isIPad ? .title2 : .callout)
+                            
+                    }
+                }
+                .onTapGesture {
+                    withAnimation {
+                        goNextSettingPage = true
+                        showTabBar(false)
+                    }
+                }
+                
+                ZStack {
+                    RoundedRectangle(cornerRadius: 30)
+                        .fill(grayColorHalfOpacity)
+                        .frame(height: isIPad ? 150 : 110)
+                    VStack {
+                        Image("ChargingStation")
+                        Spacer()
+                            .frame(height: isIPad ? 20 : 10)
+                        Text("DeviceManagement")
+                            .foregroundColor(.white)
+                            .font(isIPad ? .title2 : .callout)
+                            
+                    }
+                }
+                .onTapGesture {
+                    withAnimation {
+                        goNextDevicePage = true
+                        showTabBar(false)
                     }
                 }
             }
-            .navigationDestination(isPresented: $goNextDevicePage) {
-                DeviceManagementView(dismissAction: {
-                    showTabBar(true) //顯示TabBar
-                })
-            }
-            .navigationDestination(isPresented: $goNextSettingPage) {
-                SettingView(dismissAction: {
-                    showTabBar(true) //顯示TabBar
-                }, onLogout: {
-                    onLogout?()
-                })
-            }
-            .navigationDestination(isPresented: $goNextCreditPage) {
-                CreditDeciceListView(dismissAction: {
-                    showTabBar(true) //顯示TabBar
-                })
-            }
+            .padding()
+            
+            Spacer()
+                .frame(height: 30)
         }
-        
     }
 }
 

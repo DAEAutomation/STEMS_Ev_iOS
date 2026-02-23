@@ -9,6 +9,10 @@ import SwiftUI
 
 struct ForceUpdateView: View {
     
+    @Environment(\.horizontalSizeClass) var horizontalSizeClass
+    var isIPad: Bool {
+        horizontalSizeClass == .regular
+    }
     let message: String
     let onUpdate: () -> Void
     
@@ -67,7 +71,7 @@ struct ForceUpdateView: View {
                 .background(grayColor)
                 .cornerRadius(20)
                 .shadow(radius: 20)
-                .padding(40)
+                .padding(isIPad ? 150 : 40)
             }
         }
 }

@@ -14,6 +14,7 @@ struct BindingView: View {
     @State private var isShowingBottomSheet = false
     @FocusState var isInputActive: Bool
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.horizontalSizeClass) var horizontalSizeClass
     var dismissAction: () -> Void
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
@@ -22,6 +23,10 @@ struct BindingView: View {
     @State private var chargerName:String = ""
     @EnvironmentObject var session: SessionManager
     private let authManager = AuthenticationManager.shared
+    var isIPad: Bool {
+        horizontalSizeClass == .regular
+    }
+    
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
@@ -160,12 +165,14 @@ struct BindingView: View {
                             .font(.callout)
                         Spacer()
                             .frame(height: 50)
-                        HStack {
-                            Spacer()
-                                .frame(width: 50)
-                            CornerOverlay(color: Color(red: 255/255, green: 255/255, blue: 255/255))
-                            Spacer()
-                                .frame(width: 50)
+                        if !isIPad {
+                            HStack {
+                                Spacer()
+                                    .frame(width: 50)
+                                CornerOverlay(color: Color(red: 255/255, green: 255/255, blue: 255/255))
+                                Spacer()
+                                    .frame(width: 50)
+                            }
                         }
                     }
                     

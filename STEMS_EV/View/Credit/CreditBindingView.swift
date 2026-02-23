@@ -24,10 +24,15 @@ struct CreditBindingView: View {
     @State var currentDeviceCode: String = ""
     @FocusState var isInputActive: Bool
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.horizontalSizeClass) var horizontalSizeClass
     var dismissAction: () -> Void
     @State private var isScanning = true   // 控制是否掃描中
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
+    var isIPad: Bool {
+        horizontalSizeClass == .regular
+    }
+    
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
@@ -111,12 +116,14 @@ struct CreditBindingView: View {
                             .font(.callout)
                         Spacer()
                             .frame(height: 50)
-                        HStack {
-                            Spacer()
-                                .frame(width: 50)
-                            CornerOverlay(color: Color(red: 255/255, green: 255/255, blue: 255/255))
-                            Spacer()
-                                .frame(width: 50)
+                        if !isIPad {
+                            HStack {
+                                Spacer()
+                                    .frame(width: 50)
+                                CornerOverlay(color: Color(red: 255/255, green: 255/255, blue: 255/255))
+                                Spacer()
+                                    .frame(width: 50)
+                            }
                         }
                     }
                     Spacer()

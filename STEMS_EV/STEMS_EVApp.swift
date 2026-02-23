@@ -31,6 +31,12 @@ struct STEMS_EVApp: App {
                         // 等待三者都完成
                         _ = try? await (versionCheck, authCheck, minDelay)
                         
+                        // 啟動畫面結束後，如果已登入就初始化 MQTT
+                        if session.isLoggedIn {
+                            print("🚀 初始化 MQTT...")
+                            MqttManager.shared.setupMQTT()
+                        }
+                        
                         // 然後才關閉啟動畫面
                         withAnimation(.easeOut(duration: 0.5)) {
                             showSplash = false
@@ -49,6 +55,10 @@ struct STEMS_EVApp: App {
                 .transition(.opacity)
                 .onAppear {
                     requestNotificationPermission()
+                }
+                // ✅ 監聽登入狀態變化
+                .onChange(of: session.isLoggedIn) { newValue in
+                    handleAuthStateChange(isLoggedIn: newValue)
                 }
                 .overlay {
                     if versionManager.shouldForceUpdate {
@@ -171,6 +181,20 @@ struct STEMS_EVApp: App {
             } else {
                 print("使用者拒絕通知 ❌")
             }
+        }
+    }
+    
+    // 處理登入狀態變化
+    private func handleAuthStateChange(isLoggedIn: Bool) {
+        if isLoggedIn {
+            // ✅ 登入成功
+            print("✅ 登入成功，初始化 MQTT")
+            MqttManager.shared.setupMQTT()
+
+        } else {
+            // ❌ 登出
+            print("⚠️ 登出，斷開 MQTT")
+            MqttManager.shared.disconnect()
         }
     }
     
