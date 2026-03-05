@@ -199,3 +199,6 @@
 "AverageRate" = "平均費率";
 "AdditionalFee" = "額外費用";
 "AdditionalFeeIncludedNote" = "*額外費用已包含在充電費用內";
+"NoHistory" = "尚無紀錄";
+"ChargingCompleted" = "充電完成";
+"AveragePower" = "平均功率";

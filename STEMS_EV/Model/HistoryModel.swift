@@ -1,0 +1,51 @@
+//
+//  HistoryModel.swift
+//  STEMS_EV
+//
+//  Created by DAE Charles   on 2026/3/4.
+//
+
+struct EvChargingHistory: Codable {
+    var result: Bool?
+    var message: String?
+    var data: ChargingHistoryData?
+}
+
+struct ChargingHistoryData: Codable {
+    var pagination: Pagination?
+    var sessions: [SessionsData]?
+    var error_code: Int?
+}
+
+struct Pagination: Codable {
+    var page: Int?
+    var page_size: Int?
+    var total_records: Int?
+    var total_pages: Int?
+}
+
+struct SessionsData: Codable {
+    var id: Int?
+    var device_code: String?
+    var channel_name: String?
+    var charging_type: Int?
+    var charging_type_name: String?
+    var start_time: String?
+    var end_time: String?
+    var duration_minutes: Int?
+    var peak_kwh: String?
+    var half_peak_kwh: String?
+    var off_peak_kwh: String?
+    var total_kwh: String?
+    var avg_power_kw: String?
+    var avg_rate: String?
+    var charging_fee: String?
+    var deduction_status: Int?
+    var balance: String?
+    var stop_reason: String?
+}
+
+struct ChargingHistoryResult {
+    let status: RequestResult
+    let data: ChargingHistoryData?
+}
