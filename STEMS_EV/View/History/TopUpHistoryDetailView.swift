@@ -1,14 +1,15 @@
 //
-//  TopUpRecordsDetailView.swift
+//  TopUpHistoryDetailView.swift
 //  STEMS_EV
 //
-//  Created by DAE Charles   on 2026/2/5.
+//  Created by DAE Charles   on 2026/3/5.
 //
 
 import SwiftUI
 
-struct TopUpRecordsDetailView: View {
+struct TopUpHistoryDetailView: View {
     
+    @State var content: RecordsData?
     @Environment(\.dismiss) private var dismiss
     
     var body: some View {
@@ -59,7 +60,7 @@ struct TopUpRecordsDetailView: View {
                 HStack {
                     Spacer()
                         .frame(width: 20)
-                    Text("B1-1111")
+                    Text(content?.channel_name ?? "")
                         .foregroundStyle(.white)
                         .font(.title2)
                         .bold()
@@ -74,7 +75,7 @@ struct TopUpRecordsDetailView: View {
                 HStack {
                     Spacer()
                         .frame(width: 20)
-                    Text("2024-02-16 14:24:41")
+                    Text(formatISODate(content?.tx_timestamp ?? ""))
                         .foregroundStyle(.white)
                         .font(.callout)
                     Spacer()
@@ -84,81 +85,93 @@ struct TopUpRecordsDetailView: View {
                         .fill(grayColorHalfOpacity)
                         .frame(height: 320)
                     VStack {
-                        HStack {
+                        HStack (){
                             Spacer()
                                 .frame(width: 20)
-                            Text("FFFFFF")
-                                .font(.callout)
+                            Text("TransactionType")
+                                .font(.title3)
                                 .foregroundStyle(Color.white)
+                                .frame(width: 105,alignment: .leading)
                             Spacer()
-                            Text("XXXX")
+                            Text(content?.payment_type_name ?? "")
                                 .foregroundStyle(Color.white)
                                 .font(.title3)
+                                .frame(width: 105,alignment: .leading)
                             Spacer()
                         }
                         .padding(.bottom,10)
                         HStack {
                             Spacer()
                                 .frame(width: 20)
-                            Text("FFFFFF")
-                                .font(.callout)
+                            Text("TopUpMachineName")
+                                .font(.title3)
                                 .foregroundStyle(Color.white)
+                                .frame(width: 105,alignment: .leading)
                             Spacer()
-                            Text("XXXX")
+                            Text(content?.deposit_name ?? "")
                                 .foregroundStyle(Color.white)
                                 .font(.title3)
+                                .frame(width: 105,alignment: .leading)
                             Spacer()
                         }
                         .padding(.bottom,10)
                         HStack {
                             Spacer()
                                 .frame(width: 20)
-                            Text("FFFFFF")
-                                .font(.callout)
+                            Text("BalanceBeforeTopUp")
+                                .font(.title3)
                                 .foregroundStyle(Color.white)
+                                .frame(width: 105,alignment: .leading)
                             Spacer()
-                            Text("XXXX")
+                            Text(content?.balance_before ?? "")
                                 .foregroundStyle(Color.white)
                                 .font(.title3)
+                                .frame(width: 105,alignment: .leading)
                             Spacer()
                         }
                         .padding(.bottom,10)
                         HStack {
                             Spacer()
                                 .frame(width: 20)
-                            Text("FFFFFF")
-                                .font(.callout)
+                            Text("TopUpAmount")
+                                .font(.title3)
                                 .foregroundStyle(Color.white)
+                                .frame(width: 105,alignment: .leading)
                             Spacer()
-                            Text("XXXX")
+                            Text(content?.amount ?? "")
                                 .foregroundStyle(Color.white)
                                 .font(.title3)
+                                .frame(width: 105,alignment: .leading)
                             Spacer()
                         }
                         .padding(.bottom,10)
                         HStack {
                             Spacer()
                                 .frame(width: 20)
-                            Text("FFFFFF")
-                                .font(.callout)
+                            Text("BalanceAfterTopUp")
+                                .font(.title3)
                                 .foregroundStyle(Color.white)
+                                .frame(width: 105,alignment: .leading)
                             Spacer()
-                            Text("XXXX")
+                            Text(content?.balance_after ?? "")
                                 .foregroundStyle(Color.white)
                                 .font(.title3)
+                                .frame(width: 105,alignment: .leading)
                             Spacer()
                         }
                         .padding(.bottom,10)
                         HStack {
                             Spacer()
                                 .frame(width: 20)
-                            Text("FFFFFF")
-                                .font(.callout)
-                                .foregroundStyle(Color.white)
-                            Spacer()
-                            Text("XXXX")
-                                .foregroundStyle(Color.white)
+                            Text("Status")
                                 .font(.title3)
+                                .foregroundStyle(Color.white)
+                                .frame(width: 105,alignment: .leading)
+                            Spacer()
+                            Text(content?.tx_state_name ?? "")
+                                .foregroundStyle(content?.tx_state == 3 ? Color(red: 245/255, green: 84/255, blue: 84/255) : .white)
+                                .font(.title3)
+                                .frame(width: 105,alignment: .leading)
                             Spacer()
                         }
                         .padding(.bottom,10)
@@ -171,14 +184,39 @@ struct TopUpRecordsDetailView: View {
                        
                     }
                 }
-        
+                if content?.tx_state == 3 {
+                    HStack {
+                        Spacer()
+                            .frame(width: 20)
+                        Text("*失敗原因：儲值機斷線")
+                            .font(.body)
+                            .foregroundStyle(Color(red: 245/255, green: 84/255, blue: 84/255))
+                        Spacer()
+                    }
+                }
                 Spacer()
             }
         }
         .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
     }
+    
+    //處理日期顯示
+    fileprivate func formatISODate(_ isoString: String) -> String {
+        let isoFormatter = ISO8601DateFormatter()
+        isoFormatter.formatOptions = [.withInternetDateTime]
+        
+        guard let date = isoFormatter.date(from: isoString) else {
+            return ""
+        }
+        
+        let dateFormatter = DateFormatter()
+        dateFormatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        dateFormatter.timeZone = .current
+        
+        return dateFormatter.string(from: date)
+    }
 }
 
 #Preview {
-    TopUpRecordsDetailView()
+    TopUpHistoryDetailView()
 }

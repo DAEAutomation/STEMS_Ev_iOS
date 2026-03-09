@@ -30,7 +30,7 @@ struct ChargingHistoryView: View {
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
     @Environment(\.dismiss) private var dismiss
-//    @EnvironmentObject var session: SessionManager
+    @EnvironmentObject var session: SessionManager
     private let authManager = AuthenticationManager.shared
     var dismissAction: () -> Void
     var body: some View {
@@ -182,7 +182,7 @@ struct ChargingHistoryView: View {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                             withAnimation {
                                 showAlertView = false
-//                                session.logout()
+                                session.logout()
                             }
                         }
                     }else{
@@ -299,7 +299,7 @@ struct ChargingHistoryView: View {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                             withAnimation {
                                 showAlertView = false
-//                                    session.logout()
+                                    session.logout()
                             }
                         }
                     }else{

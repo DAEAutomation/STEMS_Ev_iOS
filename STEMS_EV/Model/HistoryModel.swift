@@ -5,6 +5,48 @@
 //  Created by DAE Charles   on 2026/3/4.
 //
 
+//儲值紀錄
+
+struct EvTopUpHistory: Codable {
+    var result: Bool?
+    var message: String?
+    var data:TopUpHistoryData?
+}
+
+struct TopUpHistoryData: Codable {
+    var pagination: Pagination?
+    var records: [RecordsData]?
+    var error_code: Int?
+}
+
+struct RecordsData: Codable, Identifiable {
+    var id: Int? { record_id }
+    var record_id: Int?
+    var tx_code: String?
+    var device_code: String?
+    var channel_name: String?
+    var tx_type: String?
+    var tx_type_name: String?
+    var deposit_name: String?
+    var payment_type: Int?
+    var payment_type_name: String?
+    var amount: String?
+    var balance_before: String?
+    var balance_after: String?
+    var tx_state: Int?
+    var tx_state_name: String?
+    var tx_timestamp: String?
+    var credit_task_status: Int?
+    var credit_task_receive: String?
+}
+
+struct TopUpHistoryResult {
+    let status: RequestResult
+    let data: TopUpHistoryData?
+}
+
+// 充電紀錄
+
 struct EvChargingHistory: Codable {
     var result: Bool?
     var message: String?
