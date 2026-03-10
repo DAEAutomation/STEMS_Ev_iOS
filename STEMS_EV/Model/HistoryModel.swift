@@ -84,6 +84,7 @@ struct SessionsData: Codable {
     var avg_power_kw: String?
     var avg_rate: String?
     var charging_fee: String?
+    var extra_fee: String?
     var deduction_status: Int?
     var balance: String?
     var stop_reason: String?

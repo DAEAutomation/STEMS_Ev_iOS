@@ -190,7 +190,7 @@ struct ChargingHistoryDetailView: View {
                 Spacer()
             }
             
-            BottomSheet(isShowing: $isDetailBottomSheet, content: AnyView(DeductionDetailsBottomSheet(averageAmount: content?.avg_rate ?? "", additionalAmount: "", oneBtnAction: {
+            BottomSheet(isShowing: $isDetailBottomSheet, content: AnyView(DeductionDetailsBottomSheet(averageAmount: content?.avg_rate ?? "", additionalAmount: processAmount(valueString: content?.extra_fee ?? ""), oneBtnAction: {
                 isDetailBottomSheet = false
             })), onDismiss: {
                 isDetailBottomSheet = false
