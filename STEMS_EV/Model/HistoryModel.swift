@@ -5,6 +5,15 @@
 //  Created by DAE Charles   on 2026/3/4.
 //
 
+
+struct Pagination: Codable {
+    var page: Int?
+    var page_size: Int?
+    var total_records: Int?
+    var total_pages: Int?
+}
+
+
 //儲值紀錄
 
 struct EvTopUpHistory: Codable {
@@ -59,13 +68,6 @@ struct ChargingHistoryData: Codable {
     var error_code: Int?
 }
 
-struct Pagination: Codable {
-    var page: Int?
-    var page_size: Int?
-    var total_records: Int?
-    var total_pages: Int?
-}
-
 struct SessionsData: Codable {
     var id: Int?
     var device_code: String?
@@ -90,4 +92,57 @@ struct SessionsData: Codable {
 struct ChargingHistoryResult {
     let status: RequestResult
     let data: ChargingHistoryData?
+}
+
+// 用量紀錄查詢
+
+struct EvUseHistory: Codable {
+    var result: Bool?
+    var message: String?
+    var data: UseHistoryData?
+}
+
+struct UseHistoryData: Codable {
+    var pagination: Pagination?
+    var records: [UseData]?
+    var error_code: Int?
+}
+
+struct UseData: Codable {
+    var device_code: String?
+    var channel_name: String?
+    var consumption_value: String?
+    var consumption_amount: String?
+    var consumed_at: String?
+}
+
+struct UseHistoryResult {
+    let status: RequestResult
+    let data: UseHistoryData?
+}
+
+// 用量紀錄摘要
+
+struct EvUseSummaryHistory: Codable {
+    var result: Bool?
+    var message: String?
+    var data: SummaryData?
+}
+
+struct SummaryData: Codable {
+    var today: SummaryDetail?
+    var yesterday: SummaryDetail?
+    var current_month: SummaryDetail?
+    var error_code: Int?
+}
+
+struct SummaryDetail: Codable {
+    var date: String?
+    var total_kwh: String?
+    var total_amount: String?
+}
+
+struct UseSummaryHistoryResult {
+    let status: RequestResult
+    let data: SummaryData?
 }
