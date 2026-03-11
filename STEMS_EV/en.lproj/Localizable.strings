@@ -208,3 +208,7 @@
 "BalanceAfterTopUp" = "儲值後餘額";
 "Status" = "狀態";
 "TopUpAmount" = "儲值金額";
+"FlatRate" = "單一費率";
+"PeakPeriod" = "尖峰";
+"SemiPeakPeriod" = "半尖峰";
+"OffPeakPeriod" = "離峰";
