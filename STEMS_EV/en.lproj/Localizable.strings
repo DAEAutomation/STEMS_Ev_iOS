@@ -199,3 +199,16 @@
 "AverageRate" = "平均費率";
 "AdditionalFee" = "額外費用";
 "AdditionalFeeIncludedNote" = "*額外費用已包含在充電費用內";
+"NoHistory" = "尚無紀錄";
+"ChargingCompleted" = "充電完成";
+"AveragePower" = "平均功率";
+"TransactionType" = "交易類型";
+"TopUpMachineName" = "儲值機名稱";
+"BalanceBeforeTopUp" = "儲值前餘額";
+"BalanceAfterTopUp" = "儲值後餘額";
+"Status" = "狀態";
+"TopUpAmount" = "儲值金額";
+"FlatRate" = "單一費率";
+"PeakPeriod" = "尖峰";
+"SemiPeakPeriod" = "半尖峰";
+"OffPeakPeriod" = "離峰";

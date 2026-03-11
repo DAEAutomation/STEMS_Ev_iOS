@@ -34,4 +34,13 @@ extension String {
         }
         return .orderedSame                 // self == other
     }
+    
+    
+    var removingTrailingZeros: String {
+        guard let decimal = Decimal(string: self) else { return self }
+        let formatter = NumberFormatter()
+        formatter.minimumFractionDigits = 0
+        formatter.maximumFractionDigits = 10
+        return formatter.string(from: decimal as NSDecimalNumber) ?? self
+    }
 }

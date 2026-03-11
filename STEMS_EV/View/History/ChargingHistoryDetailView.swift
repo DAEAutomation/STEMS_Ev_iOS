@@ -1,15 +1,16 @@
 //
-//  ChargingRecordsDetailView.swift
+//  ChargingHistoryDetailView.swift
 //  STEMS_EV
 //
-//  Created by DAE Charles   on 2026/2/5.
+//  Created by DAE Charles   on 2026/3/4.
 //
 
 import SwiftUI
 
-struct ChargingRecordsDetailView: View {
+struct ChargingHistoryDetailView: View {
     
     @State private var isDetailBottomSheet = false
+    @State var content: SessionsData?
     @Environment(\.dismiss) private var dismiss
     
     var body: some View {
@@ -60,7 +61,7 @@ struct ChargingRecordsDetailView: View {
                 HStack {
                     Spacer()
                         .frame(width: 20)
-                    Text("B1-1111")
+                    Text(content?.channel_name ?? "")
                         .foregroundStyle(.white)
                         .font(.title2)
                         .bold()
@@ -78,16 +79,16 @@ struct ChargingRecordsDetailView: View {
                         .fill(grayColorHalfOpacity)
                         .frame(height: 150)
                     VStack {
-                        Text("2025-12-13")
+                        Text("ChargingCompleted")
                             .foregroundStyle(Color.white)
                         Spacer()
                             .frame(height: 15)
-                        Text("12:30 - 14:00")
+                        Text("\(processkWh(valueString: content?.total_kwh ?? ""))kWh")
                             .font(.title)
                             .foregroundStyle(Color.white)
                         Spacer()
                             .frame(height: 15)
-                        Text("共2小時20分鐘")
+                        Text("\("AveragePower".localized())\(content?.avg_power_kw ?? "")kW")
                             .font(.callout)
                             .foregroundStyle(Color(red: 114/255, green: 198/255, blue: 235/255))
                     }
@@ -115,7 +116,7 @@ struct ChargingRecordsDetailView: View {
                                 .padding(.top,25)
                                 .padding(.leading,20)
                                 HStack {
-                                    Text("12/13 23:30 - 02/17 02:00")
+                                    Text("\(formatISODate(content?.start_time ?? "")) - \(formatISODate(content?.end_time ?? ""))")
                                         .font(.title3)
                                         .foregroundStyle(Color.white)
                                     Spacer()
@@ -135,7 +136,7 @@ struct ChargingRecordsDetailView: View {
                                 .padding(.top,5)
                                 .padding(.leading,20)
                                 HStack {
-                                    Text("3小時30分鐘")
+                                    Text(computeDate(startDate: content?.start_time ?? "", endDate: content?.end_time ?? ""))
                                         .font(.title3)
                                         .foregroundStyle(Color.white)
                                     Spacer()
@@ -156,7 +157,7 @@ struct ChargingRecordsDetailView: View {
                                 .padding(.top,5)
                                 .padding(.leading,20)
                                 HStack {
-                                    Text("$278")
+                                    Text("$\(processAmount(valueString: content?.charging_fee ?? ""))")
                                         .font(.title3)
                                         .foregroundStyle(Color.white)
                                     Spacer()
@@ -189,7 +190,7 @@ struct ChargingRecordsDetailView: View {
                 Spacer()
             }
             
-            BottomSheet(isShowing: $isDetailBottomSheet, content: AnyView(DeductionDetailsBottomSheet(averageAmount: "4.0", additionalAmount: "10", oneBtnAction: {
+            BottomSheet(isShowing: $isDetailBottomSheet, content: AnyView(DeductionDetailsBottomSheet(averageAmount: content?.avg_rate ?? "", additionalAmount: processAmount(valueString: content?.extra_fee ?? ""), oneBtnAction: {
                 isDetailBottomSheet = false
             })), onDismiss: {
                 isDetailBottomSheet = false
@@ -197,8 +198,82 @@ struct ChargingRecordsDetailView: View {
         }
         .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
     }
+    
+    //處理金額顯示 (四捨五入，但小於1時無需四捨五入直接小數點兩位顯示即可)
+    fileprivate func processAmount(valueString:String) -> String {
+        guard let value = Double(valueString) else {
+            return ""
+        }
+        
+        let formatter = NumberFormatter()
+        formatter.usesGroupingSeparator = true
+        formatter.groupingSeparator = ","
+        formatter.decimalSeparator = "."
+        formatter.locale = Locale(identifier: "en")
+        
+        if value >= 1 {
+            // 大於等於 1：四捨五入到整數
+            // 顯示整數，帶千分位
+            formatter.minimumFractionDigits = 0
+            formatter.maximumFractionDigits = 0
+            return formatter.string(from: NSNumber(value: value)) ?? "0"
+        } else if value > 0 {
+            // 大於 0 但小於 1：顯示小數點後兩位
+            // 顯示小數點後兩位，帶千分位
+            formatter.minimumFractionDigits = 0
+            formatter.maximumFractionDigits = 2
+            return formatter.string(from: NSNumber(value: value)) ?? "0"
+        } else {
+            // 等於 0
+            return "0"
+        }
+    }
+    
+    //處理度數顯示 小數點一位，無條件捨去
+    fileprivate func processkWh(valueString:String) -> String {
+        guard let value = Double(valueString) else {
+            return "0"
+        }
+        let result = floor(value * 10) / 10
+        
+        return String(result)
+    }
+    
+    //處理日期顯示
+    fileprivate func formatISODate(_ isoString: String) -> String {
+        let isoFormatter = ISO8601DateFormatter()
+        isoFormatter.formatOptions = [.withInternetDateTime]
+        
+        guard let date = isoFormatter.date(from: isoString) else {
+            return ""
+        }
+        
+        let dateFormatter = DateFormatter()
+        dateFormatter.dateFormat = "MM/dd HH:mm:ss"
+        dateFormatter.timeZone = .current
+        
+        return dateFormatter.string(from: date)
+    }
+    
+    fileprivate func computeDate(startDate: String, endDate: String) -> String {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+
+        guard let startTime = formatter.date(from: startDate) else {
+            return ""
+        }
+        guard let endTime = formatter.date(from: endDate) else {
+            return ""
+        }
+        let components = Calendar.current.dateComponents([.hour, .minute], from: startTime, to: endTime)
+        let hours = components.hour ?? 0
+        let minutes = components.minute ?? 0
+
+        let result = "\(hours)小時\(minutes)分鐘"
+        return result
+    }
 }
 
 #Preview {
-    ChargingRecordsDetailView()
+    ChargingHistoryDetailView()
 }

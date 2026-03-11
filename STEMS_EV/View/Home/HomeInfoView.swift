@@ -12,6 +12,7 @@ struct HomeInfoView: View {
     @StateObject private var dModel = DeviceViewModel()
     @StateObject private var sModel = SettingViewModel()
     @StateObject private var lModel = LoginViewModel()
+    @StateObject private var hyModel = HistoryViewModel()
  
     @State private var goNextBindingPage = false
     @State private var goNextCreditPage = false
@@ -47,6 +48,7 @@ struct HomeInfoView: View {
     @State private var yesterdayAmount:String = ""
     @State private var currentMonthValue:String = ""
     @State private var currentMonthAmount:String = ""
+    @State private var useSummaryData: SummaryData?
 
     @State private var accumulatedTime: TimeInterval = 0
     @State private var finishChargerFlag: Bool = false
@@ -263,14 +265,15 @@ struct HomeInfoView: View {
                     UserDefaults.EvInfo.save(value: encryptDeviceCode, forKey: .E8)
                     hModel.mqttChangeSubscription(macAddress: currentSelectMacAddress, newDeviceCode: currentSelectDeviceCode, oldDeviceCode: oldSelectDeviceCode)
                     Task {
-                        let electricityUsageResult = await hModel.electricityUsageData(aDeviceCode: currentSelectDeviceCode)
-                        if electricityUsageResult.isLogout {
+                        // 用量紀錄
+                        let summaryResult = await hyModel.fetchUseSummaryHistory(aDeviceCode: currentSelectDeviceCode)
+                        if summaryResult.isLogout {
                             // true -> Refresh Token 過期 -> 重新登入
                             let aRtoken = authManager.getRefreshToken() ?? ""
                             let aEmail = authManager.getUserName() ?? ""
                             _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
                             showAlertView = true
-                            showAlertViewMsg = electricityUsageResult.message
+                            showAlertViewMsg = summaryResult.message
                             // 1.5秒後自動關閉
                             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                 withAnimation {
@@ -279,16 +282,16 @@ struct HomeInfoView: View {
                                 }
                             }
                         }else{
-                            if electricityUsageResult.isSuccess {
-                                todayValue = electricityUsageResult.usageData?.consumption?.today_value ?? ""
-                                todayAmount = electricityUsageResult.usageData?.consumption?.today_amount ?? ""
-                                yesterdayValue = electricityUsageResult.usageData?.consumption?.yesterday_value ?? ""
-                                yesterdayAmount = electricityUsageResult.usageData?.consumption?.yesterday_amount ?? ""
-                                currentMonthValue = electricityUsageResult.usageData?.consumption?.current_month_value ?? ""
-                                currentMonthAmount = electricityUsageResult.usageData?.consumption?.current_month_amount ?? ""
+                            if summaryResult.isSuccess {
+                                todayValue = summaryResult.summaryData?.today?.total_kwh ?? ""
+                                todayAmount = summaryResult.summaryData?.today?.total_amount ?? ""
+                                yesterdayValue = summaryResult.summaryData?.yesterday?.total_kwh ?? ""
+                                yesterdayAmount = summaryResult.summaryData?.yesterday?.total_amount ?? ""
+                                currentMonthValue = summaryResult.summaryData?.current_month?.total_kwh ?? ""
+                                currentMonthAmount = summaryResult.summaryData?.current_month?.total_amount ?? ""
                             }else{
                                 showAlertView = true
-                                showAlertViewMsg = electricityUsageResult.message
+                                showAlertViewMsg = summaryResult.message
                                 // 1.5秒後自動關閉
                                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                     withAnimation {
@@ -852,21 +855,38 @@ struct HomeInfoView: View {
                                         }
                                     }
                                 }
-                                let electricityUsageResult = await hModel.electricityUsageData(aDeviceCode: currentSelectDeviceCode)
-                                if electricityUsageResult.isSuccess {
-                                    todayValue = electricityUsageResult.usageData?.consumption?.today_value ?? ""
-                                    todayAmount = electricityUsageResult.usageData?.consumption?.today_amount ?? ""
-                                    yesterdayValue = electricityUsageResult.usageData?.consumption?.yesterday_value ?? ""
-                                    yesterdayAmount = electricityUsageResult.usageData?.consumption?.yesterday_amount ?? ""
-                                    currentMonthValue = electricityUsageResult.usageData?.consumption?.current_month_value ?? ""
-                                    currentMonthAmount = electricityUsageResult.usageData?.consumption?.current_month_amount ?? ""
-                                }else{
+                                // 用量紀錄
+                                let summaryResult = await hyModel.fetchUseSummaryHistory(aDeviceCode: currentSelectDeviceCode)
+                                if summaryResult.isLogout {
+                                    // true -> Refresh Token 過期 -> 重新登入
+                                    let aRtoken = authManager.getRefreshToken() ?? ""
+                                    let aEmail = authManager.getUserName() ?? ""
+                                    _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
                                     showAlertView = true
-                                    showAlertViewMsg = electricityUsageResult.message
+                                    showAlertViewMsg = summaryResult.message
                                     // 1.5秒後自動關閉
                                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                         withAnimation {
                                             showAlertView = false
+                                            session.logout()
+                                        }
+                                    }
+                                }else{
+                                    if summaryResult.isSuccess {
+                                        todayValue = summaryResult.summaryData?.today?.total_kwh ?? ""
+                                        todayAmount = summaryResult.summaryData?.today?.total_amount ?? ""
+                                        yesterdayValue = summaryResult.summaryData?.yesterday?.total_kwh ?? ""
+                                        yesterdayAmount = summaryResult.summaryData?.yesterday?.total_amount ?? ""
+                                        currentMonthValue = summaryResult.summaryData?.current_month?.total_kwh ?? ""
+                                        currentMonthAmount = summaryResult.summaryData?.current_month?.total_amount ?? ""
+                                    }else{
+                                        showAlertView = true
+                                        showAlertViewMsg = summaryResult.message
+                                        // 1.5秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                            withAnimation {
+                                                showAlertView = false
+                                            }
                                         }
                                     }
                                 }
@@ -903,6 +923,8 @@ struct HomeInfoView: View {
                     }else{
                         print("FCM Token 寫入失敗 => \(fcmTokenResult.message)")
                     }
+                    
+                    
                 }
             }
             .onChange(of: hModel.mode) { newValue in
@@ -2312,7 +2334,38 @@ struct HomeInfoView: View {
         
         return String(result)
     }
-
+    
+    //取得昨日日期
+    fileprivate func getYesterday() -> String {
+        let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Date())!
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        let yesterdayString = formatter.string(from: yesterday)
+        return yesterdayString
+    }
+    
+    //取得當月第一天
+    fileprivate func getMonthFirstDay() -> String {
+        let calendar = Calendar.current
+        let now = Date()
+        let firstDay = calendar.date(from: calendar.dateComponents([.year, .month], from: now))!
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        let firstDayString = formatter.string(from: firstDay)
+        return firstDayString
+    }
+    
+    //取得當月最後一天
+    fileprivate func getMonthLastDay() -> String {
+        let calendar = Calendar.current
+        let now = Date()
+        let firstDay = calendar.date(from: calendar.dateComponents([.year, .month], from: now))!
+        let lastDay = calendar.date(byAdding: DateComponents(month: 1, day: -1), to: firstDay)!
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        let lastDayString = formatter.string(from: lastDay)
+        return lastDayString
+    }
 }
 
 #Preview {

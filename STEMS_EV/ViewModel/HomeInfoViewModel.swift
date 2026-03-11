@@ -183,9 +183,7 @@ class HomeInfoViewModel: ObservableObject {
         }
     }
     
-    func saveChargerStatus(value: Bool) {
-        UserDefaults.EvInfo.save(value: true, forKey: .E14)
-    }
+
     
     func computeAveragePower(energyKWh: Double, duration: TimeInterval) -> Double {
         let hours = duration / 3600.0       // 秒 → 小時
