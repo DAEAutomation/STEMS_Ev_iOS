@@ -107,7 +107,7 @@ struct RateScheduleOverviewByDevice: View {
                 if rateData?.rate_type == "tou" {
                     touRateView(aRateData: rateData ?? RateData())
                 }else{
-                    flatRateView()
+                    flatRateView(aRateData: rateData ?? RateData())
                 }
                 
                 Spacer()
@@ -449,7 +449,7 @@ struct RateScheduleOverviewByDevice: View {
     }
     
     //單一費率
-    fileprivate func flatRateView() -> some View  {
+    fileprivate func flatRateView(aRateData: RateData) -> some View  {
         VStack {
             ZStack {
                 RoundedRectangle(cornerRadius: 30)
@@ -460,11 +460,12 @@ struct RateScheduleOverviewByDevice: View {
                         .foregroundStyle(Color.white)
                     Spacer()
                         .frame(height: 15)
-                    Text("$\("")")
+                    Text("$\(aRateData.flat_rate?.current_rate ?? "")")
                         .font(.title)
                         .foregroundStyle(Color.white)
                 }
             }
+            .padding(EdgeInsets(top: 0, leading: 12, bottom: 15, trailing: 12))
         }
     }
 }
