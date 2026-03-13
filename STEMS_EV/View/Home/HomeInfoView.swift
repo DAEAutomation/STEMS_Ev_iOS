@@ -1467,15 +1467,26 @@ struct HomeInfoView: View {
                             .frame(height: 100)
                         Button(action: {
                             Task {
-                                //判斷生物辨識登入是否使用
-                                let result = await lModel.checkBiometrics()
-                                if result.isOK {
-                                    isBiometricsPowerOnShowingBottomSheet = true
-                                    showTabBar(false)
+                                if Int(dModel.creditValue) ?? 0 <= 0 {
+                                    showAlertView = true
+                                    showAlertViewMsg = "目前餘額為0，無法進行開機，請先進行儲值"
+                                    // 1.5秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                        withAnimation {
+                                            showAlertView = false
+                                        }
+                                    }
                                 }else{
-                                    hModel.mqttDisconnect()
-                                    isPasswordPowerOnShowingBottomSheet = true
-                                    showTabBar(false)
+                                    //判斷生物辨識登入是否使用
+                                    let result = await lModel.checkBiometrics()
+                                    if result.isOK {
+                                        isBiometricsPowerOnShowingBottomSheet = true
+                                        showTabBar(false)
+                                    }else{
+                                        hModel.mqttDisconnect()
+                                        isPasswordPowerOnShowingBottomSheet = true
+                                        showTabBar(false)
+                                    }
                                 }
                             }
                             
