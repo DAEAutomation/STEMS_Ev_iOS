@@ -27,6 +27,7 @@ struct MqttChargerMode: Codable {
 
 struct ChargerModeData: Codable {
     var device: ChargerMode?
+    var session: ChargerDoneData?
 }
 
 struct ChargerMode: Codable {
@@ -38,4 +39,14 @@ struct ChargerMode: Codable {
     var meter_use: String?
     var rate: String?
     var charging_timestamp: String?
+}
+
+struct ChargerDoneData: Codable {
+    var start_time: String?
+    var end_time: String?
+    var duration: String?
+    var total_kwh: String?
+    var charging_fee: String?
+    var balance: String?
+    var avg_power_kw: String?
 }

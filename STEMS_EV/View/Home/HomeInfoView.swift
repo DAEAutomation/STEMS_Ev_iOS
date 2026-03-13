@@ -34,14 +34,10 @@ struct HomeInfoView: View {
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
     @State private var showChargerFinishAlertView: Bool = false
-    @State private var previousMode: Int = 0
-    @State private var finishDateTime: String = ""
+
     @State private var currentStartChagerTime: String = ""
     @State private var currentStartChagerTimeDuration: TimeInterval = 0
-    @State private var totalDuration: String = ""
-    @State private var powerConsumption: String = ""
-    @State private var averagePower: String = ""
-    @State private var deductedAmount: String = ""
+
     @State private var todayValue:String = ""
     @State private var todayAmount:String = ""
     @State private var yesterdayValue:String = ""
@@ -49,6 +45,13 @@ struct HomeInfoView: View {
     @State private var currentMonthValue:String = ""
     @State private var currentMonthAmount:String = ""
     @State private var useSummaryData: SummaryData?
+    
+    @State private var completeMessage:String = ""
+    @State private var completeEndDate:String = ""
+    @State private var completeDuration:String = ""
+    @State private var completekWh:String = ""
+    @State private var completeFee:String = ""
+    @State private var completeAvgPower:String = ""
 
     @State private var accumulatedTime: TimeInterval = 0
     @State private var finishChargerFlag: Bool = false
@@ -841,9 +844,8 @@ struct HomeInfoView: View {
                                 UserDefaults.EvInfo.save(value: encryptChargerName, forKey: .E12)
                                 hModel.mqttConnect()
                                 MqttManager.shared.onSuccessReceiveMqttMsg = {
-                                    previousMode = hModel.mode
                                     currentStartChagerTime = hModel.chagerStartTimeStr
-                                    print("previousMode = \(previousMode)  StartTime = \(currentStartChagerTime)")
+                                    print("StartTime = \(currentStartChagerTime)")
                                 }
                                 MqttManager.shared.onErrorAlert = { massage in
                                     showAlertView = true
@@ -930,22 +932,25 @@ struct HomeInfoView: View {
             .onChange(of: hModel.mode) { newValue in
                 print("newValue = \(newValue)")
                 //充電中 -> 充電完成
-                if (previousMode == 1 || previousMode == 6) && previousMode != newValue {
+                completeMessage = hModel.complete_message
+                if completeMessage == "charging_complete" {
+                    completeEndDate = hModel.complete_endDate
+                    completeDuration = hModel.complete_duration
+                    completekWh = hModel.complete_kWh
+                    completeAvgPower = hModel.complete_avgPower
+                    completeFee = hModel.complete_fee
                     showChargerFinishAlertView = true
-                    finishDateTime = dateFormatToStr(inputDateSt: hModel.timestampValue)
-                    totalDuration = timeString(from: currentStartChagerTimeDuration)
-                    powerConsumption = hModel.meterUseValue
-                    averagePower = String(format: "%.1f",hModel.computeAveragePower(energyKWh: Double(powerConsumption) ?? 0.0, duration: currentStartChagerTimeDuration))
                     finishChargerFlag = false
-                    
                 }
+                
+                
                 // 關機
                 if newValue == 3 {
                     powerOffFlag = false
                 }else{
                     powerOnFlag = false
                 }
-                previousMode = newValue
+  
                 currentStartChagerTime = hModel.chagerStartTimeStr
                 
                 //處理主頁面是否可以滑動
@@ -992,7 +997,7 @@ struct HomeInfoView: View {
             .overlay {
                 if showChargerFinishAlertView {
                     // Alert 本體
-                    ChargerFinishAlertView(finishDateTime: finishDateTime, totalDuration: totalDuration, powerConsumption: powerConsumption, averagePower: averagePower, deductedAmount: "", backAction: {
+                    ChargerFinishAlertView(finishDateTime: completeEndDate, totalDuration: completeDuration, powerConsumption: completekWh, averagePower: completeAvgPower, deductedAmount: completeFee, backAction: {
                         showChargerFinishAlertView = false
                         finishChargerFlag = false
                     })
