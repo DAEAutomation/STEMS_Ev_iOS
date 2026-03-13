@@ -12,6 +12,7 @@ class DeviceViewModel: ObservableObject {
     
     private let authManager = AuthenticationManager.shared
     @Published var creditValue: String = ""
+    @Published var mode: Int = -1
     
     init () {
         let name = NSNotification.Name(rawValue: "MQTTReceiveMode")
@@ -171,6 +172,8 @@ class DeviceViewModel: ObservableObject {
         }
     }
     
+    //MARK: - 監聽MQTT
+    
     @objc func handleNotification(_ notification: Notification) {
         guard let userInfo = notification.userInfo as? [String: AnyObject],
               let timestamp = userInfo["timestamp"] as? String,
@@ -180,6 +183,7 @@ class DeviceViewModel: ObservableObject {
               let meterPower = userInfo["meter_power"] as? String,
               let meterUse = userInfo["meter_use"] as? String else {return}
         creditValue = depositValue
+        mode = Int(deviceMode) ?? 0
 
     }
     

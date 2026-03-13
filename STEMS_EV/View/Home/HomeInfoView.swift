@@ -1353,30 +1353,7 @@ struct HomeInfoView: View {
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                 Spacer()
-                                Button(action: {
-                                    withAnimation {
-                                        goNextCreditPage = true
-                                        
-                                        showTabBar(false)
-                                    }
-                                }, label: {
-                                    Text("Credit")
-                                        .frame(maxHeight: .infinity)
-                                        .frame(width: 100)
-                                        .foregroundStyle(Color.white)
-                                        .background(
-                                            Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
-                                            in: RoundedRectangle(
-                                                cornerRadius: 16,
-                                                style: .continuous
-                                            )
-                                        )
-                                })
-                                .padding(.leading,10)
-                                .padding(.top,10)
-                                .padding(.bottom,10)
-                                Spacer()
-                                    .frame(width: 20)
+                                
                             }
                         }
                         Spacer()
