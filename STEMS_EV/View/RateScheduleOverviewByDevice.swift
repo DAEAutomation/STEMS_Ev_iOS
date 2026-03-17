@@ -160,19 +160,22 @@ struct RateScheduleOverviewByDevice: View {
                                         let decryptDeviceCode = EvAES.decryptText(value: deviceCode)
                                         let decryptMacAddress = EvAES.decryptText(value: macAddress)
                                         let decryptChargerName = EvAES.decryptText(value: chargerName)
-                                        currentSelectDeviceCode = decryptDeviceCode
-                                        currentSelectChargerName = decryptChargerName
-                                        currentSelectMacAddress = decryptMacAddress
+                                        //比對已選裝置是否還存在
+                                        if devices.first(where: { $0.device_code == decryptDeviceCode }) != nil {
+                                            // 找到吻合的裝置
+                                            currentSelectDeviceCode = decryptDeviceCode
+                                            currentSelectChargerName = decryptChargerName
+                                            currentSelectMacAddress = decryptMacAddress
+                                        } else {
+                                            // 沒有吻合
+                                            currentSelectDeviceCode = devices[0].device_code ?? ""
+                                            currentSelectChargerName = devices[0].charger_name ?? ""
+                                            currentSelectMacAddress = devices[0].mac_address ?? ""
+                                        }
                                     }
                                     print("c_deviceCode = \(currentSelectDeviceCode)")
                                     print("c_ChargerName = \(currentSelectChargerName)")
                                     print("c_MacAddress = \(currentSelectMacAddress)")
-                                    let encryptDeviceCode = EvAES.encryptText(value: currentSelectDeviceCode)
-                                    let encryptMacAddress = EvAES.encryptText(value: currentSelectMacAddress)
-                                    let encryptChargerName = EvAES.encryptText(value: currentSelectChargerName)
-                                    UserDefaults.EvInfo.save(value: encryptMacAddress, forKey: .E7)
-                                    UserDefaults.EvInfo.save(value: encryptDeviceCode, forKey: .E8)
-                                    UserDefaults.EvInfo.save(value: encryptChargerName, forKey: .E12)
                                 }
                                 
                                 
@@ -460,7 +463,7 @@ struct RateScheduleOverviewByDevice: View {
                         .foregroundStyle(Color.white)
                     Spacer()
                         .frame(height: 15)
-                    Text("$\(aRateData.flat_rate?.current_rate ?? "")")
+                    Text("$\(aRateData.flat_rate?.current_rate?.removingTrailingZeros ?? "")")
                         .font(.title)
                         .foregroundStyle(Color.white)
                 }
