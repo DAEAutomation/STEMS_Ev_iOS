@@ -822,6 +822,7 @@ struct HomeInfoView: View {
                                     currentSelectDeviceCode = devices[0].device_code ?? ""
                                     currentSelectChargerName = devices[0].charger_name ?? ""
                                     currentSelectMacAddress = devices[0].mac_address ?? ""
+                                    UserDefaults.EvInfo.save(value: true, forKey: .E11)
                                 }else{
                                     let deviceCode = UserDefaults.EvInfo.string(forKey: .E8) ?? ""
                                     let macAddress = UserDefaults.EvInfo.string(forKey: .E7) ?? ""
@@ -829,9 +830,20 @@ struct HomeInfoView: View {
                                     let decryptDeviceCode = EvAES.decryptText(value: deviceCode)
                                     let decryptMacAddress = EvAES.decryptText(value: macAddress)
                                     let decryptChargerName = EvAES.decryptText(value: chargerName)
-                                    currentSelectDeviceCode = decryptDeviceCode
-                                    currentSelectChargerName = decryptChargerName
-                                    currentSelectMacAddress = decryptMacAddress
+                                    
+                                    //比對已選裝置是否還存在
+                                    if devices.first(where: { $0.device_code == decryptDeviceCode }) != nil {
+                                        // 找到吻合的裝置
+                                        currentSelectDeviceCode = decryptDeviceCode
+                                        currentSelectChargerName = decryptChargerName
+                                        currentSelectMacAddress = decryptMacAddress
+                                    } else {
+                                        // 沒有吻合
+                                        currentSelectDeviceCode = devices[0].device_code ?? ""
+                                        currentSelectChargerName = devices[0].charger_name ?? ""
+                                        currentSelectMacAddress = devices[0].mac_address ?? ""
+                                        hModel.mqttChangeSubscription(macAddress: currentSelectMacAddress, newDeviceCode: currentSelectDeviceCode, oldDeviceCode: decryptDeviceCode)
+                                    }
                                 }
                                 print("c_deviceCode = \(currentSelectDeviceCode)")
                                 print("c_ChargerName = \(currentSelectChargerName)")
