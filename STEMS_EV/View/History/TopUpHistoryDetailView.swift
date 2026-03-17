@@ -123,7 +123,7 @@ struct TopUpHistoryDetailView: View {
                                 .foregroundStyle(Color.white)
                                 .frame(width: 105,alignment: .leading)
                             Spacer()
-                            Text(content?.balance_before ?? "")
+                            Text(processAmount(valueString: content?.balance_before ?? ""))
                                 .foregroundStyle(Color.white)
                                 .font(.title3)
                                 .frame(width: 105,alignment: .leading)
@@ -138,7 +138,7 @@ struct TopUpHistoryDetailView: View {
                                 .foregroundStyle(Color.white)
                                 .frame(width: 105,alignment: .leading)
                             Spacer()
-                            Text(content?.amount ?? "")
+                            Text(processAmount(valueString: content?.amount ?? ""))
                                 .foregroundStyle(Color.white)
                                 .font(.title3)
                                 .frame(width: 105,alignment: .leading)
@@ -153,7 +153,7 @@ struct TopUpHistoryDetailView: View {
                                 .foregroundStyle(Color.white)
                                 .frame(width: 105,alignment: .leading)
                             Spacer()
-                            Text(content?.balance_after ?? "")
+                            Text(processAmount(valueString: content?.balance_after ?? ""))
                                 .foregroundStyle(Color.white)
                                 .font(.title3)
                                 .frame(width: 105,alignment: .leading)
@@ -168,7 +168,7 @@ struct TopUpHistoryDetailView: View {
                                 .foregroundStyle(Color.white)
                                 .frame(width: 105,alignment: .leading)
                             Spacer()
-                            Text(content?.tx_state_name ?? "")
+                            Text(processAmount(valueString: content?.tx_state_name ?? ""))
                                 .foregroundStyle(content?.tx_state == 3 ? Color(red: 245/255, green: 84/255, blue: 84/255) : .white)
                                 .font(.title3)
                                 .frame(width: 105,alignment: .leading)
@@ -214,6 +214,36 @@ struct TopUpHistoryDetailView: View {
         dateFormatter.timeZone = .current
         
         return dateFormatter.string(from: date)
+    }
+    
+    //處理金額顯示 (四捨五入，但小於1時無需四捨五入直接小數點兩位顯示即可)
+    fileprivate func processAmount(valueString:String) -> String {
+        guard let value = Double(valueString) else {
+            return ""
+        }
+        
+        let formatter = NumberFormatter()
+        formatter.usesGroupingSeparator = true
+        formatter.groupingSeparator = ","
+        formatter.decimalSeparator = "."
+        formatter.locale = Locale(identifier: "en")
+        
+        if value >= 1 {
+            // 大於等於 1：四捨五入到整數
+            // 顯示整數，帶千分位
+            formatter.minimumFractionDigits = 0
+            formatter.maximumFractionDigits = 0
+            return formatter.string(from: NSNumber(value: value)) ?? "0"
+        } else if value > 0 {
+            // 大於 0 但小於 1：顯示小數點後兩位
+            // 顯示小數點後兩位，帶千分位
+            formatter.minimumFractionDigits = 0
+            formatter.maximumFractionDigits = 2
+            return formatter.string(from: NSNumber(value: value)) ?? "0"
+        } else {
+            // 等於 0
+            return "0"
+        }
     }
 }
 
