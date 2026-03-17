@@ -34,14 +34,10 @@ struct HomeInfoView: View {
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
     @State private var showChargerFinishAlertView: Bool = false
-    @State private var previousMode: Int = 0
-    @State private var finishDateTime: String = ""
+
     @State private var currentStartChagerTime: String = ""
     @State private var currentStartChagerTimeDuration: TimeInterval = 0
-    @State private var totalDuration: String = ""
-    @State private var powerConsumption: String = ""
-    @State private var averagePower: String = ""
-    @State private var deductedAmount: String = ""
+
     @State private var todayValue:String = ""
     @State private var todayAmount:String = ""
     @State private var yesterdayValue:String = ""
@@ -49,6 +45,13 @@ struct HomeInfoView: View {
     @State private var currentMonthValue:String = ""
     @State private var currentMonthAmount:String = ""
     @State private var useSummaryData: SummaryData?
+    
+    @State private var completeMessage:String = ""
+    @State private var completeEndDate:String = ""
+    @State private var completeDuration:String = ""
+    @State private var completekWh:String = ""
+    @State private var completeFee:String = ""
+    @State private var completeAvgPower:String = ""
 
     @State private var accumulatedTime: TimeInterval = 0
     @State private var finishChargerFlag: Bool = false
@@ -819,6 +822,7 @@ struct HomeInfoView: View {
                                     currentSelectDeviceCode = devices[0].device_code ?? ""
                                     currentSelectChargerName = devices[0].charger_name ?? ""
                                     currentSelectMacAddress = devices[0].mac_address ?? ""
+                                    UserDefaults.EvInfo.save(value: true, forKey: .E11)
                                 }else{
                                     let deviceCode = UserDefaults.EvInfo.string(forKey: .E8) ?? ""
                                     let macAddress = UserDefaults.EvInfo.string(forKey: .E7) ?? ""
@@ -826,9 +830,20 @@ struct HomeInfoView: View {
                                     let decryptDeviceCode = EvAES.decryptText(value: deviceCode)
                                     let decryptMacAddress = EvAES.decryptText(value: macAddress)
                                     let decryptChargerName = EvAES.decryptText(value: chargerName)
-                                    currentSelectDeviceCode = decryptDeviceCode
-                                    currentSelectChargerName = decryptChargerName
-                                    currentSelectMacAddress = decryptMacAddress
+                                    
+                                    //比對已選裝置是否還存在
+                                    if devices.first(where: { $0.device_code == decryptDeviceCode }) != nil {
+                                        // 找到吻合的裝置
+                                        currentSelectDeviceCode = decryptDeviceCode
+                                        currentSelectChargerName = decryptChargerName
+                                        currentSelectMacAddress = decryptMacAddress
+                                    } else {
+                                        // 沒有吻合
+                                        currentSelectDeviceCode = devices[0].device_code ?? ""
+                                        currentSelectChargerName = devices[0].charger_name ?? ""
+                                        currentSelectMacAddress = devices[0].mac_address ?? ""
+                                        hModel.mqttChangeSubscription(macAddress: currentSelectMacAddress, newDeviceCode: currentSelectDeviceCode, oldDeviceCode: decryptDeviceCode)
+                                    }
                                 }
                                 print("c_deviceCode = \(currentSelectDeviceCode)")
                                 print("c_ChargerName = \(currentSelectChargerName)")
@@ -841,9 +856,8 @@ struct HomeInfoView: View {
                                 UserDefaults.EvInfo.save(value: encryptChargerName, forKey: .E12)
                                 hModel.mqttConnect()
                                 MqttManager.shared.onSuccessReceiveMqttMsg = {
-                                    previousMode = hModel.mode
                                     currentStartChagerTime = hModel.chagerStartTimeStr
-                                    print("previousMode = \(previousMode)  StartTime = \(currentStartChagerTime)")
+                                    print("StartTime = \(currentStartChagerTime)")
                                 }
                                 MqttManager.shared.onErrorAlert = { massage in
                                     showAlertView = true
@@ -930,22 +944,25 @@ struct HomeInfoView: View {
             .onChange(of: hModel.mode) { newValue in
                 print("newValue = \(newValue)")
                 //充電中 -> 充電完成
-                if (previousMode == 1 || previousMode == 6) && previousMode != newValue {
+                completeMessage = hModel.complete_message
+                if completeMessage == "charging_complete" {
+                    completeEndDate = hModel.complete_endDate
+                    completeDuration = hModel.complete_duration
+                    completekWh = hModel.complete_kWh
+                    completeAvgPower = hModel.complete_avgPower
+                    completeFee = hModel.complete_fee
                     showChargerFinishAlertView = true
-                    finishDateTime = dateFormatToStr(inputDateSt: hModel.timestampValue)
-                    totalDuration = timeString(from: currentStartChagerTimeDuration)
-                    powerConsumption = hModel.meterUseValue
-                    averagePower = String(format: "%.1f",hModel.computeAveragePower(energyKWh: Double(powerConsumption) ?? 0.0, duration: currentStartChagerTimeDuration))
                     finishChargerFlag = false
-                    
                 }
+                
+                
                 // 關機
                 if newValue == 3 {
                     powerOffFlag = false
                 }else{
                     powerOnFlag = false
                 }
-                previousMode = newValue
+  
                 currentStartChagerTime = hModel.chagerStartTimeStr
                 
                 //處理主頁面是否可以滑動
@@ -992,7 +1009,7 @@ struct HomeInfoView: View {
             .overlay {
                 if showChargerFinishAlertView {
                     // Alert 本體
-                    ChargerFinishAlertView(finishDateTime: finishDateTime, totalDuration: totalDuration, powerConsumption: powerConsumption, averagePower: averagePower, deductedAmount: "", backAction: {
+                    ChargerFinishAlertView(finishDateTime: completeEndDate, totalDuration: completeDuration, powerConsumption: completekWh, averagePower: completeAvgPower, deductedAmount: completeFee, backAction: {
                         showChargerFinishAlertView = false
                         finishChargerFlag = false
                     })
@@ -1353,30 +1370,7 @@ struct HomeInfoView: View {
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                 Spacer()
-                                Button(action: {
-                                    withAnimation {
-                                        goNextCreditPage = true
-                                        
-                                        showTabBar(false)
-                                    }
-                                }, label: {
-                                    Text("Credit")
-                                        .frame(maxHeight: .infinity)
-                                        .frame(width: 100)
-                                        .foregroundStyle(Color.white)
-                                        .background(
-                                            Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
-                                            in: RoundedRectangle(
-                                                cornerRadius: 16,
-                                                style: .continuous
-                                            )
-                                        )
-                                })
-                                .padding(.leading,10)
-                                .padding(.top,10)
-                                .padding(.bottom,10)
-                                Spacer()
-                                    .frame(width: 20)
+                                
                             }
                         }
                         Spacer()
@@ -1490,15 +1484,26 @@ struct HomeInfoView: View {
                             .frame(height: 100)
                         Button(action: {
                             Task {
-                                //判斷生物辨識登入是否使用
-                                let result = await lModel.checkBiometrics()
-                                if result.isOK {
-                                    isBiometricsPowerOnShowingBottomSheet = true
-                                    showTabBar(false)
+                                if Int(dModel.creditValue) ?? 0 <= 0 {
+                                    showAlertView = true
+                                    showAlertViewMsg = "目前餘額為0，無法進行開機，請先進行儲值"
+                                    // 1.5秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                        withAnimation {
+                                            showAlertView = false
+                                        }
+                                    }
                                 }else{
-                                    hModel.mqttDisconnect()
-                                    isPasswordPowerOnShowingBottomSheet = true
-                                    showTabBar(false)
+                                    //判斷生物辨識登入是否使用
+                                    let result = await lModel.checkBiometrics()
+                                    if result.isOK {
+                                        isBiometricsPowerOnShowingBottomSheet = true
+                                        showTabBar(false)
+                                    }else{
+                                        hModel.mqttDisconnect()
+                                        isPasswordPowerOnShowingBottomSheet = true
+                                        showTabBar(false)
+                                    }
                                 }
                             }
                             

@@ -53,10 +53,23 @@ struct CreditBindingView: View {
             if qrOrInput {
                 // 系統內建掃描器
                 DataScannerRepresentable(onRecognize: { value in
-                    if let value = value {
-                        if value != "" {
-                            cbModel.creditMethod = 1
-                            cbModel.mqttTransaction(depositCode: value, deviceCode: currentDeviceCode)
+                    if dModel.mode == 2 || dModel.mode == 4 {
+                        showAlertView = true
+                        showAlertViewMsg = dModel.mode == 2 ? "設備異常中，無法進行儲值" : "設備維護中，無法進行儲值"
+                        // 1.5秒後自動關閉
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                            withAnimation {
+                                showAlertView = false
+                                dismiss()
+                                dismissAction()
+                            }
+                        }
+                    }else{
+                        if let value = value {
+                            if value != "" {
+                                cbModel.creditMethod = 1
+                                cbModel.mqttTransaction(depositCode: value, deviceCode: currentDeviceCode)
+                            }
                         }
                     }
                     
@@ -149,7 +162,7 @@ struct CreditBindingView: View {
                                 qrOrInput = false
                             }
                         }, label: {
-                            Text("BindWithNumber")
+                            Text("NumberTopUp")
                                 .foregroundStyle(.white)
                                 .font(.title3)
                                 .bold()
@@ -233,8 +246,21 @@ struct CreditBindingView: View {
                             .frame(height: 60)
                         
                         Button(action: {
-                            cbModel.credit()
-                            cbModel.mqttTransaction(depositCode: cbModel.depositCode, deviceCode: currentDeviceCode)
+                            if dModel.mode == 2 || dModel.mode == 4 {
+                                showAlertView = true
+                                showAlertViewMsg = dModel.mode == 2 ? "設備異常中，無法進行儲值" : "設備維護中，無法進行儲值"
+                                // 1.5秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                    withAnimation {
+                                        showAlertView = false
+                                        dismiss()
+                                        dismissAction()
+                                    }
+                                }
+                            }else{
+                                cbModel.credit()
+                                cbModel.mqttTransaction(depositCode: cbModel.depositCode, deviceCode: currentDeviceCode)
+                            }
                             
                         }, label: {
                             Text("BindConnection")
@@ -274,7 +300,7 @@ struct CreditBindingView: View {
                                     qrOrInput = false
                                 }
                             }, label: {
-                                Text("BindWithNumber")
+                                Text("NumberTopUp")
                                     .foregroundStyle(.black)
                                     .font(.title3)
                                     .bold()

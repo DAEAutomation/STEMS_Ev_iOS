@@ -20,6 +20,7 @@ struct RateData: Codable {
     var display_rates: Rates?
     var schedule: ScheduleData?
     var schedule_legend: [String]?
+    var flat_rate: FlatRate?
     var error_code: Int?
 }
 
@@ -38,6 +39,12 @@ struct ScheduleData: Codable {
     var weekday: [Int]?
     var saturday: [Int]?
     var sunday: [Int]?
+}
+
+struct FlatRate: Codable {
+    var summer_rate: String?
+    var non_summer_rate: String?
+    var current_rate: String?
 }
 
 struct RateResult {

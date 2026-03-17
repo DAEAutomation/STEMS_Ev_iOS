@@ -23,6 +23,14 @@ class HomeInfoViewModel: ObservableObject {
     @Published var isRunning = false
     @Published var mqttInitError: String = ""
     
+    @Published var complete_message: String = ""
+    @Published var complete_startDate: String = ""
+    @Published var complete_endDate: String = ""
+    @Published var complete_duration: String = ""
+    @Published var complete_kWh: String = ""
+    @Published var complete_fee: String = ""
+    @Published var complete_avgPower: String = ""
+    
     private let authManager = AuthenticationManager.shared
     
     init() {
@@ -169,7 +177,7 @@ class HomeInfoViewModel: ObservableObject {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = TimeZone(secondsFromGMT: 0)  // 依字串 +08:00 自己會轉換
-        formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSXXXXX"
+        formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ssXXXXX"
 
         // 直接解析完整的日期時間字串
         if let date = formatter.date(from: dateTimme) {
@@ -202,7 +210,16 @@ class HomeInfoViewModel: ObservableObject {
               let meterPower = userInfo["meter_power"] as? String,
               let meterUse = userInfo["meter_use"] as? String,
               let rate = userInfo["rate"] as? String,
-              let chagerTimestamp = userInfo["charging_timestamp"] as? String else {return}
+              let chagerTimestamp = userInfo["charging_timestamp"] as? String,
+              let chargingStartTime = userInfo["charging_startTime"] as? String,
+              let chargingEndTime = userInfo["charging_endTime"] as? String,
+              let duration = userInfo["duration"] as? String,
+              let totalkwh = userInfo["total_kwh"] as? String,
+              let chargingFee = userInfo["charging_fee"] as? String,
+              let balance = userInfo["balance"] as? String,
+              let avgPowerKw = userInfo["avg_power_kw"] as? String,
+              let chargingComplete = userInfo["charging_complete"] as? String
+        else {return}
         mode = Int(deviceMode) ?? 0
         timestampValue = timestamp
         creditValue = depositValue
@@ -211,6 +228,14 @@ class HomeInfoViewModel: ObservableObject {
         rateValue = rate
         chagerStartTimeStr = chagerTimestamp
         setStartTimeFromString(dateTimme: chagerTimestamp)
+        
+        complete_message = chargingComplete
+        complete_startDate = chargingStartTime
+        complete_endDate = chargingEndTime
+        complete_duration = duration
+        complete_kWh = totalkwh
+        complete_fee = chargingFee
+        complete_avgPower = avgPowerKw
     }
 
     

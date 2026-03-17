@@ -622,7 +622,15 @@ class MqttManager: CocoaMQTTDelegate {
                     "meter_power": modeData.data?.device?.meter_power ?? "",
                     "meter_use":modeData.data?.device?.meter_use ?? "",
                     "rate":modeData.data?.device?.rate ?? "",
-                    "charging_timestamp":modeData.data?.device?.charging_timestamp ?? ""
+                    "charging_timestamp":modeData.data?.device?.charging_timestamp ?? "",
+                    "charging_startTime":modeData.data?.session?.start_time ?? "",
+                    "charging_endTime":modeData.data?.session?.end_time ?? "",
+                    "duration":modeData.data?.session?.duration ?? "",
+                    "total_kwh":modeData.data?.session?.total_kwh ?? "",
+                    "charging_fee":modeData.data?.session?.charging_fee ?? "",
+                    "balance":modeData.data?.session?.balance ?? "",
+                    "avg_power_kw":modeData.data?.session?.avg_power_kw ?? "",
+                    "charging_complete":modeData.message ?? ""
                 ]
             )
         }else{
@@ -639,7 +647,15 @@ class MqttManager: CocoaMQTTDelegate {
                     "meter_power": "",
                     "meter_use":"",
                     "rate":"",
-                    "charging_timestamp":""
+                    "charging_timestamp":"",
+                    "charging_startTime":"",
+                    "charging_endTime":"",
+                    "duration":"",
+                    "total_kwh":"",
+                    "charging_fee":"",
+                    "balance":"",
+                    "avg_power_kw":"",
+                    "charging_complete": ""
                 ]
             )
         }

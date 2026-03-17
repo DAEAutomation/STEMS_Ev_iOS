@@ -212,3 +212,5 @@
 "PeakPeriod" = "尖峰";
 "SemiPeakPeriod" = "半尖峰";
 "OffPeakPeriod" = "離峰";
+"NumberTopUp" = "編號儲值";
+"PaymentMethod" = "付款方式";
