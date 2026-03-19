@@ -1,14 +1,15 @@
 //
-//  ReservationRecordsDetailView.swift
+//  ReservationHistoryDetailView.swift
 //  STEMS_EV
 //
-//  Created by DAE Charles   on 2026/2/5.
+//  Created by DAE Charles   on 2026/3/19.
 //
 
 import SwiftUI
 
-struct ReservationRecordsDetailView: View {
+struct ReservationHistoryDetailView: View {
     
+    @State var detail: ReservationsData?
     @Environment(\.dismiss) private var dismiss
     var dismissAction: () -> Void
     var body: some View {
@@ -37,7 +38,7 @@ struct ReservationRecordsDetailView: View {
                     .frame(height: 10)
                 
                 ZStack {
-                    Text("預約紀錄")
+                    Text("ReservationRecord")
                         .foregroundStyle(.white)
                         .font(.title3)
                         .bold()
@@ -60,7 +61,7 @@ struct ReservationRecordsDetailView: View {
                 HStack {
                     Spacer()
                         .frame(width: 20)
-                    Text("B1-1111")
+                    Text(detail?.space_name ?? "")
                         .foregroundStyle(.white)
                         .font(.title2)
                         .bold()
@@ -78,16 +79,16 @@ struct ReservationRecordsDetailView: View {
                         .fill(grayColorHalfOpacity)
                         .frame(height: 150)
                     VStack {
-                        Text("2025-12-13")
+                        Text(detail?.date ?? "")
                             .foregroundStyle(Color.white)
                         Spacer()
                             .frame(height: 15)
-                        Text("12:30 - 14:00")
+                        Text("\(detail?.start_time ?? "") - \(detail?.end_time ?? "")")
                             .font(.title)
                             .foregroundStyle(Color.white)
                         Spacer()
                             .frame(height: 15)
-                        Text("共2小時20分鐘")
+                        Text("共\(calculateDuration(start: detail?.start_time ?? "", end: detail?.end_time ?? "") ?? "")")
                             .font(.callout)
                             .foregroundStyle(Color(red: 114/255, green: 198/255, blue: 235/255))
                     }
@@ -106,7 +107,7 @@ struct ReservationRecordsDetailView: View {
                         .frame(height: 210)
                     VStack {
                         HStack {
-                            Text("費率時段")
+                            Text("RateSchedule")
                                 .font(.callout)
                                 .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                             Spacer()
@@ -114,7 +115,7 @@ struct ReservationRecordsDetailView: View {
                         .padding(.top,5)
                         .padding(.leading,20)
                         HStack {
-                            Text("半尖峰")
+                            Text(detail?.rate_period_name ?? "")
                                 .font(.title3)
                                 .foregroundStyle(Color.white)
                             Spacer()
@@ -126,7 +127,7 @@ struct ReservationRecordsDetailView: View {
                             .frame(height: 1)
                             .foregroundColor(Color(red: 58/255, green: 58/255, blue: 58/255))
                         HStack {
-                            Text("狀態")
+                            Text("Status")
                                 .font(.callout)
                                 .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                             Spacer()
@@ -134,9 +135,21 @@ struct ReservationRecordsDetailView: View {
                         .padding(.top,5)
                         .padding(.leading,20)
                         HStack {
-                            Text("已完成")
+                            switch detail?.status ?? 0 {
+                            case 2:
+                                Image("XCircle")
+                            case 3:
+                                Image("MinusCircle")
+                            case 4:
+                                Image("CheckCircle")
+                            default:
+                                Image("CheckCircle")
+                            }
+                            Spacer()
+                                .frame(width : 10)
+                            Text(detail?.status_name ?? "")
+                                .foregroundStyle(detail?.status == 2 ? Color(red: 245/255, green: 84/255, blue: 84/255) : Color(red: 196/255, green: 196/255, blue: 196/255))
                                 .font(.title3)
-                                .foregroundStyle(Color.white)
                             Spacer()
                         }
                         .padding(.top,5)
@@ -156,8 +169,25 @@ struct ReservationRecordsDetailView: View {
         }
         .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
     }
+    
+    //計算時間
+    fileprivate func calculateDuration(start: String, end: String) -> String? {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm"
+        
+        guard let startDate = formatter.date(from: start),
+              let endDate = formatter.date(from: end) else { return nil }
+        
+        var diff = endDate.timeIntervalSince(startDate)
+        if diff < 0 { diff += 86400 } // 跨午夜處理
+        
+        let hours = Int(diff) / 3600
+        let minutes = (Int(diff) % 3600) / 60
+        
+        return "\(hours) 小時 \(minutes) 分鐘"
+    }
 }
 
 #Preview {
-    ReservationRecordsDetailView(dismissAction: {})
+    ReservationHistoryDetailView(dismissAction: {})
 }

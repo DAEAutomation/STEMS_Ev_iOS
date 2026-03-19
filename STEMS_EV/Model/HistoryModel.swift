@@ -147,3 +147,40 @@ struct UseSummaryHistoryResult {
     let status: RequestResult
     let data: SummaryData?
 }
+
+
+// 預約紀錄
+
+struct EvReservationHistory: Codable {
+    var result: Bool?
+    var message: String?
+    var data: ReservationHistoryData?
+}
+
+struct ReservationHistoryData: Codable {
+    var pagination: Pagination?
+    var no_show_count: Int?
+    var max_no_show_count: Int?
+    var reservations: [ReservationsData]?
+    var error_code: Int?
+}
+
+struct ReservationsData: Codable {
+    var id: Int? { reservation_id }
+    var reservation_id: Int?
+    var space_id: Int?
+    var space_name: String?
+    var group_name: String?
+    var date: String?
+    var start_time: String?
+    var end_time: String?
+    var status: Int?
+    var status_name: String?
+    var rate_period: String?
+    var rate_period_name: String?
+}
+
+struct ReservationHistoryResult {
+    let status: RequestResult
+    let data: ReservationHistoryData?
+}

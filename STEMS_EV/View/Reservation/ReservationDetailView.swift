@@ -9,6 +9,7 @@ import SwiftUI
 
 struct ReservationDetailView: View {
     
+    @State var detail: ReservationListDetail?
     @Environment(\.dismiss) private var dismiss
     var dismissAction: () -> Void
     var body: some View {
@@ -59,83 +60,81 @@ struct ReservationDetailView: View {
                 ZStack {
                     RoundedRectangle(cornerRadius: 20)
                         .fill(grayColorHalfOpacity)
-                        .frame(height: 320)
+                        .frame(height: 230)
                     VStack {
                         HStack {
                             Spacer()
                                 .frame(width: 20)
-                            Text("FFFFFF")
-                                .font(.callout)
+                            Text("Location")
+                                .font(.title3)
                                 .foregroundStyle(Color.white)
+                                .frame(width: 105,alignment: .leading)
                             Spacer()
-                            Text("XXXX")
+                            Text(detail?.group_name ?? "")
                                 .foregroundStyle(Color.white)
                                 .font(.title3)
+                                .frame(width: 120,alignment: .leading)
+                            Spacer()
+                        }
+                        .padding(.bottom,10)
+                        
+                        HStack {
+                            Spacer()
+                                .frame(width: 20)
+                            Text("ParkingSpace")
+                                .font(.title3)
+                                .foregroundStyle(Color.white)
+                                .frame(width: 105,alignment: .leading)
+                            Spacer()
+                            Text(detail?.space_name ?? "")
+                                .foregroundStyle(Color.white)
+                                .font(.title3)
+                                .frame(width: 120,alignment: .leading)
                             Spacer()
                         }
                         .padding(.bottom,10)
                         HStack {
                             Spacer()
                                 .frame(width: 20)
-                            Text("FFFFFF")
-                                .font(.callout)
+                            Text("ReservationDate")
+                                .font(.title3)
                                 .foregroundStyle(Color.white)
+                                .frame(width: 105,alignment: .leading)
                             Spacer()
-                            Text("XXXX")
+                            Text(detail?.date ?? "")
                                 .foregroundStyle(Color.white)
                                 .font(.title3)
+                                .frame(width: 120,alignment: .leading)
                             Spacer()
                         }
                         .padding(.bottom,10)
                         HStack {
                             Spacer()
                                 .frame(width: 20)
-                            Text("FFFFFF")
-                                .font(.callout)
+                            Text("ReservationTime")
+                                .font(.title3)
                                 .foregroundStyle(Color.white)
+                                .frame(width: 105,alignment: .leading)
                             Spacer()
-                            Text("XXXX")
+                            Text("\(detail?.start_time ?? "")-\(detail?.end_time ?? "")")
                                 .foregroundStyle(Color.white)
                                 .font(.title3)
+                                .frame(width: 120,alignment: .leading)
                             Spacer()
                         }
                         .padding(.bottom,10)
                         HStack {
                             Spacer()
                                 .frame(width: 20)
-                            Text("FFFFFF")
+                            Text("ReservationDuration")
                                 .font(.callout)
                                 .foregroundStyle(Color.white)
+                                .frame(width: 105,alignment: .leading)
                             Spacer()
-                            Text("XXXX")
+                            Text("\(calculateDuration(start: detail?.start_time ?? "", end: detail?.end_time ?? "") ?? "")")
                                 .foregroundStyle(Color.white)
                                 .font(.title3)
-                            Spacer()
-                        }
-                        .padding(.bottom,10)
-                        HStack {
-                            Spacer()
-                                .frame(width: 20)
-                            Text("FFFFFF")
-                                .font(.callout)
-                                .foregroundStyle(Color.white)
-                            Spacer()
-                            Text("XXXX")
-                                .foregroundStyle(Color.white)
-                                .font(.title3)
-                            Spacer()
-                        }
-                        .padding(.bottom,10)
-                        HStack {
-                            Spacer()
-                                .frame(width: 20)
-                            Text("FFFFFF")
-                                .font(.callout)
-                                .foregroundStyle(Color.white)
-                            Spacer()
-                            Text("XXXX")
-                                .foregroundStyle(Color.white)
-                                .font(.title3)
+                                .frame(width: 120,alignment: .leading)
                             Spacer()
                         }
                         .padding(.bottom,10)
@@ -173,6 +172,23 @@ struct ReservationDetailView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
+    }
+    
+    //計算時間
+    fileprivate func calculateDuration(start: String, end: String) -> String? {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm"
+        
+        guard let startDate = formatter.date(from: start),
+              let endDate = formatter.date(from: end) else { return nil }
+        
+        var diff = endDate.timeIntervalSince(startDate)
+        if diff < 0 { diff += 86400 } // 跨午夜處理
+        
+        let hours = Int(diff) / 3600
+        let minutes = (Int(diff) % 3600) / 60
+        
+        return "\(hours) 小時 \(minutes) 分鐘"
     }
 }
 

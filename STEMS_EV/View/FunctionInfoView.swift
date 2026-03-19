@@ -16,7 +16,7 @@ struct FunctionInfoView: View {
     @State private var goNextTopUpHistoryPage = false
     @State private var goNextRateSchedulePage = false
     @State private var goNextChargingHistoryPage = false
-    @State private var goNextReservationRecordPage = false
+    @State private var goNextReservationHistoryPage = false
     @State private var goNextReservationPage = false
     @State private var planLevel: PlansItem = .unknow
     @Environment(\.openURL) private var openURL
@@ -104,8 +104,8 @@ struct FunctionInfoView: View {
                     showTabBar(true) //顯示TabBar
                 })
             }
-            .navigationDestination(isPresented: $goNextReservationRecordPage) {
-                ReservationRecordsView(dismissAction: {
+            .navigationDestination(isPresented: $goNextReservationHistoryPage) {
+                ReservationHistoryView(dismissAction: {
                     showTabBar(true) //顯示TabBar
                 })
             }.navigationDestination(isPresented: $goNextChargingHistoryPage) {
@@ -532,7 +532,7 @@ struct FunctionInfoView: View {
                 }
                 .onTapGesture {
                     withAnimation {
-                        goNextReservationRecordPage = true
+                        goNextReservationHistoryPage = true
                         showTabBar(false)
                     }
                 }
