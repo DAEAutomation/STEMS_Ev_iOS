@@ -21,6 +21,8 @@ struct ReservationView: View {
     @State private var goNextReservationDetailPage = false
     @State private var goNextReservationHistoryDetailPage = false
     
+    @State private var groupedSpaces: [GroupedSpace] = []
+    @State private var groupClickIndex: Int = -1
     @State private var reservationList:[ReservationListDetail] = []
     @State private var clickIndex: Int = -1
     @State private var reservationHistory:[ReservationsData] = []
@@ -70,7 +72,7 @@ struct ReservationView: View {
                     ScrollView {
                         //<-----選擇車位----->
                         HStack {
-                            Text("請選擇車位(3)")
+                            Text("請選擇車位(\(groupedSpaces.count))")
                                 .font(.body)
                                 .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255).opacity(1))
                             Spacer()
@@ -79,7 +81,7 @@ struct ReservationView: View {
                         .padding(.top,30)
                         .padding(.bottom,15)
                         LazyVStack {
-                            ForEach(0..<3, id: \.self) { index in
+                            ForEach(0..<groupedSpaces.count, id: \.self) { index in
                                 ZStack {
                                     RoundedRectangle(cornerRadius: 20)
                                         .fill(grayColorHalfOpacity)
@@ -90,7 +92,7 @@ struct ReservationView: View {
                                         VStack (alignment: .leading){
                                             Spacer()
                                                 .frame(height: 15)
-                                            Text("FFFFFF")
+                                            Text("\(groupedSpaces[index].groupName) \(groupedSpaces[index].space.space_name ?? "")")
                                                 .font(.callout)
                                                 .foregroundStyle(Color.white)
                                             Spacer()
@@ -110,6 +112,7 @@ struct ReservationView: View {
                                 .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                                 .onTapGesture {
                                     path.append(.info)
+                                    groupClickIndex = index
                                     showTabBar(false)
                                 }
                             }
@@ -296,6 +299,53 @@ struct ReservationView: View {
                 }
                 .onAppear {
                     Task {
+                        // <-----我的車位----->
+                        let spaceResult = await rModel.fetchMyParkingSpaceList()
+                        if spaceResult.isLogout {
+                            // true -> Refresh Token 過期 -> 重新登入
+                            let aRtoken = authManager.getRefreshToken() ?? ""
+                            let aEmail = authManager.getUserName() ?? ""
+                            _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                            showAlertView = true
+                            showAlertViewMsg = spaceResult.message
+                            // 1.5秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                withAnimation {
+                                    showAlertView = false
+                                    session.logout()
+                                }
+                            }
+                        }else{
+                            if spaceResult.isSuccess == true {
+                                var groupedSpaceResult: [GroupedSpace] = []
+                                //案場
+                                let groupArrar = spaceResult.myParkingSpaceData?.groups ?? []
+                                if groupArrar.count > 0 {
+                                    
+                                    for group in groupArrar {
+                                        let groupName = group.group_name ?? ""
+                                        let spaces = group.spaces ?? []
+                                        
+                                        for space in spaces {
+                                            groupedSpaceResult.append(GroupedSpace(groupName: groupName, space: space))
+                                        }
+                                    }
+                                    groupedSpaces = groupedSpaceResult
+                                    
+                                }
+                            }else{
+                                showAlertView = true
+                                showAlertViewMsg = spaceResult.message
+                                // 1.5秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                    withAnimation {
+                                        showAlertView = false
+                                    }
+                                }
+                            }
+                        }
+                        
+                        
                         // <-----我的預約----->
                         let result = await rModel.fetchMyReservationList()
                         if result.isLogout {
@@ -383,7 +433,9 @@ struct ReservationView: View {
                 .navigationDestination(for: reservationPage.self) { page in
                     switch page {
                     case .info:
-                        ReservationInfoView(path: $path)
+                        if groupClickIndex != -1 {
+                            ReservationInfoView(spaceDetail: groupedSpaces[groupClickIndex].space, path: $path)
+                        }
                     case .date:
                         ReservationSelectDateView(path: $path)
                     case .time:
@@ -414,8 +466,7 @@ struct ReservationView: View {
             .animation(.easeInOut, value: showAlertView)
         }
     }
-    
-    
+
     //計算時間
     fileprivate func calculateDuration(start: String, end: String) -> String? {
         let formatter = DateFormatter()

@@ -757,6 +757,29 @@ struct NetworkController {
     
     //MARK: - 預約
     
+    //我的車位列表
+    
+    func myParkingSpaceList(accessToken:String, email:String) async throws -> EvMyParkingSpace {
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.setValue(accessToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = "d=charging-reservation&m=spaces&email=\(email)".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvMyParkingSpace.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+    }
+    
     //我的預約清單
     
     func myReservationList(accessToken:String, email:String) async throws -> EvReservationList {

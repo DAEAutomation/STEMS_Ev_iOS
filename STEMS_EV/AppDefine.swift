@@ -34,10 +34,10 @@ public enum DeviceMode: Int {
     case charging_free = 6 // 充電中-免費模式
 }
 
-public enum ReservationStatus: Int {
-    case full = 0          //滿位
-    case almostFull = 1    //即將滿位
-    case available = 2     //尚有空位
+public enum ReservationStatus: String {
+    case full = "full"          //滿位
+    case almostFull = "almost_full"    //即將滿位
+    case available = "available"     //尚有空位
 }
 
 public enum PlansItem: Int {
