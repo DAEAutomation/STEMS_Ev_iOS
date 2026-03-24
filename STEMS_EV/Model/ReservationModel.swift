@@ -27,11 +27,15 @@ struct GroupsData: Codable {
 struct Spaces: Codable {
     var space_id: Int?
     var space_name: String?
+    var device_code: String?
+    var device_mode: Int?
+    var device_mode_name: String?
     var status: String?
     var status_name: String?
     var today_reserved: Int?
     var today_capacity: Int?
     var available_count: Int?
+    var next_slot: String?
 }
 
 struct MyParkingSpaceResult {
@@ -104,6 +108,7 @@ struct AvailableDatesData: Codable {
     var operating_start_min: Int?
     var operating_end_hour: Int?
     var operating_end_min: Int?
+    var error_code: Int?
 }
 
 struct AvailableDatesResult {
@@ -122,6 +127,8 @@ struct EvAvailableTimeSlot: Codable {
 struct AvailableTimeSlotData: Codable {
     var space_id: Int?
     var space_name: String?
+    var group_name: String?
+    var device_code: String?
     var date: String?
     var time_slot_minutes: Int?
     var grid_minutes: Int?
@@ -132,8 +139,8 @@ struct AvailableTimeSlotData: Codable {
 }
 
 struct Dates: Codable {
-    var operatingStart: String?
-    var operatingEnd: String?
+    var operating_start: String?
+    var operating_end: String?
     var slots: [TimeSlot]?
    
 }
@@ -156,4 +163,86 @@ struct SlotRange: Codable {
 struct AvailableTimeSlotResult {
     let status: RequestResult
     let data: AvailableTimeSlotData?
+}
+
+//送出預約
+
+struct EvCreateReservation: Codable {
+    var result: Bool?
+    var message: String?
+    var data:CreateReservationData?
+}
+
+struct CreateReservationData: Codable {
+    var reservation_id: Int?
+    var space_name: String?
+    var date: String?
+    var end_date: String?
+    var start_time: String?
+    var end_time: String?
+    var status: Int?
+    var status_name: String?
+    var message: String?
+    var error_code: Int?
+}
+
+struct CreateReservationResult {
+    let status: RequestResult
+    let data: CreateReservationData?
+}
+
+//取消預約
+
+struct EvCancelReservation: Codable {
+    var result: Bool?
+    var message: String?
+    var data:CancelReservationData?
+}
+
+struct CancelReservationData: Codable {
+    var reservation_id: Int?
+    var status: Int?
+    var status_name: String?
+    var message: String?
+    var waitlist_notified: Bool?
+    var error_code: Int?
+}
+
+struct CancelReservationResult {
+    let status: RequestResult
+    let data: CancelReservationData?
+}
+
+//費用預估
+
+struct EvFeeEstimate: Codable {
+    var result: Bool?
+    var message: String?
+    var data:FeeEstimateData?
+}
+
+struct FeeEstimateData: Codable {
+    var space_name: String?
+    var date: String?
+    var start_time: String?
+    var end_time: String?
+    var duration_minutes: Int?
+    var rate_season: String?
+    var breakdown: [BreakdownData]?
+    var estimated_total: String?
+    var note: String?
+    var error_code: Int?
+}
+
+struct BreakdownData: Codable {
+    var period: String?
+    var period_name: String?
+    var hours: Double?
+    var rate: String?
+    var subtotal: String?
+}
+
+struct FeeEstimateResult {
+    let status: RequestResult
+    let data: FeeEstimateData?
 }

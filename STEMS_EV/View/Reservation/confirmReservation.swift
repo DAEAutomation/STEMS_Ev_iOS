@@ -8,8 +8,28 @@
 import SwiftUI
 
 struct ConfirmReservation: View {
+    @StateObject private var rModel = ReservationViewModel()
+    @State var startDate: String = ""
+    @State var startTime: String = ""
+    @State var endDate: String = ""
+    @State var endTime: String = ""
+    @State var totalTime: String = ""
+    @State var spaceID: Int = 0
+    @State var groupName: String = ""
     @State private var isDetailBottomSheet = false
+    
+    @State private var showAlertView: Bool = false
+    @State private var showAlertViewMsg: String = ""
+    
+    @State private var spaceName: String = ""
+    @State private var peakTotal: String = "0"
+    @State private var halfPeakTotal: String = "0"
+    @State private var offPeakTotal: String = "0"
+    @State private var estimatedTotal: String = ""
+    
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject var session: SessionManager
+    private let authManager = AuthenticationManager.shared
     @Binding var path: [reservationPage]
     
     var body: some View {
@@ -61,16 +81,16 @@ struct ConfirmReservation: View {
                         .fill(grayColorHalfOpacity)
                         .frame(height: 150)
                     VStack {
-                        Text("2025-12-13")
+                        Text(startDate)
                             .foregroundStyle(Color.white)
                         Spacer()
                             .frame(height: 15)
-                        Text("12:30 - 14:00")
+                        Text("\(startTime) - \(endTime)")
                             .font(.title)
                             .foregroundStyle(Color.white)
                         Spacer()
                             .frame(height: 15)
-                        Text("共2小時20分鐘")
+                        Text("共\(totalTime)")
                             .font(.callout)
                             .foregroundStyle(Color(red: 114/255, green: 198/255, blue: 235/255))
                     }
@@ -97,7 +117,7 @@ struct ConfirmReservation: View {
                         .padding(.top,5)
                         .padding(.leading,20)
                         HStack {
-                            Text("2025-12-13")
+                            Text("\(groupName) \(spaceName)")
                                 .font(.title3)
                                 .foregroundStyle(Color.white)
                             Spacer()
@@ -110,7 +130,7 @@ struct ConfirmReservation: View {
                             .foregroundColor(Color(red: 58/255, green: 58/255, blue: 58/255))
                         
                         HStack {
-                            Text("充電位置")
+                            Text("預估充電費用")
                                 .font(.callout)
                                 .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                             Spacer()
@@ -118,7 +138,7 @@ struct ConfirmReservation: View {
                         .padding(.top,5)
                         .padding(.leading,20)
                         HStack {
-                            Text("2025-12-13")
+                            Text("$\(processAmount(valueString: estimatedTotal))")
                                 .font(.title3)
                                 .foregroundStyle(Color.white)
                             Spacer()
@@ -185,7 +205,47 @@ struct ConfirmReservation: View {
                 .padding(.leading,20)
                 
                 Button(action: {
-                    path.removeAll()
+                    Task {
+                        let createResult = await rModel.fetchCreateReservation(aSpaceID: spaceID, aStartDate: startDate, aEndDate: endDate, aStartTime: startTime, aEndTime: endTime)
+                        if createResult.isLogout {
+                            // true -> Refresh Token 過期 -> 重新登入
+                            let aRtoken = authManager.getRefreshToken() ?? ""
+                            let aEmail = authManager.getUserName() ?? ""
+                            _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                            showAlertView = true
+                            showAlertViewMsg = createResult.message
+                            // 1.5秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                withAnimation {
+                                    showAlertView = false
+                                    session.logout()
+                                }
+                            }
+                        }else{
+                            if createResult.isSuccess == true {
+                                showAlertView = true
+                                showAlertViewMsg = createResult.createReservationData?.message ?? ""
+                                // 1.5秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                    withAnimation {
+                                        showAlertView = false
+                                        path.removeAll()
+                                    }
+                                }
+                                
+                            }else{
+                                showAlertView = true
+                                showAlertViewMsg = createResult.message
+                                // 1.5秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                    withAnimation {
+                                        showAlertView = false
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    
                 }, label: {
                     Text("SubmitReservation")
                         .frame(maxWidth: .infinity)
@@ -207,14 +267,102 @@ struct ConfirmReservation: View {
             
                 Spacer()
             }
+            .onAppear {
+                Task {
+                    // <-----費用預估----->
+                    let result = await rModel.fetchFeeEstimate(aSpaceID: spaceID, aStartDate: startDate, aStartTime: startTime, aEndTime: endTime)
+                    if result.isLogout {
+                        // true -> Refresh Token 過期 -> 重新登入
+                        let aRtoken = authManager.getRefreshToken() ?? ""
+                        let aEmail = authManager.getUserName() ?? ""
+                        _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                        showAlertView = true
+                        showAlertViewMsg = result.message
+                        // 1.5秒後自動關閉
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                            withAnimation {
+                                showAlertView = false
+                                session.logout()
+                            }
+                        }
+                    }else{
+                        if result.isSuccess == true {
+                            spaceName = result.feeEstimateData?.space_name ?? ""
+                            estimatedTotal = result.feeEstimateData?.estimated_total ?? ""
+                            
+                            for b in result.feeEstimateData?.breakdown ?? [] {
+                                if b.period == "peak" {
+                                    peakTotal = b.subtotal ?? "0"
+                                }else if b.period == "half_peak" {
+                                    halfPeakTotal = b.subtotal ?? "0"
+                                }else if b.period == "off_peak" {
+                                    offPeakTotal = b.subtotal ?? "0"
+                                }
+                            }
+                            
+                        }else{
+                            showAlertView = true
+                            showAlertViewMsg = result.message
+                            // 1.5秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                withAnimation {
+                                    showAlertView = false
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            // 用 overlay 蓋在最上層
+            .overlay {
+                if showAlertView {
+                    // Alert 本體
+                    AlertView(alertMessage: showAlertViewMsg)
+                        .transition(.opacity) // 動畫效果
+                        .zIndex(1) // 確保在最上層
+                }
+            }
+            .animation(.easeInOut, value: showAlertView)
             
-            BottomSheet(isShowing: $isDetailBottomSheet, content: AnyView(RateScheduleBottomSheet(peakAmount: "0", midPeakAmount: "200", offPeakAmount: "0", oneBtnAction: {
+            
+            BottomSheet(isShowing: $isDetailBottomSheet, content: AnyView(RateScheduleBottomSheet(peakAmount: processAmount(valueString: peakTotal), midPeakAmount: processAmount(valueString: halfPeakTotal), offPeakAmount: processAmount(valueString: offPeakTotal), oneBtnAction: {
                 isDetailBottomSheet = false
             })), onDismiss: {
                 isDetailBottomSheet = false
             })
+            
         }
         .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
+    }
+    
+    //處理金額顯示 (四捨五入，但小於1時無需四捨五入直接小數點兩位顯示即可)
+    fileprivate func processAmount(valueString:String) -> String {
+        guard let value = Double(valueString) else {
+            return ""
+        }
+        
+        let formatter = NumberFormatter()
+        formatter.usesGroupingSeparator = true
+        formatter.groupingSeparator = ","
+        formatter.decimalSeparator = "."
+        formatter.locale = Locale(identifier: "en")
+        
+        if value >= 1 {
+            // 大於等於 1：四捨五入到整數
+            // 顯示整數，帶千分位
+            formatter.minimumFractionDigits = 0
+            formatter.maximumFractionDigits = 0
+            return formatter.string(from: NSNumber(value: value)) ?? "0"
+        } else if value > 0 {
+            // 大於 0 但小於 1：顯示小數點後兩位
+            // 顯示小數點後兩位，帶千分位
+            formatter.minimumFractionDigits = 0
+            formatter.maximumFractionDigits = 2
+            return formatter.string(from: NSNumber(value: value)) ?? "0"
+        } else {
+            // 等於 0
+            return "0"
+        }
     }
 }
 

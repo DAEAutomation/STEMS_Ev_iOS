@@ -67,7 +67,7 @@ struct ReservationInfoView: View {
                 Spacer()
                     .frame(height: 10)
                 
-                combinationAllStateViewSwitch(status: ReservationStatus(rawValue: spaceDetail?.status_name ?? "available") ?? .available, detail: spaceDetail)
+                combinationAllStateViewSwitch(status: ReservationStatus(rawValue: spaceDetail?.status ?? "available") ?? .available, detail: spaceDetail)
                 
                 Spacer()
             }

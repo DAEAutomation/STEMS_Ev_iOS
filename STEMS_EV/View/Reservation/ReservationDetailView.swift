@@ -8,9 +8,15 @@
 import SwiftUI
 
 struct ReservationDetailView: View {
-    
+    @StateObject private var rModel = ReservationViewModel()
     @State var detail: ReservationListDetail?
+    @State private var showAlertView: Bool = false
+    @State private var showAlertViewMsg: String = ""
+    
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject var session: SessionManager
+    private let authManager = AuthenticationManager.shared
+    
     var dismissAction: () -> Void
     var body: some View {
         ZStack {
@@ -60,7 +66,7 @@ struct ReservationDetailView: View {
                 ZStack {
                     RoundedRectangle(cornerRadius: 20)
                         .fill(grayColorHalfOpacity)
-                        .frame(height: 230)
+                        .frame(height: 250)
                     VStack {
                         HStack {
                             Spacer()
@@ -73,7 +79,7 @@ struct ReservationDetailView: View {
                             Text(detail?.group_name ?? "")
                                 .foregroundStyle(Color.white)
                                 .font(.title3)
-                                .frame(width: 120,alignment: .leading)
+                                .frame(width: 125,alignment: .leading)
                             Spacer()
                         }
                         .padding(.bottom,10)
@@ -89,7 +95,7 @@ struct ReservationDetailView: View {
                             Text(detail?.space_name ?? "")
                                 .foregroundStyle(Color.white)
                                 .font(.title3)
-                                .frame(width: 120,alignment: .leading)
+                                .frame(width: 125,alignment: .leading)
                             Spacer()
                         }
                         .padding(.bottom,10)
@@ -104,7 +110,7 @@ struct ReservationDetailView: View {
                             Text(detail?.date ?? "")
                                 .foregroundStyle(Color.white)
                                 .font(.title3)
-                                .frame(width: 120,alignment: .leading)
+                                .frame(width: 125,alignment: .leading)
                             Spacer()
                         }
                         .padding(.bottom,10)
@@ -119,7 +125,7 @@ struct ReservationDetailView: View {
                             Text("\(detail?.start_time ?? "")-\(detail?.end_time ?? "")")
                                 .foregroundStyle(Color.white)
                                 .font(.title3)
-                                .frame(width: 120,alignment: .leading)
+                                .frame(width: 125,alignment: .leading)
                             Spacer()
                         }
                         .padding(.bottom,10)
@@ -134,7 +140,7 @@ struct ReservationDetailView: View {
                             Text("\(calculateDuration(start: detail?.start_time ?? "", end: detail?.end_time ?? "") ?? "")")
                                 .foregroundStyle(Color.white)
                                 .font(.title3)
-                                .frame(width: 120,alignment: .leading)
+                                .frame(width: 125,alignment: .leading)
                             Spacer()
                         }
                         .padding(.bottom,10)
@@ -149,7 +155,47 @@ struct ReservationDetailView: View {
                 }
                 
                 Button(action: {
-                    
+                    Task {
+                        let cancelResult = await rModel.fetchCancelReservation(aReservationId: detail?.reservation_id ?? 0)
+                        if cancelResult.isLogout {
+                            // true -> Refresh Token 過期 -> 重新登入
+                            let aRtoken = authManager.getRefreshToken() ?? ""
+                            let aEmail = authManager.getUserName() ?? ""
+                            _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                            showAlertView = true
+                            showAlertViewMsg = cancelResult.message
+                            // 1.5秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                withAnimation {
+                                    showAlertView = false
+                                    session.logout()
+                                }
+                            }
+                        }else{
+                            if cancelResult.isSuccess == true {
+                                showAlertView = true
+                                showAlertViewMsg = cancelResult.cancelReservationData?.message ?? ""
+                                // 1.5秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                    withAnimation {
+                                        showAlertView = false
+                                        dismiss()
+                                        dismissAction()
+                                    }
+                                }
+                                
+                            }else{
+                                showAlertView = true
+                                showAlertViewMsg = cancelResult.message
+                                // 1.5秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                    withAnimation {
+                                        showAlertView = false
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }, label: {
                     Text("ReserveCancel")
                         .frame(maxWidth: .infinity)
@@ -170,6 +216,16 @@ struct ReservationDetailView: View {
                 .padding(.top,25)
                 Spacer()
             }
+            // 用 overlay 蓋在最上層
+            .overlay {
+                if showAlertView {
+                    // Alert 本體
+                    AlertView(alertMessage: showAlertViewMsg)
+                        .transition(.opacity) // 動畫效果
+                        .zIndex(1) // 確保在最上層
+                }
+            }
+            .animation(.easeInOut, value: showAlertView)
         }
         .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
     }
