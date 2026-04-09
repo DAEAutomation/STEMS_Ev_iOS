@@ -1,0 +1,248 @@
+//
+//  ReservationModel.swift
+//  STEMS_EV
+//
+//  Created by DAE Charles   on 2026/3/19.
+//
+
+//車位列表
+
+struct EvMyParkingSpace: Codable {
+    var result: Bool?
+    var message: String?
+    var data:MyParkingSpaceData?
+}
+
+struct MyParkingSpaceData: Codable {
+    var groups: [GroupsData]?
+    var error_code: Int?
+}
+
+struct GroupsData: Codable {
+    var group_id: Int?
+    var group_name: String?
+    var spaces: [Spaces]?
+}
+
+struct Spaces: Codable {
+    var space_id: Int?
+    var space_name: String?
+    var device_code: String?
+    var device_mode: Int?
+    var device_mode_name: String?
+    var status: String?
+    var status_name: String?
+    var today_reserved: Int?
+    var today_capacity: Int?
+    var available_count: Int?
+    var next_slot: String?
+}
+
+struct MyParkingSpaceResult {
+    let status: RequestResult
+    let data: MyParkingSpaceData?
+}
+
+struct GroupedSpace {
+    let groupName: String
+    let space: Spaces
+}
+
+//我的預約清單
+
+struct EvReservationList: Codable {
+    var result: Bool?
+    var message: String?
+    var data:ReservationListData?
+}
+
+struct ReservationListData: Codable {
+    var pagination: Pagination?
+    var reservations: [ReservationListDetail]?
+    var error_code: Int?
+}
+
+struct ReservationListDetail: Codable, Identifiable {
+    var id: Int? { reservation_id }
+    var reservation_id: Int?
+    var space_id: Int?
+    var space_name: String?
+    var group_name: String?
+    var date: String?
+    var start_time: String?
+    var end_time: String?
+    var status: Int?
+    var status_name: String?
+    var can_cancel: Bool?
+    var created_at: String?
+}
+
+struct ReservationListResult {
+    let status: RequestResult
+    let data: ReservationListData?
+}
+
+//可選擇日期
+
+struct EvAvailableDates: Codable {
+    var result: Bool?
+    var message: String?
+    var data:AvailableDatesData?
+}
+
+struct AvailableDatesData: Codable {
+    var min_duration_minutes: Int?
+    var max_duration_minutes: Int?
+    var time_slot_minutes: Int?
+    var grid_minutes: Int?
+    var advance_hours: Int?
+    var min_date: String?
+    var max_date: String?
+    var cancel_grace_minutes: Int?
+    var no_show_wait_minutes: Int?
+    var max_no_show_count: Int?
+    var stop_charging_buffer_minutes: Int?
+    var allow_waiting_list: Int?
+    var reservation_status: Int?
+    var operating_start_hour: Int?
+    var operating_start_min: Int?
+    var operating_end_hour: Int?
+    var operating_end_min: Int?
+    var error_code: Int?
+}
+
+struct AvailableDatesResult {
+    let status: RequestResult
+    let data: AvailableDatesData?
+}
+
+//可選擇時段
+
+struct EvAvailableTimeSlot: Codable {
+    var result: Bool?
+    var message: String?
+    var data:AvailableTimeSlotData?
+}
+
+struct AvailableTimeSlotData: Codable {
+    var space_id: Int?
+    var space_name: String?
+    var group_name: String?
+    var device_code: String?
+    var date: String?
+    var time_slot_minutes: Int?
+    var grid_minutes: Int?
+    var dates: [String: Dates]
+    var slots: [SlotRange]?
+    var demandControl: String?
+    var error_code: Int?
+}
+
+struct Dates: Codable {
+    var operating_start: String?
+    var operating_end: String?
+    var slots: [TimeSlot]?
+   
+}
+
+struct TimeSlot: Codable {
+    var time: String?
+    var status: String?
+    var reserved: Int?
+    var capacity: Int?
+}
+
+struct SlotRange: Codable {
+    var start_time: String?
+    var end_time: String?
+    var status: String?
+    var reserved: Int?
+    var capacity: Int?
+}
+
+struct AvailableTimeSlotResult {
+    let status: RequestResult
+    let data: AvailableTimeSlotData?
+}
+
+//送出預約
+
+struct EvCreateReservation: Codable {
+    var result: Bool?
+    var message: String?
+    var data:CreateReservationData?
+}
+
+struct CreateReservationData: Codable {
+    var reservation_id: Int?
+    var space_name: String?
+    var date: String?
+    var end_date: String?
+    var start_time: String?
+    var end_time: String?
+    var status: Int?
+    var status_name: String?
+    var message: String?
+    var error_code: Int?
+}
+
+struct CreateReservationResult {
+    let status: RequestResult
+    let data: CreateReservationData?
+}
+
+//取消預約
+
+struct EvCancelReservation: Codable {
+    var result: Bool?
+    var message: String?
+    var data:CancelReservationData?
+}
+
+struct CancelReservationData: Codable {
+    var reservation_id: Int?
+    var status: Int?
+    var status_name: String?
+    var message: String?
+    var waitlist_notified: Bool?
+    var error_code: Int?
+}
+
+struct CancelReservationResult {
+    let status: RequestResult
+    let data: CancelReservationData?
+}
+
+//費用預估
+
+struct EvFeeEstimate: Codable {
+    var result: Bool?
+    var message: String?
+    var data:FeeEstimateData?
+}
+
+struct FeeEstimateData: Codable {
+    var space_name: String?
+    var date: String?
+    var start_time: String?
+    var end_time: String?
+    var duration_minutes: Int?
+    var rate_season: String?
+    var breakdown: [BreakdownData]?
+    var estimated_total: String?
+    var note: String?
+    var error_code: Int?
+}
+
+struct BreakdownData: Codable {
+    var period: String?
+    var period_name: String?
+    var hours: Double?
+    var rate: String?
+    var subtotal: String?
+}
+
+struct FeeEstimateResult {
+    let status: RequestResult
+    let data: FeeEstimateData?
+}

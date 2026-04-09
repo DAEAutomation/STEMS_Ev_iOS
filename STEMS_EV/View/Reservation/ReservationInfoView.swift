@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct ReservationInfoView: View {
+    @State var spaceDetail:Spaces?
     @State private var isChargeNowBottomSheet = false
     @State private var isSelectChargeEndTimeBottomSheet = false
     @Binding var path: [reservationPage]
@@ -57,7 +58,7 @@ struct ReservationInfoView: View {
                 Spacer()
                     .frame(height: 40)
                 HStack {
-                    Text("B1-1111")
+                    Text(spaceDetail?.space_name ?? "")
                         .font(.callout)
                         .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255).opacity(1))
                     Spacer()
@@ -66,7 +67,7 @@ struct ReservationInfoView: View {
                 Spacer()
                     .frame(height: 10)
                 
-                combinationAllStateViewSwitch(status: .available)
+                combinationAllStateViewSwitch(status: ReservationStatus(rawValue: spaceDetail?.status ?? "available") ?? .available, detail: spaceDetail)
                 
                 Spacer()
             }
@@ -90,7 +91,7 @@ struct ReservationInfoView: View {
     
     //MARK: - Subviews
     
-    fileprivate func combinationAllStateViewSwitch(status:ReservationStatus) -> some View  {
+    fileprivate func combinationAllStateViewSwitch(status:ReservationStatus, detail:Spaces?) -> some View  {
         VStack {
             switch status {
             case .full:
@@ -114,7 +115,7 @@ struct ReservationInfoView: View {
                     Spacer()
                         .frame(height: 10)
                     HStack {
-                        Text("場域剩餘可充電位")
+                        Text("場域剩餘可充電位\(detail?.available_count ?? 0)")
                             .font(.body)
                             .foregroundStyle(Color.white)
                         Spacer()
@@ -211,7 +212,7 @@ struct ReservationInfoView: View {
                     Spacer()
                         .frame(height: 10)
                     HStack {
-                        Text("場域剩餘可充電位")
+                        Text("場域剩餘可充電位\(detail?.available_count ?? 0)")
                             .font(.body)
                             .foregroundStyle(Color.white)
                         Spacer()
@@ -290,7 +291,7 @@ struct ReservationInfoView: View {
                     Spacer()
                         .frame(height: 10)
                     HStack {
-                        Text("場域剩餘可充電位")
+                        Text("場域剩餘可充電位\(detail?.available_count ?? 0)")
                             .font(.body)
                             .foregroundStyle(Color.white)
                         Spacer()

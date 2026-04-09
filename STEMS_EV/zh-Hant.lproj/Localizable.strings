@@ -214,3 +214,9 @@
 "OffPeakPeriod" = "離峰";
 "NumberTopUp" = "編號儲值";
 "PaymentMethod" = "付款方式";
+"Location" = "場域";
+"ParkingSpace" = "車位";
+"ReservationDate" = "預約日期";
+"ReservationTime" = "預約時間";
+"ReservationDuration" = "預約時長";
+"Detail" = "詳情";

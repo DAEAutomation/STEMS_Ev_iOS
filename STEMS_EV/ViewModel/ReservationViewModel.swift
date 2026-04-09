@@ -1,0 +1,502 @@
+//
+//  ReservationViewModel.swift
+//  STEMS_EV
+//
+//  Created by DAE Charles   on 2026/3/18.
+//
+
+import SwiftUI
+import MBProgressHUD
+
+class ReservationViewModel: ObservableObject {
+    
+    private let authManager = AuthenticationManager.shared
+    
+    
+    @MainActor
+    func fetchMyParkingSpaceList() async -> (isSuccess: Bool, message: String, isLogout: Bool, myParkingSpaceData: MyParkingSpaceData?) {
+        let rToken:String = authManager.getRefreshToken() ?? ""
+        // 檢查必要的認證資訊
+        guard let aToken = authManager.getAccessToken(),
+              let aEmail = authManager.getUserName() else {
+            return (false, "請重新登入", true, nil)
+        }
+        
+        MBProgressHUD.showWait()
+        defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+        print("email = \(aEmail)  -- token = \(aToken)")
+        // 第一次嘗試請求
+        let firstResult = await performMyParkingSpaceListRequest(accessToken: aToken, email: aEmail)
+        
+        switch firstResult.status {
+        case .success:
+
+            return (true, "", false, firstResult.data)
+            
+        case .tokenExpired:
+            // Token 過期，嘗試刷新
+            let refreshSuccess = await TokenManager.shared.refreshTokenIfNeeded(aToken: aToken, rToken: rToken, aEmail: aEmail)
+            guard refreshSuccess else {
+                return (false, "請重新登入", true, nil)
+            }
+            
+            // 使用新的 token 重新請求
+            guard let newAccessToken = authManager.getAccessToken() else {
+                return (false, "請重新登入", true, nil)
+            }
+            
+            let retryResult = await performMyParkingSpaceListRequest(accessToken: newAccessToken, email: aEmail)
+            switch retryResult.status {
+            case .success:
+
+                return (true, "", false, retryResult.data)
+            case .tokenExpired:
+                return (false, "請重新登入", true, nil)
+            case .failure(let message):
+                return (false, message, false, nil)
+            }
+            
+        case .failure(let message):
+            return (false, message, false, nil)
+        }
+    }
+    
+    @MainActor
+    func fetchMyReservationList() async -> (isSuccess: Bool, message: String, isLogout: Bool, reservationListData: ReservationListData?) {
+        let rToken:String = authManager.getRefreshToken() ?? ""
+        // 檢查必要的認證資訊
+        guard let aToken = authManager.getAccessToken(),
+              let aEmail = authManager.getUserName() else {
+            return (false, "請重新登入", true, nil)
+        }
+        
+        MBProgressHUD.showWait()
+        defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+        print("email = \(aEmail)  -- token = \(aToken)")
+        // 第一次嘗試請求
+        let firstResult = await performMyReservationListRequest(accessToken: aToken, email: aEmail)
+        
+        switch firstResult.status {
+        case .success:
+
+            return (true, "", false, firstResult.data)
+            
+        case .tokenExpired:
+            // Token 過期，嘗試刷新
+            let refreshSuccess = await TokenManager.shared.refreshTokenIfNeeded(aToken: aToken, rToken: rToken, aEmail: aEmail)
+            guard refreshSuccess else {
+                return (false, "請重新登入", true, nil)
+            }
+            
+            // 使用新的 token 重新請求
+            guard let newAccessToken = authManager.getAccessToken() else {
+                return (false, "請重新登入", true, nil)
+            }
+            
+            let retryResult = await performMyReservationListRequest(accessToken: newAccessToken, email: aEmail)
+            switch retryResult.status {
+            case .success:
+
+                return (true, "", false, retryResult.data)
+            case .tokenExpired:
+                return (false, "請重新登入", true, nil)
+            case .failure(let message):
+                return (false, message, false, nil)
+            }
+            
+        case .failure(let message):
+            return (false, message, false, nil)
+        }
+    }
+    
+    @MainActor
+    func fetchAvailableDates(aSpaceID:Int) async -> (isSuccess: Bool, message: String, isLogout: Bool, availableDatesData: AvailableDatesData?) {
+        let rToken:String = authManager.getRefreshToken() ?? ""
+        // 檢查必要的認證資訊
+        guard let aToken = authManager.getAccessToken(),
+              let aEmail = authManager.getUserName() else {
+            return (false, "請重新登入", true, nil)
+        }
+        
+        MBProgressHUD.showWait()
+        defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+        print("email = \(aEmail)  -- token = \(aToken)")
+        // 第一次嘗試請求
+        let firstResult = await performAvailableDatesRequest(accessToken: aToken, email: aEmail, spaceID: aSpaceID)
+        
+        switch firstResult.status {
+        case .success:
+
+            return (true, "", false, firstResult.data)
+            
+        case .tokenExpired:
+            // Token 過期，嘗試刷新
+            let refreshSuccess = await TokenManager.shared.refreshTokenIfNeeded(aToken: aToken, rToken: rToken, aEmail: aEmail)
+            guard refreshSuccess else {
+                return (false, "請重新登入", true, nil)
+            }
+            
+            // 使用新的 token 重新請求
+            guard let newAccessToken = authManager.getAccessToken() else {
+                return (false, "請重新登入", true, nil)
+            }
+            
+            let retryResult = await performAvailableDatesRequest(accessToken: newAccessToken, email: aEmail, spaceID: aSpaceID)
+            switch retryResult.status {
+            case .success:
+
+                return (true, "", false, retryResult.data)
+            case .tokenExpired:
+                return (false, "請重新登入", true, nil)
+            case .failure(let message):
+                return (false, message, false, nil)
+            }
+            
+        case .failure(let message):
+            return (false, message, false, nil)
+        }
+    }
+
+    @MainActor
+    func fetchAvailableTimeSlot(aSpaceID:Int, selectDate:String, selectTime:String) async -> (isSuccess: Bool, message: String, isLogout: Bool, availableTimeSlotData: AvailableTimeSlotData?) {
+        
+        if selectDate.isEmpty || selectTime.isEmpty {
+            return(false, "選擇日期不正確".localized(), false, nil)
+        }else{
+            let rToken:String = authManager.getRefreshToken() ?? ""
+            // 檢查必要的認證資訊
+            guard let aToken = authManager.getAccessToken(),
+                  let aEmail = authManager.getUserName() else {
+                return (false, "請重新登入", true, nil)
+            }
+            
+            MBProgressHUD.showWait()
+            defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+            print("email = \(aEmail)  -- token = \(aToken)")
+            // 第一次嘗試請求
+            let firstResult = await performAvailableTimeSlotRequest(accessToken: aToken, email: aEmail, spaceID: aSpaceID, dateTime: selectDate, startTime: selectTime)
+            
+            switch firstResult.status {
+            case .success:
+
+                return (true, "", false, firstResult.data)
+                
+            case .tokenExpired:
+                // Token 過期，嘗試刷新
+                let refreshSuccess = await TokenManager.shared.refreshTokenIfNeeded(aToken: aToken, rToken: rToken, aEmail: aEmail)
+                guard refreshSuccess else {
+                    return (false, "請重新登入", true, nil)
+                }
+                
+                // 使用新的 token 重新請求
+                guard let newAccessToken = authManager.getAccessToken() else {
+                    return (false, "請重新登入", true, nil)
+                }
+                
+                let retryResult = await performAvailableTimeSlotRequest(accessToken: newAccessToken, email: aEmail, spaceID: aSpaceID, dateTime: selectDate, startTime: selectTime)
+                switch retryResult.status {
+                case .success:
+
+                    return (true, "", false, retryResult.data)
+                case .tokenExpired:
+                    return (false, "請重新登入", true, nil)
+                case .failure(let message):
+                    return (false, message, false, nil)
+                }
+                
+            case .failure(let message):
+                return (false, message, false, nil)
+            }
+        }
+    }
+    
+    
+    @MainActor
+    func fetchCreateReservation(aSpaceID:Int, aStartDate:String, aEndDate:String, aStartTime:String, aEndTime:String) async -> (isSuccess: Bool, message: String, isLogout: Bool, createReservationData: CreateReservationData?) {
+        let rToken:String = authManager.getRefreshToken() ?? ""
+        // 檢查必要的認證資訊
+        guard let aToken = authManager.getAccessToken(),
+              let aEmail = authManager.getUserName() else {
+            return (false, "請重新登入", true, nil)
+        }
+        
+        MBProgressHUD.showWait()
+        defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+        print("email = \(aEmail)  -- token = \(aToken)")
+        // 第一次嘗試請求
+        let firstResult = await performCreateReservationRequest(accessToken: aToken, email: aEmail, spaceID: aSpaceID, startDate: aStartDate, endDate: aEndDate, startTime: aStartTime, endTime: aEndTime)
+        
+        switch firstResult.status {
+        case .success:
+
+            return (true, "", false, firstResult.data)
+            
+        case .tokenExpired:
+            // Token 過期，嘗試刷新
+            let refreshSuccess = await TokenManager.shared.refreshTokenIfNeeded(aToken: aToken, rToken: rToken, aEmail: aEmail)
+            guard refreshSuccess else {
+                return (false, "請重新登入", true, nil)
+            }
+            
+            // 使用新的 token 重新請求
+            guard let newAccessToken = authManager.getAccessToken() else {
+                return (false, "請重新登入", true, nil)
+            }
+            
+            let retryResult = await performCreateReservationRequest(accessToken: newAccessToken, email: aEmail, spaceID: aSpaceID, startDate: aStartDate, endDate: aEndDate, startTime: aStartTime, endTime: aEndTime)
+            switch retryResult.status {
+            case .success:
+
+                return (true, "", false, retryResult.data)
+            case .tokenExpired:
+                return (false, "請重新登入", true, nil)
+            case .failure(let message):
+                return (false, message, false, nil)
+            }
+            
+        case .failure(let message):
+            return (false, message, false, nil)
+        }
+    }
+    
+    @MainActor
+    func fetchCancelReservation(aReservationId:Int) async -> (isSuccess: Bool, message: String, isLogout: Bool, cancelReservationData: CancelReservationData?) {
+        let rToken:String = authManager.getRefreshToken() ?? ""
+        // 檢查必要的認證資訊
+        guard let aToken = authManager.getAccessToken(),
+              let aEmail = authManager.getUserName() else {
+            return (false, "請重新登入", true, nil)
+        }
+        
+        MBProgressHUD.showWait()
+        defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+        print("email = \(aEmail)  -- token = \(aToken)")
+        // 第一次嘗試請求
+        let firstResult = await performCancelReservationRequest(accessToken: aToken, email: aEmail, reservationId: aReservationId)
+        
+        switch firstResult.status {
+        case .success:
+
+            return (true, "", false, firstResult.data)
+            
+        case .tokenExpired:
+            // Token 過期，嘗試刷新
+            let refreshSuccess = await TokenManager.shared.refreshTokenIfNeeded(aToken: aToken, rToken: rToken, aEmail: aEmail)
+            guard refreshSuccess else {
+                return (false, "請重新登入", true, nil)
+            }
+            
+            // 使用新的 token 重新請求
+            guard let newAccessToken = authManager.getAccessToken() else {
+                return (false, "請重新登入", true, nil)
+            }
+            
+            let retryResult = await performCancelReservationRequest(accessToken: newAccessToken, email: aEmail, reservationId: aReservationId)
+            switch retryResult.status {
+            case .success:
+
+                return (true, "", false, retryResult.data)
+            case .tokenExpired:
+                return (false, "請重新登入", true, nil)
+            case .failure(let message):
+                return (false, message, false, nil)
+            }
+            
+        case .failure(let message):
+            return (false, message, false, nil)
+        }
+    }
+    
+    @MainActor
+    func fetchFeeEstimate(aSpaceID:Int, aStartDate:String, aStartTime:String, aEndTime:String) async -> (isSuccess: Bool, message: String, isLogout: Bool, feeEstimateData : FeeEstimateData?) {
+        let rToken:String = authManager.getRefreshToken() ?? ""
+        // 檢查必要的認證資訊
+        guard let aToken = authManager.getAccessToken(),
+              let aEmail = authManager.getUserName() else {
+            return (false, "請重新登入", true, nil)
+        }
+        
+        MBProgressHUD.showWait()
+        defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+        print("email = \(aEmail)  -- token = \(aToken)")
+        // 第一次嘗試請求
+        let firstResult = await performFeeEstimateRequest(accessToken: aToken, email: aEmail, spaceID: aSpaceID, startDate: aStartDate, startTime: aStartTime, endTime: aEndTime)
+        
+        switch firstResult.status {
+        case .success:
+
+            return (true, "", false, firstResult.data)
+            
+        case .tokenExpired:
+            // Token 過期，嘗試刷新
+            let refreshSuccess = await TokenManager.shared.refreshTokenIfNeeded(aToken: aToken, rToken: rToken, aEmail: aEmail)
+            guard refreshSuccess else {
+                return (false, "請重新登入", true, nil)
+            }
+            
+            // 使用新的 token 重新請求
+            guard let newAccessToken = authManager.getAccessToken() else {
+                return (false, "請重新登入", true, nil)
+            }
+            
+            let retryResult = await performFeeEstimateRequest(accessToken: newAccessToken, email: aEmail, spaceID: aSpaceID, startDate: aStartDate, startTime: aStartTime, endTime: aEndTime)
+            switch retryResult.status {
+            case .success:
+
+                return (true, "", false, retryResult.data)
+            case .tokenExpired:
+                return (false, "請重新登入", true, nil)
+            case .failure(let message):
+                return (false, message, false, nil)
+            }
+            
+        case .failure(let message):
+            return (false, message, false, nil)
+        }
+    }
+    
+    //MARK: - Perform
+    
+    // My Parking Space
+    
+    private func performMyParkingSpaceListRequest(accessToken: String, email: String) async -> MyParkingSpaceResult {
+        do {
+            let success = try await NetworkController.shared.myParkingSpaceList(accessToken: accessToken, email: email)
+            if success.result == true {
+                return MyParkingSpaceResult(status: .success, data: success.data)
+            } else {
+                // 檢查是否為 token 過期錯誤
+                if let errorCode = success.data?.error_code, errorCode == 440 {
+                    return MyParkingSpaceResult(status: .tokenExpired, data: nil)
+                }
+                let errorMessage = success.message ?? "請求失敗"
+                return MyParkingSpaceResult(status: .failure(errorMessage), data: nil)
+            }
+            
+        } catch {
+            return MyParkingSpaceResult(status: .failure(error.localizedDescription), data: nil)
+        }
+    }
+    
+    // My Reservation List
+    
+    private func performMyReservationListRequest(accessToken: String, email: String) async -> ReservationListResult {
+        do {
+            let success = try await NetworkController.shared.myReservationList(accessToken: accessToken, email: email)
+            if success.result == true {
+                return ReservationListResult(status: .success, data: success.data)
+            } else {
+                // 檢查是否為 token 過期錯誤
+                if let errorCode = success.data?.error_code, errorCode == 440 {
+                    return ReservationListResult(status: .tokenExpired, data: nil)
+                }
+                let errorMessage = success.message ?? "請求失敗"
+                return ReservationListResult(status: .failure(errorMessage), data: nil)
+            }
+            
+        } catch {
+            return ReservationListResult(status: .failure(error.localizedDescription), data: nil)
+        }
+    }
+    
+    //可用日期
+    private func performAvailableDatesRequest(accessToken: String, email: String, spaceID: Int) async -> AvailableDatesResult {
+        do {
+            let success = try await NetworkController.shared.availableDates(accessToken: accessToken, email: email, spaceID: spaceID)
+            if success.result == true {
+                return AvailableDatesResult(status: .success, data: success.data)
+            } else {
+                // 檢查是否為 token 過期錯誤
+                if let errorCode = success.data?.error_code, errorCode == 440 {
+                    return AvailableDatesResult(status: .tokenExpired, data: nil)
+                }
+                let errorMessage = success.message ?? "請求失敗"
+                return AvailableDatesResult(status: .failure(errorMessage), data: nil)
+            }
+            
+        } catch {
+            return AvailableDatesResult(status: .failure(error.localizedDescription), data: nil)
+        }
+    }
+    
+    //可用時段
+    private func performAvailableTimeSlotRequest(accessToken: String, email: String, spaceID: Int, dateTime: String, startTime: String) async -> AvailableTimeSlotResult {
+        do {
+            let success = try await NetworkController.shared.availableTimeSlot(accessToken: accessToken, email: email, spaceID: spaceID, dateTimeSt: dateTime, startTime: startTime)
+            if success.result == true {
+                return AvailableTimeSlotResult(status: .success, data: success.data)
+            } else {
+                // 檢查是否為 token 過期錯誤
+                if let errorCode = success.data?.error_code, errorCode == 440 {
+                    return AvailableTimeSlotResult(status: .tokenExpired, data: nil)
+                }
+                let errorMessage = success.message ?? "請求失敗"
+                return AvailableTimeSlotResult(status: .failure(errorMessage), data: nil)
+            }
+            
+        } catch {
+            return AvailableTimeSlotResult(status: .failure(error.localizedDescription), data: nil)
+        }
+    }
+    
+    //建立預約
+    private func performCreateReservationRequest(accessToken: String, email: String, spaceID: Int, startDate:String, endDate:String, startTime:String, endTime:String) async -> CreateReservationResult {
+        do {
+            let success = try await NetworkController.shared.createReservation(accessToken: accessToken, email: email, spaceID: spaceID, startDate: startDate, endDate: endDate, startTime: startTime, endTime: endTime)
+            if success.result == true {
+                return CreateReservationResult(status: .success, data: success.data)
+            } else {
+                // 檢查是否為 token 過期錯誤
+                if let errorCode = success.data?.error_code, errorCode == 440 {
+                    return CreateReservationResult(status: .tokenExpired, data: nil)
+                }
+                let errorMessage = success.message ?? "請求失敗"
+                return CreateReservationResult(status: .failure(errorMessage), data: nil)
+            }
+            
+        } catch {
+            return CreateReservationResult(status: .failure(error.localizedDescription), data: nil)
+        }
+    }
+    
+    //取消預約
+    private func performCancelReservationRequest(accessToken: String, email: String, reservationId: Int) async -> CancelReservationResult {
+        do {
+            let success = try await NetworkController.shared.cancelReservation(accessToken: accessToken, email: email, reservationId: reservationId)
+            if success.result == true {
+                return CancelReservationResult(status: .success, data: success.data)
+            } else {
+                // 檢查是否為 token 過期錯誤
+                if let errorCode = success.data?.error_code, errorCode == 440 {
+                    return CancelReservationResult(status: .tokenExpired, data: nil)
+                }
+                let errorMessage = success.message ?? "請求失敗"
+                return CancelReservationResult(status: .failure(errorMessage), data: nil)
+            }
+            
+        } catch {
+            return CancelReservationResult(status: .failure(error.localizedDescription), data: nil)
+        }
+    }
+    
+    //費用預估
+    
+    private func performFeeEstimateRequest(accessToken: String, email: String, spaceID: Int, startDate:String, startTime:String, endTime:String) async -> FeeEstimateResult {
+        do {
+            let success = try await NetworkController.shared.feeEstimate(accessToken: accessToken, email: email, spaceID: spaceID, startDate: startDate, startTime: startTime, endTime: endTime)
+            if success.result == true {
+                return FeeEstimateResult(status: .success, data: success.data)
+            } else {
+                // 檢查是否為 token 過期錯誤
+                if let errorCode = success.data?.error_code, errorCode == 440 {
+                    return FeeEstimateResult(status: .tokenExpired, data: nil)
+                }
+                let errorMessage = success.message ?? "請求失敗"
+                return FeeEstimateResult(status: .failure(errorMessage), data: nil)
+            }
+            
+        } catch {
+            return FeeEstimateResult(status: .failure(error.localizedDescription), data: nil)
+        }
+    }
+}

@@ -10,21 +10,31 @@ import SwiftUI
 enum reservationPage: Hashable {
     case info
     case date
-    case time
-    case confirm
+    case time(selectedDate: String, seleectSpaceID: Int, selectMinDuration: Int, selectMaxDuration: Int)
+    case confirm(startDate: String, startTime: String, endDate: String, endTime: String, totalTime: String, spaceID: Int, groupName: String)
 }
 
 struct ReservationView: View {
-    
+    @StateObject private var rModel = ReservationViewModel()
+    @StateObject private var hModel = HistoryViewModel()
     @State private var goReservationPage = false
     @State private var goNextReservationDetailPage = false
-    @State private var goNextReservationRecordsDetailPage = false
+    @State private var goNextReservationHistoryDetailPage = false
+    
+    @State private var groupedSpaces: [GroupedSpace] = []
+    @State private var groupClickIndex: Int = -1
+    @State private var reservationList:[ReservationListDetail] = []
+    @State private var clickIndex: Int = -1
+    @State private var reservationHistory:[ReservationsData] = []
+    @State private var historyClickIndex: Int = -1
+    
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
     @State private var path: [reservationPage] = []
     let showTabBar: (Bool) -> Void
     @State private var currentIndex = 0
-    
+    @EnvironmentObject var session: SessionManager
+    private let authManager = AuthenticationManager.shared
     var body: some View {
         NavigationStack (path: $path){
             ZStack {
@@ -62,7 +72,7 @@ struct ReservationView: View {
                     ScrollView {
                         //<-----選擇車位----->
                         HStack {
-                            Text("請選擇車位(3)")
+                            Text("請選擇車位(\(groupedSpaces.count))")
                                 .font(.body)
                                 .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255).opacity(1))
                             Spacer()
@@ -71,7 +81,7 @@ struct ReservationView: View {
                         .padding(.top,30)
                         .padding(.bottom,15)
                         LazyVStack {
-                            ForEach(0..<3, id: \.self) { index in
+                            ForEach(0..<groupedSpaces.count, id: \.self) { index in
                                 ZStack {
                                     RoundedRectangle(cornerRadius: 20)
                                         .fill(grayColorHalfOpacity)
@@ -82,14 +92,14 @@ struct ReservationView: View {
                                         VStack (alignment: .leading){
                                             Spacer()
                                                 .frame(height: 15)
-                                            Text("FFFFFF")
-                                                .font(.callout)
+                                            Text("\(groupedSpaces[index].groupName) \(groupedSpaces[index].space.space_name ?? "")")
+                                                .font(.title3)
                                                 .foregroundStyle(Color.white)
                                             Spacer()
                                                 .frame(height: 10)
-                                            Text("XXXX")
-                                                .foregroundStyle(Color.white)
-                                                .font(.title3)
+                                            Text("\(groupedSpaces[index].space.device_mode_name ?? "")|\(groupedSpaces[index].space.next_slot ?? "")")
+                                                .foregroundStyle(groupedSpaces[index].space.device_mode == 2 ? Color(red: 245/255, green: 84/255, blue: 84/255) : Color(red: 196/255, green: 196/255, blue: 196/255))
+                                                .font(.callout)
                                             Spacer()
                                                 .frame(height: 15)
                                         }
@@ -102,26 +112,27 @@ struct ReservationView: View {
                                 .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                                 .onTapGesture {
                                     path.append(.info)
+                                    groupClickIndex = index
                                     showTabBar(false)
                                 }
                             }
                             
                         }
                         
-                        Text("AAAA")
-                            .font(.body)
-                            .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255).opacity(1))
-                            .underline()
-                            .padding(.top,20)
-                            .padding(.bottom,30)
+//                        Text("AAAA")
+//                            .font(.body)
+//                            .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255).opacity(1))
+//                            .underline()
+//                            .padding(.top,20)
+//                            .padding(.bottom,30)
                         
                         //<-----我的預約----->
                         let itemWidth: CGFloat = 280
                         let spacing: CGFloat = 20
                         let sidePadding: CGFloat = 20
-                        let totalItems =  3
+                        
                         HStack {
-                            Text("我的預約(3)")
+                            Text("我的預約(\(reservationList.count))")
                                 .font(.body)
                                 .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255).opacity(1))
                             Spacer()
@@ -132,13 +143,13 @@ struct ReservationView: View {
                         GeometryReader { geometry in
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(spacing: spacing) {
-                                    ForEach(0..<totalItems, id: \.self) { index in
+                                    ForEach(0..<reservationList.count, id: \.self) { index in
                                         VStack {
                                             Spacer()
                                                 .frame(height:30)
                                                 
                                             HStack {
-                                                Text("2025/12/13 (二) 10:30")
+                                                Text("\(reservationList[index].date ?? "") \(reservationList[index].start_time ?? "")")
                                                     .foregroundStyle(.white)
                                                     .padding(.leading,20)
                                                 Spacer()
@@ -147,7 +158,7 @@ struct ReservationView: View {
                                                 Image("ChargingStation 1")
                                                     .foregroundStyle(Color.white)
                                                     .padding(.leading,20)
-                                                Text("XXXXXX")
+                                                Text("\(reservationList[index].group_name ?? "") \(reservationList[index].space_name ?? "")")
                                                     .foregroundStyle(.white)
                                                 Spacer()
                                             }
@@ -155,19 +166,19 @@ struct ReservationView: View {
                                                 Image("Alarm")
                                                     .foregroundStyle(Color.white)
                                                     .padding(.leading,20)
-                                                Text("XXXXXX")
+                                                Text("\(calculateDuration(start: reservationList[index].start_time ?? "", end: reservationList[index].end_time ?? "") ?? "")")
                                                     .foregroundStyle(.white)
                                                 Spacer()
                                             }.padding(.bottom,10)
                                             
                                             HStack {
-                                                Text("詳情")
+                                                Text("Detail")
                                                     .foregroundStyle(.white)
                                                     .padding(.leading,20)
                                                     .underline()
                                                 Image("CaretRight_s")
                                                 Spacer()
-                                                Text("1")
+                                                Text("\(index + 1)")
                                                     .font(.system(size: 50))
                                                     .bold()
                                                 Spacer()
@@ -189,14 +200,15 @@ struct ReservationView: View {
                                         .cornerRadius(30)
                                         .onTapGesture {
                                             goNextReservationDetailPage = true
+                                            clickIndex = index
                                             showTabBar(false)
                                         }
                                     }
                                 }
                                 .padding(.leading, currentIndex == 0 ? sidePadding :
-                                            currentIndex == totalItems - 1 ? geometry.size.width - itemWidth - sidePadding :
+                                            currentIndex == reservationList.count - 1 ? geometry.size.width - itemWidth - sidePadding :
                                             sidePadding)
-                                .padding(.trailing, currentIndex == totalItems - 1 ? sidePadding : 60)
+                                .padding(.trailing, currentIndex == reservationList.count - 1 ? sidePadding : 60)
                             }
                             .content.offset(x: -CGFloat(currentIndex) * (itemWidth + spacing))
                             .animation(.spring(response: 0.4, dampingFraction: 0.75), value: currentIndex)
@@ -205,7 +217,7 @@ struct ReservationView: View {
                                     .onEnded { value in
                                         let offset = value.translation.width
                                         let newIndex = offset > 50 ? max(currentIndex - 1, 0) :
-                                        offset < -50 ? min(currentIndex + 1, totalItems - 1) :
+                                        offset < -50 ? min(currentIndex + 1, reservationList.count - 1) :
                                         currentIndex
                                         currentIndex = newIndex
                                     }
@@ -225,45 +237,67 @@ struct ReservationView: View {
                         .padding(.top,30)
                         .padding(.bottom,15)
                         
-                        ForEach (0..<5, id: \.self) { index in
-                            HStack {
-                                Spacer()
-                                    .frame(width: 20)
-                                Text("2024-02-16 14:24:41")
-                                    .foregroundStyle(.white)
-                                    .font(.callout)
-                                Spacer()
-                            }
-                            ZStack {
-                                RoundedRectangle(cornerRadius: 6)
-                                    .fill(grayColorHalfOpacity)
-                                    .frame(height: 80)
+                        ForEach (0..<reservationHistory.count, id: \.self) { index in
+                            if reservationHistory.count - 1 == index {
+                                //為了達到最後一則訊息不會被tab bar擋住，製作一筆空白資料，用黑色底
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 20)
+                                        .fill(Color.clear)
+                                        .frame(height: 80)
+                                }
+                                .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
+                                
+                            }else{
                                 HStack {
                                     Spacer()
-                                        .frame(width: 30)
-                                    Image("CheckCircle")
+                                        .frame(width: 20)
+                                    Text("\(reservationHistory[index].date ?? "") \(reservationHistory[index].start_time ?? "")")
+                                        .foregroundStyle(.white)
+                                        .font(.callout)
                                     Spacer()
-                                        .frame(width : 10)
-                                    Text("自動儲值機")
-                                        .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
-                                        .font(.title3)
-                                    Spacer()
-                                        
-                                    Text("$1000")
-                                        .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
-                                        .font(.title3)
-                                    
-                                    Spacer()
-                                        .frame(width : 20)
-                                    Image("CaretRight")
-                                    Spacer()
-                                        .frame(width : 20)
                                 }
-                            }
-                            .padding(EdgeInsets(top: 0, leading: 20, bottom: 5, trailing: 20))
-                            .onTapGesture {
-                                goNextReservationRecordsDetailPage = true
-                                showTabBar(false)
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 6)
+                                        .fill(grayColorHalfOpacity)
+                                        .frame(height: 80)
+                                    HStack {
+                                        Spacer()
+                                            .frame(width: 30)
+                                        
+                                        switch reservationHistory[index].status ?? 0 {
+                                        case 2:
+                                            Image("XCircle")
+                                        case 3:
+                                            Image("MinusCircle")
+                                        case 4:
+                                            Image("CheckCircle")
+                                        default:
+                                            Image("CheckCircle")
+                                        }
+                                        Spacer()
+                                            .frame(width : 10)
+                                        Text(reservationHistory[index].status_name ?? "")
+                                            .foregroundStyle(reservationHistory[index].status == 2 ? Color(red: 245/255, green: 84/255, blue: 84/255) : Color(red: 196/255, green: 196/255, blue: 196/255))
+                                            .font(.title3)
+                                        Spacer()
+                                            
+                                        Text("\(calculateDuration(start: reservationHistory[index].start_time ?? "", end: reservationHistory[index].end_time ?? "") ?? "")")
+                                            .foregroundStyle(reservationHistory[index].status == 2 ? Color(red: 245/255, green: 84/255, blue: 84/255) : Color(red: 196/255, green: 196/255, blue: 196/255))
+                                            .font(.title3)
+                                        
+                                        Spacer()
+                                            .frame(width : 10)
+                                        Image("CaretRight")
+                                        Spacer()
+                                            .frame(width : 20)
+                                    }
+                                }
+                                .padding(EdgeInsets(top: 0, leading: 20, bottom: 5, trailing: 20))
+                                .onTapGesture {
+                                    goNextReservationHistoryDetailPage = true
+                                    historyClickIndex = index
+                                    showTabBar(false)
+                                }
                             }
                         }
                     }
@@ -275,34 +309,42 @@ struct ReservationView: View {
                     }
                 }
                 .onAppear {
-                    Task {
-                        
-                    }
+                    fetchReservationData()
                 }
                 .navigationDestination(isPresented: $goReservationPage) {
                     
                 }
                 .navigationDestination(isPresented: $goNextReservationDetailPage) {
-                    ReservationDetailView(dismissAction: {
-                        showTabBar(true) //顯示TabBar
-                    })
+                    if clickIndex != -1 {
+                        ReservationDetailView(detail: reservationList[clickIndex] ,dismissAction: {
+                            showTabBar(true) //顯示TabBar
+                            clickIndex = -1
+                        })
+                    }
                 }
                 .navigationDestination(for: reservationPage.self) { page in
                     switch page {
                     case .info:
-                        ReservationInfoView(path: $path)
+                        if groupClickIndex != -1 {
+                            ReservationInfoView(spaceDetail: groupedSpaces[groupClickIndex].space, path: $path)
+                        }
                     case .date:
-                        ReservationSelectDateView(path: $path)
-                    case .time:
-                        ReservationSelectTimeView(path: $path)
-                    case .confirm:
-                        ConfirmReservation(path: $path)
+                        if groupClickIndex != -1 {
+                            ReservationSelectDateView(spaceDetail: groupedSpaces[groupClickIndex].space, path: $path)
+                        }
+                    case .time(let selectedDate, let selectSpaceID, let selectMinDuration, let selectMaxDuration):
+                        ReservationSelectTimeView(selectSpaceID: selectSpaceID, selectDateTime: selectedDate, minDurationMinutes: selectMinDuration, maxDurationMinutes: selectMaxDuration, path: $path)
+                    case .confirm(let startDate, let startTime, let endDate, let endTime, let totalTime, let spaceID, let groupName):
+                        ConfirmReservation(startDate: startDate, startTime: startTime, endDate: endDate, endTime: endTime, totalTime: totalTime , spaceID: spaceID, groupName: groupName, path: $path)
                     }
                 }
-                .navigationDestination(isPresented: $goNextReservationRecordsDetailPage) {
-                    ReservationRecordsDetailView(dismissAction: {
-                        showTabBar(true) //顯示TabBar
-                    })
+                .navigationDestination(isPresented: $goNextReservationHistoryDetailPage) {
+                    if historyClickIndex != -1 {
+                        ReservationHistoryDetailView(detail: reservationHistory[historyClickIndex],dismissAction: {
+                            showTabBar(true) //顯示TabBar
+                        })
+                    }
+                    
                 }
 
             }
@@ -317,6 +359,140 @@ struct ReservationView: View {
             }
             .animation(.easeInOut, value: showAlertView)
         }
+    }
+    
+    fileprivate func fetchReservationData() {
+        Task {
+            // <-----我的車位----->
+            let spaceResult = await rModel.fetchMyParkingSpaceList()
+            if spaceResult.isLogout {
+                // true -> Refresh Token 過期 -> 重新登入
+                let aRtoken = authManager.getRefreshToken() ?? ""
+                let aEmail = authManager.getUserName() ?? ""
+                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                showAlertView = true
+                showAlertViewMsg = spaceResult.message
+                // 1.5秒後自動關閉
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    withAnimation {
+                        showAlertView = false
+                        session.logout()
+                    }
+                }
+            }else{
+                if spaceResult.isSuccess == true {
+                    var groupedSpaceResult: [GroupedSpace] = []
+                    //案場
+                    let groupArrar = spaceResult.myParkingSpaceData?.groups ?? []
+                    if groupArrar.count > 0 {
+                        
+                        for group in groupArrar {
+                            let groupName = group.group_name ?? ""
+                            let spaces = group.spaces ?? []
+                            
+                            for space in spaces {
+                                groupedSpaceResult.append(GroupedSpace(groupName: groupName, space: space))
+                            }
+                        }
+                        groupedSpaces = groupedSpaceResult
+                        
+                    }
+                }else{
+                    showAlertView = true
+                    showAlertViewMsg = spaceResult.message
+                    // 1.5秒後自動關閉
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        withAnimation {
+                            showAlertView = false
+                        }
+                    }
+                }
+            }
+            
+            
+            // <-----我的預約----->
+            let result = await rModel.fetchMyReservationList()
+            if result.isLogout {
+                // true -> Refresh Token 過期 -> 重新登入
+                let aRtoken = authManager.getRefreshToken() ?? ""
+                let aEmail = authManager.getUserName() ?? ""
+                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                showAlertView = true
+                showAlertViewMsg = result.message
+                // 1.5秒後自動關閉
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    withAnimation {
+                        showAlertView = false
+                        session.logout()
+                    }
+                }
+            }else{
+                if result.isSuccess == true {
+                    reservationList = result.reservationListData?.reservations ?? []
+                    currentIndex = 0
+                }else{
+                    showAlertView = true
+                    showAlertViewMsg = result.message
+                    // 1.5秒後自動關閉
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        withAnimation {
+                            showAlertView = false
+                        }
+                    }
+                }
+            }
+            
+            // <-----預約紀錄----->
+            let historyResult = await hModel.fetchReservationHistory()
+            if historyResult.isLogout {
+                // true -> Refresh Token 過期 -> 重新登入
+                let aRtoken = authManager.getRefreshToken() ?? ""
+                let aEmail = authManager.getUserName() ?? ""
+                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                showAlertView = true
+                showAlertViewMsg = historyResult.message
+                // 1.5秒後自動關閉
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    withAnimation {
+                        showAlertView = false
+                        session.logout()
+                    }
+                }
+            }else{
+                if historyResult.isSuccess == true {
+                    reservationHistory = historyResult.reservationHistoryData?.reservations ?? []
+                    //為了達到最後一則訊息不會被tab bar擋住，製作一筆空白資料
+                    reservationHistory.append(ReservationsData(reservation_id: -1,space_id: 0,space_name: "",group_name: "",date:  "",start_time: "", end_time: "", status: -1,status_name: "",rate_period: "",rate_period_name: "" ))
+                }else{
+                    showAlertView = true
+                    showAlertViewMsg = historyResult.message
+                    // 1.5秒後自動關閉
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        withAnimation {
+                            showAlertView = false
+                        }
+                    }
+                }
+            }
+
+        }
+    }
+
+    //計算時間
+    fileprivate func calculateDuration(start: String, end: String) -> String? {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm"
+        
+        guard let startDate = formatter.date(from: start),
+              let endDate = formatter.date(from: end) else { return nil }
+        
+        var diff = endDate.timeIntervalSince(startDate)
+        if diff < 0 { diff += 86400 } // 跨午夜處理
+        
+        let hours = Int(diff) / 3600
+        let minutes = (Int(diff) % 3600) / 60
+        
+        return "\(hours) 小時 \(minutes) 分鐘"
     }
 }
 
