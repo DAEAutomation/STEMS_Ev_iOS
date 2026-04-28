@@ -1906,7 +1906,7 @@ struct HomeInfoView: View {
                         HStack (alignment: .lastTextBaseline){
                             Spacer()
                                 .frame(width: 25)
-                            Text(processAmount(valueString: hModel.computeEstimatedAmount(rate: hModel.rateValue, meterUse: hModel.meterUseValue)))
+                            Text(hModel.estimatedFee)
                                 .foregroundStyle(.white)
                                 .font(.largeTitle)
                             Spacer()

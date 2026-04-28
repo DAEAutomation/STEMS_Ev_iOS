@@ -22,6 +22,8 @@ class HomeInfoViewModel: ObservableObject {
     @Published var chagerStartTime: Date?
     @Published var isRunning = false
     @Published var mqttInitError: String = ""
+    @Published var estimatedFee: String = ""
+    @Published var reservationEnabled: String = ""
     
     @Published var complete_message: String = ""
     @Published var complete_startDate: String = ""
@@ -59,8 +61,10 @@ class HomeInfoViewModel: ObservableObject {
     
     func mqttConnect() {
         do {
+            // 已連線就不重複連
+            if MqttManager.shared.mqtt?.connState == .connected { return }
             try MqttManager.shared.connectToServer()
-        }catch{
+        } catch {
             print("connect to mqtt server error")
         }
     }
@@ -211,6 +215,8 @@ class HomeInfoViewModel: ObservableObject {
               let meterUse = userInfo["meter_use"] as? String,
               let rate = userInfo["rate"] as? String,
               let chagerTimestamp = userInfo["charging_timestamp"] as? String,
+              let reservation_Enabled = userInfo["reservation_enabled"] as? String,
+              let estimated_Fee = userInfo["estimated_fee"] as? String,
               let chargingStartTime = userInfo["charging_startTime"] as? String,
               let chargingEndTime = userInfo["charging_endTime"] as? String,
               let duration = userInfo["duration"] as? String,
@@ -228,6 +234,8 @@ class HomeInfoViewModel: ObservableObject {
         rateValue = rate
         chagerStartTimeStr = chagerTimestamp
         setStartTimeFromString(dateTimme: chagerTimestamp)
+        reservationEnabled = reservation_Enabled
+        estimatedFee = estimated_Fee
         
         complete_message = chargingComplete
         complete_startDate = chargingStartTime
