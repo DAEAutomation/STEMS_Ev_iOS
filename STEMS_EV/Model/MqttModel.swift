@@ -39,6 +39,9 @@ struct ChargerMode: Codable {
     var meter_use: String?
     var rate: String?
     var charging_timestamp: String?
+    var reservation_enabled: String?
+    var estimated_fee: String?
+    var is_waitlist_charging: String?
 }
 
 struct ChargerDoneData: Codable {

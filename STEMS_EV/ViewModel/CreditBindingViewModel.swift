@@ -40,8 +40,10 @@ class CreditBindingViewModel: ObservableObject {
     
     func mqttConnect() {
         do {
+            // 已連線就不重複連
+            if MqttManager.shared.mqtt?.connState == .connected { return }
             try MqttManager.shared.connectToServer()
-        }catch{
+        } catch {
             print("connect to mqtt server error")
         }
     }

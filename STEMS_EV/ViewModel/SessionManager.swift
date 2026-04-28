@@ -29,7 +29,7 @@ class SessionManager: ObservableObject {
             isCheckingAuth = false  // 檢查完成
         }
         //重置選擇裝置flag(每次啟動時)
-        UserDefaults.EvInfo.save(value: false, forKey: .E11)
+//        UserDefaults.EvInfo.save(value: false, forKey: .E11)
     }
 
     func login() {
