@@ -420,6 +420,56 @@ struct ReservationHistoryView: View {
         .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
     }
     
+    //MARK: - Assistant Methods
+    
+    fileprivate func fetchReservationRoleData() {
+        Task {
+            let result = await rModel.fetchAvailableDates(aSpaceID: spaceDetail?.space_id ?? 0)
+            if result.isLogout {
+                // true -> Refresh Token 過期 -> 重新登入
+                let aRtoken = authManager.getRefreshToken() ?? ""
+                let aEmail = authManager.getUserName() ?? ""
+                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                showAlertView = true
+                showAlertViewMsg = result.message
+                // 1.5秒後自動關閉
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    withAnimation {
+                        showAlertView = false
+                        session.logout()
+                    }
+                }
+            }else{
+                if result.isSuccess == true {
+                    
+                    let minDateSt: String = result.availableDatesData?.min_date ?? ""
+                    let maxDateSt: String = result.availableDatesData?.max_date ?? ""
+                    let formatter = DateFormatter()
+                    formatter.dateFormat = "yyyy-MM-dd"
+
+                    let minD = formatter.date(from: minDateSt) ?? Date()
+                    let maxD = formatter.date(from: maxDateSt) ?? Date()
+                    minDate = minD
+                    maxDate = maxD
+                    selectedDate = minD
+                    displayMonth = minD
+                    selectMinDurationMinutes = result.availableDatesData?.min_duration_minutes ?? 0
+                    selectMaxDurationMinutes = result.availableDatesData?.max_duration_minutes ?? 0
+                    
+                }else{
+                    showAlertView = true
+                    showAlertViewMsg = result.message
+                    // 1.5秒後自動關閉
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        withAnimation {
+                            showAlertView = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
     //計算時間
     fileprivate func calculateDuration(start: String, end: String) -> String? {
         let formatter = DateFormatter()

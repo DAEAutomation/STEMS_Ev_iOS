@@ -7,25 +7,45 @@
 
 import SwiftUI
 
-enum Tab_basic {
-    case home
-    case notification
-    case function
-}
-
-enum Tab_advanced {
+enum AppTab: Hashable {
     case home
     case reservation
     case notification
     case function
-}
 
+    var title: String {
+        switch self {
+        case .home:         return "Home".localized()
+        case .reservation:  return "Reservation".localized()
+        case .notification: return "Notification".localized()
+        case .function:     return "More".localized()
+        }
+    }
+
+    var iconLight: String {
+        switch self {
+        case .home:         return "BatteryChargingVertical_ligh"
+        case .reservation:  return "CalendarCheck_ligh"
+        case .notification: return "BellRinging_ligh"
+        case .function:     return "DotsThreeCircle_ligh"
+        }
+    }
+
+    var iconDark: String {
+        switch self {
+        case .home:         return "BatteryChargingVertical_dark"
+        case .reservation:  return "CalendarCheck_dark"
+        case .notification: return "BellRinging_dark"
+        case .function:     return "DotsThreeCircle_dark"
+        }
+    }
+}
 
 struct MainTabView: View {
     @StateObject private var pModel = PlanViewModel()
-    @State private var selectedTab_basic: Tab_basic = .home
-    @State private var selectedTab_advanced: Tab_advanced = .home
+    @State private var selectedTab: AppTab = .home
     @State private var planLevel: PlansItem = .unknow
+    @State private var isReservationEnabled: Bool = false
     @State private var isShowTabBar: Bool = true
     @State var isTabBarHidden: Bool = false
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
@@ -33,142 +53,58 @@ struct MainTabView: View {
         horizontalSizeClass == .regular
     }
     var onLogout: (() -> Void)?   // callback
+
+    private var availableTabs: [AppTab] {
+        var tabs: [AppTab] = [.home]
+        if planLevel == .advanced && isReservationEnabled {
+            tabs.append(.reservation)
+        }
+        tabs.append(contentsOf: [.notification, .function])
+        return tabs
+    }
+
+    private var sideMargin: CGFloat {
+        if isIPad { return 250 }
+        return availableTabs.count >= 4 ? 40 : 60
+    }
+
     var body: some View {
         ZStack {
-            
-            switch planLevel {
-            case .unknow:
-                // 顯示不同畫面
-                switch selectedTab_basic {
-                case .home:
-                    HomeInfoView { value in
-                        isShowTabBar = value
-                    }
-                case .notification:
-                    NotificationView{ value in
-                        isShowTabBar = value
-                    }
-                case .function:
-                    FunctionInfoView{ value in
-                        isShowTabBar = value
-                    } onLogout: {
-                        onLogout?()
-                    } onNavigateToReservation: {
-                        
-                    }
+            // 主畫面
+            switch selectedTab {
+            case .home:
+                HomeInfoView { value in
+                    isShowTabBar = value
+                } onReservationEnabledChange: { value in
+                    isReservationEnabled = value
                 }
-                
-                // 自定義 Tab Bar
-                VStack {
-                    Spacer()
-                    switch selectedTab_basic {
-                    case .home:
-                        if isShowTabBar {
-                            homePage_basic()
-                        }
-                        
-                    case .notification:
-                        if isShowTabBar {
-                            notificationPage_basic()
-                        }
-                        
-                    case .function:
-                        if isShowTabBar {
-                            functionPage_basic()
-                        }
-                    }
+            case .reservation:
+                ReservationView { value in
+                    isShowTabBar = value
                 }
-            case .bassic:
-                // 顯示不同畫面
-                switch selectedTab_basic {
-                case .home:
-                    HomeInfoView { value in
-                        isShowTabBar = value
-                    }
-                case .notification:
-                    NotificationView{ value in
-                        isShowTabBar = value
-                    }
-                case .function:
-                    FunctionInfoView{ value in
-                        isShowTabBar = value
-                    } onLogout: {
-                        onLogout?()
-                    } onNavigateToReservation: {
-                        
-                    }
+            case .notification:
+                NotificationView { value in
+                    isShowTabBar = value
                 }
-                
-                // 自定義 Tab Bar
-                VStack {
-                    Spacer()
-                    switch selectedTab_basic {
-                    case .home:
-                        if isShowTabBar {
-                            homePage_basic()
-                        }
-                        
-                    case .notification:
-                        if isShowTabBar {
-                            notificationPage_basic()
-                        }
-                        
-                    case .function:
-                        if isShowTabBar {
-                            functionPage_basic()
-                        }
-                    }
-                }
-            case .advanced:
-                // 顯示不同畫面
-                switch selectedTab_advanced {
-                case .home:
-                    HomeInfoView { value in
-                        isShowTabBar = value
-                    }
-                case .reservation:
-                    ReservationView{ value in
-                        isShowTabBar = value
-                    }
-                case .notification:
-                    NotificationView { value in
-                        isShowTabBar = value
-                    }
-                case .function:
-                    FunctionInfoView{ value in
-                        isShowTabBar = value
-                    } onLogout: {
-                        onLogout?()
-                    } onNavigateToReservation: {
-                        // 切換到 reservation tab
-                        selectedTab_advanced = .reservation
-                    }
-                }
-                
-                // 自定義 Tab Bar
-                VStack {
-                    Spacer()
-                    switch selectedTab_advanced {
-                    case .home:
-                        if isShowTabBar {
-                            homePage_advanced()
-                        }
-                    case .reservation:
-                        if isShowTabBar {
-                            reservationPage_advanced()
-                        }
-                    case .notification:
-                        if isShowTabBar {
-                            notificationPage_advanced()
-                        }
-                    case .function:
-                        if isShowTabBar {
-                            functionPage_advanced()
-                        }
+            case .function:
+                FunctionInfoView { value in
+                    isShowTabBar = value
+                } onLogout: {
+                    onLogout?()
+                } onNavigateToReservation: {
+                    if availableTabs.contains(.reservation) {
+                        selectedTab = .reservation
                     }
                 }
             }
-           
+
+            // 自定義 Tab Bar
+            if isShowTabBar {
+                VStack {
+                    Spacer()
+                    tabBar()
+                }
+            }
         }
         .background(Color.clear)
         .onAppear {
@@ -176,80 +112,26 @@ struct MainTabView: View {
                 let result = await pModel.planData()
                 if result.isSuccess {
                     self.planLevel = PlansItem(rawValue: result.plansInfo?.level ?? 0) ?? .unknow
-                }else{
+                } else {
                     self.planLevel = .unknow
                 }
             }
         }
-        
-    }
-    
-    //MARK: - Subviews
-
-    //基本方案
-    
-    fileprivate func homePage_basic() -> some View {
-        HStack {
-            Spacer()
-                .frame(width: isIPad ? 250 : 60)
-            
-            ZStack {
-                Spacer()
-                RoundedRectangle(cornerRadius: 60)
-                    .fill(Color(red: 146/255, green: 146/255, blue: 146/255).opacity(0.3))
-                    .background {
-                        RoundedRectangle(cornerRadius: 60)
-                            .fill(.ultraThinMaterial)
-                            .opacity(0.95)
-                    }
-                    .frame(height: 60)
-
-                HStack {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 60)
-                            .fill(Color(red: 217/255, green: 217/255, blue: 217/255).opacity(1))
-                            .frame(height: 50)
-                        HStack {
-                            Image("BatteryChargingVertical_dark")
-                            Text("Home")
-                                .foregroundColor(.black)
-                                .font(.callout)
-                                .bold()
-                        }
-                    }
-                    .onTapGesture {
-                        selectedTab_basic = .home
-                    }
-                    Spacer().frame(width: 20)
-                    Button(action: {
-                        selectedTab_basic = .notification
-                    }, label: {
-                        Image("BellRinging_ligh")
-                    })
-                    Spacer().frame(width: 20)
-                    Button(action: {
-                        selectedTab_basic = .function
-                    }, label: {
-                        Image("DotsThreeCircle_ligh")
-                    })
-                    Spacer()
-                        .frame(width: 10)
-                }
-                .padding(10)
-                
+        .onChange(of: availableTabs) { newTabs in
+            if !newTabs.contains(selectedTab) {
+                selectedTab = .home
             }
-            Spacer()
-                .frame(width: isIPad ? 250 : 60)
         }
     }
-    
-    fileprivate func notificationPage_basic() -> some View {
+
+    //MARK: - Tab Bar
+
+    @ViewBuilder
+    private func tabBar() -> some View {
         HStack {
-            Spacer()
-                .frame(width: isIPad ? 250 : 60)
-            
+            Spacer().frame(width: sideMargin)
+
             ZStack {
-                Spacer()
                 RoundedRectangle(cornerRadius: 60)
                     .fill(Color(red: 146/255, green: 146/255, blue: 146/255).opacity(0.3))
                     .background {
@@ -260,350 +142,45 @@ struct MainTabView: View {
                     .frame(height: 60)
 
                 HStack {
-                    Spacer()
-                        .frame(width: 10)
-                    Button(action: {
-                        selectedTab_basic = .home
-                    }, label: {
-                        Image("BatteryChargingVertical_ligh")
-                    })
-                    Spacer().frame(width: 20)
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 60)
-                            .fill(Color(red: 217/255, green: 217/255, blue: 217/255).opacity(1))
-                            .frame(height: 50)
-                        HStack {
-                            Image("BellRinging_dark")
-                            Text("Notification")
-                                .foregroundColor(.black)
-                                .font(.callout)
-                                .bold()
+                    ForEach(Array(availableTabs.enumerated()), id: \.element) { index, tab in
+                        tabItem(tab)
+                        if index < availableTabs.count - 1 {
+                            Spacer().frame(width: 20)
                         }
                     }
-                    .onTapGesture {
-                        selectedTab_basic = .notification
-                    }
-                    Spacer().frame(width: 20)
-                    Button(action: {
-                        selectedTab_basic = .function
-                    }, label: {
-                        Image("DotsThreeCircle_ligh")
-                    })
-                    Spacer()
-                        .frame(width: 10)
                 }
                 .padding(10)
-                
             }
-            Spacer()
-                .frame(width: isIPad ? 250 : 60)
+
+            Spacer().frame(width: sideMargin)
         }
     }
-    
-    fileprivate func functionPage_basic() -> some View {
-        HStack {
-            Spacer()
-                .frame(width: isIPad ? 250 : 60)
-            
-            ZStack {
-                Spacer()
-                RoundedRectangle(cornerRadius: 60)
-                    .fill(Color(red: 146/255, green: 146/255, blue: 146/255).opacity(0.3))
-                    .background {
-                        RoundedRectangle(cornerRadius: 60)
-                            .fill(.ultraThinMaterial)
-                            .opacity(0.95)
-                    }
-                    .frame(height: 60)
 
-                HStack {
-                    Spacer()
-                        .frame(width: 10)
-                    Button(action: {
-                        selectedTab_basic = .home
-                    }, label: {
-                        Image("BatteryChargingVertical_ligh")
-                    })
-                    Spacer().frame(width: 20)
-                    Button(action: {
-                        selectedTab_basic = .notification
-                    }, label: {
-                        Image("BellRinging_ligh")
-                    })
-                    Spacer().frame(width: 20)
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 60)
-                            .fill(Color(red: 217/255, green: 217/255, blue: 217/255).opacity(1))
-                            .frame(height: 50)
-                        HStack {
-                            Image("DotsThreeCircle_dark")
-                            Text("More")
-                                .foregroundColor(.black)
-                                .font(.callout)
-                                .bold()
-                        }
-                    }
-                    .onTapGesture {
-                        selectedTab_basic = .function
-                    }
-                    
-                }
-                .padding(10)
-                
-            }
-            Spacer()
-                .frame(width: isIPad ? 250 : 60)
-        }
-    }
-    
-    
-    //進階方案
-    
-    fileprivate func homePage_advanced() -> some View {
-        HStack {
-            Spacer()
-                .frame(width: isIPad ? 250 : 40)
-            
+    @ViewBuilder
+    private func tabItem(_ tab: AppTab) -> some View {
+        if selectedTab == tab {
             ZStack {
-                Spacer()
                 RoundedRectangle(cornerRadius: 60)
-                    .fill(Color(red: 146/255, green: 146/255, blue: 146/255).opacity(0.3))
-                    .background {
-                        RoundedRectangle(cornerRadius: 60)
-                            .fill(.ultraThinMaterial)
-                            .opacity(0.95)
-                    }
-                    .frame(height: 60)
-
+                    .fill(Color(red: 217/255, green: 217/255, blue: 217/255).opacity(1))
+                    .frame(height: 50)
                 HStack {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 60)
-                            .fill(Color(red: 217/255, green: 217/255, blue: 217/255).opacity(1))
-                            .frame(height: 50)
-                        HStack {
-                            Image("BatteryChargingVertical_dark")
-                            Text("Home")
-                                .foregroundColor(.black)
-                                .font(.callout)
-                                .bold()
-                        }
-                    }
-                    .onTapGesture {
-                        selectedTab_advanced = .home
-                    }
-                    Spacer().frame(width: 20)
-                    Button(action: {
-                        selectedTab_advanced = .reservation
-                    }, label: {
-                        Image("CalendarCheck_ligh")
-                    })
-                    Spacer().frame(width: 20)
-                    Button(action: {
-                        selectedTab_advanced = .notification
-                    }, label: {
-                        Image("BellRinging_ligh")
-                    })
-                    Spacer().frame(width: 20)
-                    Button(action: {
-                        selectedTab_advanced = .function
-                    }, label: {
-                        Image("DotsThreeCircle_ligh")
-                    })
-                    Spacer()
-                        .frame(width: 10)
+                    Image(tab.iconDark)
+                    Text(tab.title)
+                        .foregroundColor(.black)
+                        .font(.callout)
+                        .bold()
                 }
-                .padding(10)
-                
+                .padding(.horizontal, 12)
             }
-            Spacer()
-                .frame(width: isIPad ? 250 : 40)
-        }
-    }
-    
-    fileprivate func reservationPage_advanced() -> some View {
-        HStack {
-            Spacer()
-                .frame(width: isIPad ? 250 : 40)
-            
-            ZStack {
-                Spacer()
-                RoundedRectangle(cornerRadius: 60)
-                    .fill(Color(red: 146/255, green: 146/255, blue: 146/255).opacity(0.3))
-                    .background {
-                        RoundedRectangle(cornerRadius: 60)
-                            .fill(.ultraThinMaterial)
-                            .opacity(0.95)
-                    }
-                    .frame(height: 60)
-
-                HStack {
-                    
-                    Button(action: {
-                        selectedTab_advanced = .home
-                    }, label: {
-                        Image("BatteryChargingVertical_ligh")
-                    })
-                    Spacer().frame(width: 20)
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 60)
-                            .fill(Color(red: 217/255, green: 217/255, blue: 217/255).opacity(1))
-                            .frame(height: 50)
-                        HStack {
-                            Image("CalendarCheck_dark")
-                            Text("Reservation")
-                                .foregroundColor(.black)
-                                .font(.callout)
-                                .bold()
-                        }
-                    }
-                    .onTapGesture {
-                        selectedTab_advanced = .reservation
-                    }
-                    Spacer().frame(width: 20)
-                    Button(action: {
-                        selectedTab_advanced = .notification
-                    }, label: {
-                        Image("BellRinging_ligh")
-                    })
-                    Spacer().frame(width: 20)
-                    Button(action: {
-                        selectedTab_advanced = .function
-                    }, label: {
-                        Image("DotsThreeCircle_ligh")
-                    })
-                    Spacer()
-                        .frame(width: 10)
-                }
-                .padding(10)
-                
+            .onTapGesture {
+                selectedTab = tab
             }
-            Spacer()
-                .frame(width: isIPad ? 250 : 40)
-        }
-    }
-    
-    fileprivate func notificationPage_advanced() -> some View {
-        HStack {
-            Spacer()
-                .frame(width: isIPad ? 250 : 40)
-            
-            ZStack {
-                Spacer()
-                RoundedRectangle(cornerRadius: 60)
-                    .fill(Color(red: 146/255, green: 146/255, blue: 146/255).opacity(0.3))
-                    .background {
-                        RoundedRectangle(cornerRadius: 60)
-                            .fill(.ultraThinMaterial)
-                            .opacity(0.95)
-                    }
-                    .frame(height: 60)
-
-                HStack {
-                    Spacer()
-                        .frame(width: 10)
-                    Button(action: {
-                        selectedTab_advanced = .home
-                    }, label: {
-                        Image("BatteryChargingVertical_ligh")
-                    })
-                    Spacer().frame(width: 20)
-                    Button(action: {
-                        selectedTab_advanced = .reservation
-                    }, label: {
-                        Image("CalendarCheck_ligh")
-                    })
-                    Spacer().frame(width: 20)
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 60)
-                            .fill(Color(red: 217/255, green: 217/255, blue: 217/255).opacity(1))
-                            .frame(height: 50)
-                        HStack {
-                            Image("BellRinging_dark")
-                            Text("Notification")
-                                .foregroundColor(.black)
-                                .font(.callout)
-                                .bold()
-                        }
-                    }
-                    .onTapGesture {
-                        selectedTab_advanced = .notification
-                    }
-                    Spacer().frame(width: 20)
-                    Button(action: {
-                        selectedTab_advanced = .function
-                    }, label: {
-                        Image("DotsThreeCircle_ligh")
-                    })
-                    Spacer()
-                        .frame(width: 10)
-                }
-                .padding(10)
-                
-            }
-            Spacer()
-                .frame(width: isIPad ? 250 : 40)
-        }
-    }
-    
-    fileprivate func functionPage_advanced() -> some View {
-        HStack {
-            Spacer()
-                .frame(width: isIPad ? 250 : 40)
-            
-            ZStack {
-                Spacer()
-                RoundedRectangle(cornerRadius: 60)
-                    .fill(Color(red: 146/255, green: 146/255, blue: 146/255).opacity(0.3))
-                    .background {
-                        RoundedRectangle(cornerRadius: 60)
-                            .fill(.ultraThinMaterial)
-                            .opacity(0.95)
-                    }
-                    .frame(height: 60)
-
-                HStack {
-                    Spacer()
-                        .frame(width: 10)
-                    Button(action: {
-                        selectedTab_advanced = .home
-                    }, label: {
-                        Image("BatteryChargingVertical_ligh")
-                    })
-                    Spacer().frame(width: 20)
-                    Button(action: {
-                        selectedTab_advanced = .reservation
-                    }, label: {
-                        Image("CalendarCheck_ligh")
-                    })
-                    Spacer().frame(width: 20)
-                    Button(action: {
-                        selectedTab_advanced = .notification
-                    }, label: {
-                        Image("BellRinging_ligh")
-                    })
-                    Spacer().frame(width: 20)
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 60)
-                            .fill(Color(red: 217/255, green: 217/255, blue: 217/255).opacity(1))
-                            .frame(height: 50)
-                        HStack {
-                            Image("DotsThreeCircle_dark")
-                            Text("More")
-                                .foregroundColor(.black)
-                                .font(.callout)
-                                .bold()
-                        }
-                    }
-                    .onTapGesture {
-                        selectedTab_advanced = .function
-                    }
-                    
-                }
-                .padding(10)
-                
-            }
-            Spacer()
-                .frame(width: isIPad ? 250 : 40)
+        } else {
+            Button(action: {
+                selectedTab = tab
+            }, label: {
+                Image(tab.iconLight)
+            })
         }
     }
 }
@@ -611,6 +188,3 @@ struct MainTabView: View {
 #Preview {
     MainTabView()
 }
-
-
-

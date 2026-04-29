@@ -32,6 +32,7 @@ public enum DeviceMode: Int {
     case maintenance = 4  // 維護中
     case standby_free = 5 // 待機中-免費模式
     case charging_free = 6 // 充電中-免費模式
+    case charging_byReservation = 7 //預約充電轉跳充電中
 }
 
 public enum ReservationStatus: String {
