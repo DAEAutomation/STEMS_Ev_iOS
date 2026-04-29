@@ -215,14 +215,14 @@ struct RateScheduleOverview: View {
                                 
                             case 1:
                                 Rectangle()
-                                    .fill(Color(red: 192/255, green: 50/255, blue: 50/255))
+                                    .fill(Color(red: 254/255, green: 211/255, blue: 95/255))
                                     .frame(width: 10, height: 10)
                                     .cornerRadius(2)
                                     .frame(width: 60)
                                 
                             case 2:
                                 Rectangle()
-                                    .fill(Color(red: 254/255, green: 211/255, blue: 95/255))
+                                    .fill(Color(red: 192/255, green: 50/255, blue: 50/255))
                                     .frame(width: 10, height: 10)
                                     .cornerRadius(2)
                                     .frame(width: 60)
@@ -246,14 +246,14 @@ struct RateScheduleOverview: View {
                                 
                             case 1:
                                 Rectangle()
-                                    .fill(Color(red: 192/255, green: 50/255, blue: 50/255))
+                                    .fill(Color(red: 254/255, green: 211/255, blue: 95/255))
                                     .frame(width: 10, height: 10)
                                     .cornerRadius(2)
                                     .frame(width: 60)
                                 
                             case 2:
                                 Rectangle()
-                                    .fill(Color(red: 254/255, green: 211/255, blue: 95/255))
+                                    .fill(Color(red: 192/255, green: 50/255, blue: 50/255))
                                     .frame(width: 10, height: 10)
                                     .cornerRadius(2)
                                     .frame(width: 60)
@@ -276,14 +276,14 @@ struct RateScheduleOverview: View {
                                 
                             case 1:
                                 Rectangle()
-                                    .fill(Color(red: 192/255, green: 50/255, blue: 50/255))
+                                    .fill(Color(red: 254/255, green: 211/255, blue: 95/255))
                                     .frame(width: 10, height: 10)
                                     .cornerRadius(2)
                                     .frame(width: 60)
                                 
                             case 2:
                                 Rectangle()
-                                    .fill(Color(red: 254/255, green: 211/255, blue: 95/255))
+                                    .fill(Color(red: 192/255, green: 50/255, blue: 50/255))
                                     .frame(width: 10, height: 10)
                                     .cornerRadius(2)
                                     .frame(width: 60)

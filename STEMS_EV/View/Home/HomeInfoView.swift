@@ -13,6 +13,7 @@ struct HomeInfoView: View {
     @StateObject private var sModel = SettingViewModel()
     @StateObject private var lModel = LoginViewModel()
     @StateObject private var hyModel = HistoryViewModel()
+    @StateObject private var rModel = ReservationViewModel()
  
     @State private var goNextBindingPage = false
     @State private var goNextCreditPage = false
@@ -34,6 +35,10 @@ struct HomeInfoView: View {
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
     @State private var showChargerFinishAlertView: Bool = false
+    
+    @State private var reservationList:[ReservationListDetail] = []
+    @State private var goNextReservationDetailPage = false
+    @State private var path: [reservationPage] = []
 
     @State private var currentStartChagerTime: String = ""
     @State private var currentStartChagerTimeDuration: TimeInterval = 0
@@ -63,7 +68,8 @@ struct HomeInfoView: View {
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
     private let authManager = AuthenticationManager.shared
     let showTabBar: (Bool) -> Void
-    
+    var onReservationEnabledChange: ((Bool) -> Void)? = nil
+
     var isIPad: Bool {
         horizontalSizeClass == .regular
     }
@@ -133,22 +139,31 @@ struct HomeInfoView: View {
                             }
                         }else{
                             if hModel.mode == 0 {
-                                Button(action: {
-                                    Task {
-                                        //判斷生物辨識登入是否使用
-                                        let result = await lModel.checkBiometrics()
-                                        if result.isOK {
-                                            isBiometricsPowerOffShowingBottomSheet = true
-                                            showTabBar(false)
-                                        }else{
-                                            hModel.mqttDisconnect()
-                                            isPasswordPowerOffShowingBottomSheet = true
-                                            showTabBar(false)
-                                        }
+                                if hModel.reservationEnabled == "1" {
+                                    Button(action: {
+                                        
+                                    }) {
+                                        Image("reservation")
                                     }
-                                }) {
-                                    Image("Power")
+                                }else if hModel.reservationEnabled == "0" {
+                                    Button(action: {
+                                        Task {
+                                            //判斷生物辨識登入是否使用
+                                            let result = await lModel.checkBiometrics()
+                                            if result.isOK {
+                                                isBiometricsPowerOffShowingBottomSheet = true
+                                                showTabBar(false)
+                                            }else{
+                                                hModel.mqttDisconnect()
+                                                isPasswordPowerOffShowingBottomSheet = true
+                                                showTabBar(false)
+                                            }
+                                        }
+                                    }) {
+                                        Image("Power")
+                                    }
                                 }
+                                
                             }else if hModel.mode == 1 {
                                 
                                 Button(action: {
@@ -248,6 +263,30 @@ struct HomeInfoView: View {
                         showTabBar(true) //顯示TabBar
                     })
                 }
+                .navigationDestination(isPresented: $goNextReservationDetailPage) {
+                    if goNextReservationDetailPage {
+                        ReservationDetailView(detail: reservationList[0] ,dismissAction: {
+                            showTabBar(true) //顯示TabBar
+                        })
+                    }
+                }
+//                .navigationDestination(for: reservationPage.self) { page in
+//                    switch page {
+//                    case .info:
+//                        if groupClickIndex != -1 {
+//                            ReservationInfoView(spaceDetail: groupedSpaces[groupClickIndex].space, path: $path)
+//                        }
+//                    case .date:
+//                        if groupClickIndex != -1 {
+//                            ReservationSelectDateView(spaceDetail: groupedSpaces[groupClickIndex].space, path: $path)
+//                        }
+//                    case .time(let selectedDate, let selectSpaceID, let selectMinDuration, let selectMaxDuration):
+//                        ReservationSelectTimeView(selectSpaceID: selectSpaceID, selectDateTime: selectedDate, minDurationMinutes: selectMinDuration, maxDurationMinutes: selectMaxDuration, path: $path)
+//                    case .confirm(let startDate, let startTime, let endDate, let endTime, let totalTime, let spaceID, let groupName):
+//                        ConfirmReservation(startDate: startDate, startTime: startTime, endDate: endDate, endTime: endTime, totalTime: totalTime , spaceID: spaceID, groupName: groupName, path: $path)
+//                    }
+//                }
+                
                 //選擇綁定裝置
                 BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(BindDeviceListBottomSheet(devices: devices,title: "MyParkingSpace".localized(),currentSelectDeviceCode: currentSelectDeviceCode, didSelect: { deviceCode,chargerName,macAddress in
                     
@@ -869,41 +908,10 @@ struct HomeInfoView: View {
                                         }
                                     }
                                 }
+                                
                                 // 用量紀錄
-                                let summaryResult = await hyModel.fetchUseSummaryHistory(aDeviceCode: currentSelectDeviceCode)
-                                if summaryResult.isLogout {
-                                    // true -> Refresh Token 過期 -> 重新登入
-                                    let aRtoken = authManager.getRefreshToken() ?? ""
-                                    let aEmail = authManager.getUserName() ?? ""
-                                    _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
-                                    showAlertView = true
-                                    showAlertViewMsg = summaryResult.message
-                                    // 1.5秒後自動關閉
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                        withAnimation {
-                                            showAlertView = false
-                                            session.logout()
-                                        }
-                                    }
-                                }else{
-                                    if summaryResult.isSuccess {
-                                        todayValue = summaryResult.summaryData?.today?.total_kwh ?? ""
-                                        todayAmount = summaryResult.summaryData?.today?.total_amount ?? ""
-                                        yesterdayValue = summaryResult.summaryData?.yesterday?.total_kwh ?? ""
-                                        yesterdayAmount = summaryResult.summaryData?.yesterday?.total_amount ?? ""
-                                        currentMonthValue = summaryResult.summaryData?.current_month?.total_kwh ?? ""
-                                        currentMonthAmount = summaryResult.summaryData?.current_month?.total_amount ?? ""
-                                    }else{
-                                        showAlertView = true
-                                        showAlertViewMsg = summaryResult.message
-                                        // 1.5秒後自動關閉
-                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                            withAnimation {
-                                                showAlertView = false
-                                            }
-                                        }
-                                    }
-                                }
+                                fetchSummaryHistory(deviceCode: currentSelectDeviceCode)
+                                
                             }else{
                                 isScroll = true
                                 isHaveDevice = false
@@ -937,8 +945,14 @@ struct HomeInfoView: View {
                     }else{
                         print("FCM Token 寫入失敗 => \(fcmTokenResult.message)")
                     }
-                    
-                    
+                }
+                fetchReservationData()
+            }
+            .onChange(of: hModel.reservationEnabled) { newValue in
+                if newValue == "1" {
+                    onReservationEnabledChange?(true)
+                } else if newValue == "0" {
+                    onReservationEnabledChange?(false)
                 }
             }
             .onChange(of: hModel.mode) { newValue in
@@ -953,6 +967,7 @@ struct HomeInfoView: View {
                     completeFee = hModel.complete_fee
                     showChargerFinishAlertView = true
                     finishChargerFlag = false
+                    fetchSummaryHistory(deviceCode: currentSelectDeviceCode)
                 }
                 
                 
@@ -1189,6 +1204,61 @@ struct HomeInfoView: View {
                     }
                     Spacer()
                         .frame(height: 50)
+                    
+                    // <-----預約資訊(判斷是否有預約)----->
+                    if hModel.reservationEnabled == "1" {
+                        if reservationList.count != 0 {
+                            HStack {
+                                Spacer()
+                                    .frame(width: 20)
+                                Text("下一個預約時間")
+                                    .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
+                                Spacer()
+                            }
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 20)
+                                    .fill(LinearGradient(
+                                        gradient: Gradient(colors: [
+                                            Color(red: 98/255, green: 86/255, blue: 228/255).opacity(0.5),Color(red:  62/255, green: 162/255, blue: 192/255).opacity(0.5)
+                                            
+                                        ]),
+                                        startPoint: .leading,
+                                        endPoint: .trailing
+                                    ))
+                                    .frame(height: 90)
+                                HStack {
+                                    Spacer()
+                                        .frame(width: 30)
+                                    VStack (alignment: .leading){
+                                        Spacer()
+                                            .frame(height: 15)
+                                        Text("\(reservationList[0].date ?? "") \(reservationList[0].start_time ?? "")")
+                                            .font(.body)
+                                            .foregroundStyle(Color.white)
+                                        Spacer()
+                                            .frame(height: 10)
+                                        Text("預約時長：\(calculateDuration(start: reservationList[0].start_time ?? "", end: reservationList[0].end_time ?? "") ?? "")")
+                                            .foregroundStyle(Color.white)
+                                            .font(.body)
+                                        Spacer()
+                                            .frame(height: 15)
+                                    }
+                                    Spacer()
+                                    Image("CaretRight")
+                                    Spacer()
+                                        .frame(width : 20)
+                                }
+                            }
+                            .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
+                            .onTapGesture {
+                                goNextReservationDetailPage = true
+                                showTabBar(false)
+                            }
+                            Spacer()
+                                .frame(height: 30)
+                        }
+                    }
+
                     // <-----用電資訊----->
                     HStack {
                         Spacer()
@@ -1796,6 +1866,168 @@ struct HomeInfoView: View {
                     Spacer()
                         .frame(height: 60)
                 }
+            case .charging_byReservation:
+                Group {
+                    //充電中
+                    // <-----充電狀態----->
+                    HStack (alignment: .lastTextBaseline){
+                        Spacer()
+                            .frame(width: 10)
+                        Text("StatusCharging")
+                            .foregroundStyle(LinearGradient(
+                                gradient: Gradient(colors: [
+                                    Color(red:  96/255, green: 188/255, blue: 229/255),
+                                    Color(red: 114/255, green: 83/255, blue: 199/255)
+                                ]),
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ))
+                            .font(.system(size: 50, weight: .medium))
+                            .bold()
+                        Spacer()
+                    }
+                    Spacer()
+                        .frame(height: 20)
+                    
+                    // <-----金額及儲值----->
+                    HStack {
+                        Spacer()
+                            .frame(width: 10)
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 23.5)
+                                .fill(grayColorHalfOpacity)
+                                .frame(height: 60)
+                            HStack {
+                                Spacer()
+                                    .frame(width: 25)
+                                Image("MainPiggyBank")
+                                    .foregroundStyle(Color.white)
+                                Spacer()
+                                    .frame(width: 15)
+                                Text("$\(formatAmount(Double(hModel.creditValue) ?? 0.0))")
+                                    .foregroundStyle(.white)
+                                    .font(.title3)
+                                
+                                Spacer()
+                                
+                                Button(action: {
+                                    withAnimation {
+                                        goNextCreditPage = true
+                                        
+                                        showTabBar(false)
+                                    }
+                                }, label: {
+                                    Text("Credit")
+                                        .frame(maxHeight: .infinity)
+                                        .frame(width: 100)
+                                        .foregroundStyle(Color.white)
+                                        .background(
+                                            Gradient(colors: [Color(red: 123/255, green: 88/255, blue: 219/255), Color(red: 123/255, green: 53/255, blue: 127/255)]),
+                                            in: RoundedRectangle(
+                                                cornerRadius: 16,
+                                                style: .continuous
+                                            )
+                                        )
+                                })
+                                .padding(.leading,10)
+                                .padding(.top,10)
+                                .padding(.bottom,10)
+                                Spacer()
+                                    .frame(width: 20)
+                            }
+                        }
+                        Spacer()
+                            .frame(width: isIPad ? 360 : 90)
+                    }
+                    Spacer()
+                        .frame(height: 50)
+                    
+                    // <-----預約資訊(判斷是否有預約)----->
+                    if hModel.reservationEnabled == "1" {
+                        if reservationList.count != 0 {
+                            HStack {
+                                Spacer()
+                                    .frame(width: 20)
+                                Text("下一個預約時間")
+                                    .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
+                                Spacer()
+                            }
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 20)
+                                    .fill(LinearGradient(
+                                        gradient: Gradient(colors: [
+                                            Color(red: 98/255, green: 86/255, blue: 228/255).opacity(0.5),Color(red:  62/255, green: 162/255, blue: 192/255).opacity(0.5)
+                                            
+                                        ]),
+                                        startPoint: .leading,
+                                        endPoint: .trailing
+                                    ))
+                                    .frame(height: 90)
+                                HStack {
+                                    Spacer()
+                                        .frame(width: 30)
+                                    VStack (alignment: .leading){
+                                        Spacer()
+                                            .frame(height: 15)
+                                        Text("\(reservationList[0].date ?? "") \(reservationList[0].start_time ?? "")")
+                                            .font(.body)
+                                            .foregroundStyle(Color.white)
+                                        Spacer()
+                                            .frame(height: 10)
+                                        Text("預約時長：\(calculateDuration(start: reservationList[0].start_time ?? "", end: reservationList[0].end_time ?? "") ?? "")")
+                                            .foregroundStyle(Color.white)
+                                            .font(.body)
+                                        Spacer()
+                                            .frame(height: 15)
+                                    }
+                                    Spacer()
+                                    Image("CaretRight")
+                                    Spacer()
+                                        .frame(width : 20)
+                                }
+                            }
+                            .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
+                            .onTapGesture {
+                                goNextReservationDetailPage = true
+                                showTabBar(false)
+                            }
+                            Spacer()
+                                .frame(height: 30)
+                        }
+                    }
+                    
+                    
+                    // <-----用電資訊----->
+                    HStack {
+                        Spacer()
+                            .frame(width: 20)
+                        Text("CurrentRate")
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
+                        Text("$\(hModel.rateValue)")
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
+                        Text("CurrencyUnit".localized()+"/" + "ElectricityUnit".localized())
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
+                        Spacer()
+                    }
+                    if finishChargerFlag {
+                        chargingPowerFinishLoadingView()
+                    }else{
+                        chargingPowerInfoView()
+                    }
+                    Spacer()
+                        .frame(height: 50)
+                    // <-----歷史用電資訊----->
+                    HStack {
+                        Spacer()
+                            .frame(width: 20)
+                        Text("HistoryElectricity")
+                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
+                        Spacer()
+                    }
+                    historyPowerInfoView()
+                    Spacer()
+                        .frame(height: 60)
+                }
             }
         }
     }
@@ -2252,14 +2484,107 @@ struct HomeInfoView: View {
     
     //MARK: - Assistant Methods
     
-    func computeElapsedTime(at currentDate: Date) -> TimeInterval {
+    fileprivate func fetchReservationData() {
+        Task {
+            // <-----我的預約----->
+            let result = await rModel.fetchMyReservationList()
+            if result.isLogout {
+                // true -> Refresh Token 過期 -> 重新登入
+                let aRtoken = authManager.getRefreshToken() ?? ""
+                let aEmail = authManager.getUserName() ?? ""
+                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                showAlertView = true
+                showAlertViewMsg = result.message
+                // 1.5秒後自動關閉
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    withAnimation {
+                        showAlertView = false
+                        session.logout()
+                    }
+                }
+            }else{
+                if result.isSuccess == true {
+                    reservationList = result.reservationListData?.reservations ?? []
+                }else{
+                    showAlertView = true
+                    showAlertViewMsg = result.message
+                    // 1.5秒後自動關閉
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        withAnimation {
+                            showAlertView = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    fileprivate func fetchSummaryHistory(deviceCode: String) {
+        Task {
+            // 用量紀錄
+            let summaryResult = await hyModel.fetchUseSummaryHistory(aDeviceCode: deviceCode)
+            if summaryResult.isLogout {
+                // true -> Refresh Token 過期 -> 重新登入
+                let aRtoken = authManager.getRefreshToken() ?? ""
+                let aEmail = authManager.getUserName() ?? ""
+                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                showAlertView = true
+                showAlertViewMsg = summaryResult.message
+                // 1.5秒後自動關閉
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    withAnimation {
+                        showAlertView = false
+                        session.logout()
+                    }
+                }
+            }else{
+                if summaryResult.isSuccess {
+                    todayValue = summaryResult.summaryData?.today?.total_kwh ?? ""
+                    todayAmount = summaryResult.summaryData?.today?.total_amount ?? ""
+                    yesterdayValue = summaryResult.summaryData?.yesterday?.total_kwh ?? ""
+                    yesterdayAmount = summaryResult.summaryData?.yesterday?.total_amount ?? ""
+                    currentMonthValue = summaryResult.summaryData?.current_month?.total_kwh ?? ""
+                    currentMonthAmount = summaryResult.summaryData?.current_month?.total_amount ?? ""
+                }else{
+                    showAlertView = true
+                    showAlertViewMsg = summaryResult.message
+                    // 1.5秒後自動關閉
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        withAnimation {
+                            showAlertView = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    
+    fileprivate func computeElapsedTime(at currentDate: Date) -> TimeInterval {
         if let startTime = hModel.chagerStartTime, hModel.isRunning {
             return currentDate.timeIntervalSince(startTime) + accumulatedTime
         }
         return accumulatedTime
     }
     
-    func timeString(from timeInterval: TimeInterval) -> String {
+    //計算時間
+    fileprivate func calculateDuration(start: String, end: String) -> String? {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm"
+        
+        guard let startDate = formatter.date(from: start),
+              let endDate = formatter.date(from: end) else { return nil }
+        
+        var diff = endDate.timeIntervalSince(startDate)
+        if diff < 0 { diff += 86400 } // 跨午夜處理
+        
+        let hours = Int(diff) / 3600
+        let minutes = (Int(diff) % 3600) / 60
+        
+        return "\(hours) 小時 \(minutes) 分鐘"
+    }
+    
+    fileprivate func timeString(from timeInterval: TimeInterval) -> String {
         let hours = Int(timeInterval) / 3600
         let minutes = Int(timeInterval) % 3600 / 60
         let seconds = Int(timeInterval) % 60
@@ -2267,7 +2592,7 @@ struct HomeInfoView: View {
         return String(format: "%02d:%02d:%02d", hours, minutes, seconds)
     }
     
-    func dateFormatToStr(inputDateSt: String) -> String {
+    fileprivate func dateFormatToStr(inputDateSt: String) -> String {
         // Step 1：先建立輸入格式 DateFormatter
         let inputFormatter = DateFormatter()
         inputFormatter.locale = Locale(identifier: "en_US_POSIX")
@@ -2291,7 +2616,7 @@ struct HomeInfoView: View {
         return finalSt
     }
     
-    func formatAmount(_ value: Double) -> String {
+    fileprivate func formatAmount(_ value: Double) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
         formatter.groupingSeparator = ","

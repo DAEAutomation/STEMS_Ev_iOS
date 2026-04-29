@@ -127,105 +127,109 @@ struct ReservationView: View {
 //                            .padding(.bottom,30)
                         
                         //<-----我的預約----->
-                        let itemWidth: CGFloat = 280
-                        let spacing: CGFloat = 20
-                        let sidePadding: CGFloat = 20
-                        
-                        HStack {
-                            Text("我的預約(\(reservationList.count))")
-                                .font(.body)
-                                .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255).opacity(1))
-                            Spacer()
-                        }
-                        .padding(.leading,20)
-                        .padding(.top,30)
-                        .padding(.bottom,15)
-                        GeometryReader { geometry in
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(spacing: spacing) {
-                                    ForEach(0..<reservationList.count, id: \.self) { index in
-                                        VStack {
-                                            Spacer()
-                                                .frame(height:30)
-                                                
-                                            HStack {
-                                                Text("\(reservationList[index].date ?? "") \(reservationList[index].start_time ?? "")")
-                                                    .foregroundStyle(.white)
-                                                    .padding(.leading,20)
-                                                Spacer()
-                                            }
-                                            HStack {
-                                                Image("ChargingStation 1")
-                                                    .foregroundStyle(Color.white)
-                                                    .padding(.leading,20)
-                                                Text("\(reservationList[index].group_name ?? "") \(reservationList[index].space_name ?? "")")
-                                                    .foregroundStyle(.white)
-                                                Spacer()
-                                            }
-                                            HStack {
-                                                Image("Alarm")
-                                                    .foregroundStyle(Color.white)
-                                                    .padding(.leading,20)
-                                                Text("\(calculateDuration(start: reservationList[index].start_time ?? "", end: reservationList[index].end_time ?? "") ?? "")")
-                                                    .foregroundStyle(.white)
-                                                Spacer()
-                                            }.padding(.bottom,10)
-                                            
-                                            HStack {
-                                                Text("Detail")
-                                                    .foregroundStyle(.white)
-                                                    .padding(.leading,20)
-                                                    .underline()
-                                                Image("CaretRight_s")
-                                                Spacer()
-                                                Text("\(index + 1)")
-                                                    .font(.system(size: 50))
-                                                    .bold()
-                                                Spacer()
-                                                    .frame(width:40)
-                                            }
-                                            Spacer()
-                                                
-
-                                        }
-                                        .frame(width: itemWidth, height: 180)
-                                        .background(LinearGradient(
-                                            gradient: Gradient(colors: [
-                                                Color(red: 98/255, green: 86/255, blue: 228/255).opacity(0.5),Color(red:  62/255, green: 162/255, blue: 192/255).opacity(0.5)
-                                                
-                                            ]),
-                                            startPoint: .leading,
-                                            endPoint: .trailing
-                                        ))
-                                        .cornerRadius(30)
-                                        .onTapGesture {
-                                            goNextReservationDetailPage = true
-                                            clickIndex = index
-                                            showTabBar(false)
-                                        }
-                                    }
-                                }
-                                .padding(.leading, currentIndex == 0 ? sidePadding :
-                                            currentIndex == reservationList.count - 1 ? geometry.size.width - itemWidth - sidePadding :
-                                            sidePadding)
-                                .padding(.trailing, currentIndex == reservationList.count - 1 ? sidePadding : 60)
+                        if reservationList.count != 0 {
+                            let itemWidth: CGFloat = 280
+                            let spacing: CGFloat = 20
+                            let sidePadding: CGFloat = 20
+                            
+                            HStack {
+                                Text("我的預約(\(reservationList.count))")
+                                    .font(.body)
+                                    .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255).opacity(1))
+                                Spacer()
                             }
-                            .content.offset(x: -CGFloat(currentIndex) * (itemWidth + spacing))
-                            .animation(.spring(response: 0.4, dampingFraction: 0.75), value: currentIndex)
-                            .gesture(
-                                DragGesture()
-                                    .onEnded { value in
-                                        let offset = value.translation.width
-                                        let newIndex = offset > 50 ? max(currentIndex - 1, 0) :
-                                        offset < -50 ? min(currentIndex + 1, reservationList.count - 1) :
-                                        currentIndex
-                                        currentIndex = newIndex
+                            .padding(.leading,20)
+                            .padding(.top,30)
+                            .padding(.bottom,15)
+                            GeometryReader { geometry in
+                                ScrollView(.horizontal, showsIndicators: false) {
+                                    HStack(spacing: spacing) {
+                                        ForEach(0..<reservationList.count, id: \.self) { index in
+                                            VStack {
+                                                Spacer()
+                                                    .frame(height:30)
+                                                    
+                                                HStack {
+                                                    Text("\(reservationList[index].date ?? "") \(reservationList[index].start_time ?? "")")
+                                                        .foregroundStyle(.white)
+                                                        .padding(.leading,20)
+                                                    Spacer()
+                                                }
+                                                HStack {
+                                                    Image("ChargingStation 1")
+                                                        .foregroundStyle(Color.white)
+                                                        .padding(.leading,20)
+                                                    Text("\(reservationList[index].group_name ?? "") \(reservationList[index].space_name ?? "")")
+                                                        .foregroundStyle(.white)
+                                                    Spacer()
+                                                }
+                                                HStack {
+                                                    Image("Alarm")
+                                                        .foregroundStyle(Color.white)
+                                                        .padding(.leading,20)
+                                                    Text("\(calculateDuration(start: reservationList[index].start_time ?? "", end: reservationList[index].end_time ?? "") ?? "")")
+                                                        .foregroundStyle(.white)
+                                                    Spacer()
+                                                }.padding(.bottom,10)
+                                                
+                                                HStack {
+                                                    Text("Detail")
+                                                        .foregroundStyle(.white)
+                                                        .padding(.leading,20)
+                                                        .underline()
+                                                    Image("CaretRight_s")
+                                                    Spacer()
+                                                    Text("\(index + 1)")
+                                                        .font(.system(size: 50))
+                                                        .bold()
+                                                    Spacer()
+                                                        .frame(width:40)
+                                                }
+                                                Spacer()
+                                                    
+
+                                            }
+                                            .frame(width: itemWidth, height: 180)
+                                            .background(LinearGradient(
+                                                gradient: Gradient(colors: [
+                                                    Color(red: 98/255, green: 86/255, blue: 228/255).opacity(0.5),Color(red:  62/255, green: 162/255, blue: 192/255).opacity(0.5)
+                                                    
+                                                ]),
+                                                startPoint: .leading,
+                                                endPoint: .trailing
+                                            ))
+                                            .cornerRadius(30)
+                                            .onTapGesture {
+                                                goNextReservationDetailPage = true
+                                                clickIndex = index
+                                                showTabBar(false)
+                                            }
+                                        }
                                     }
-                            )//處理手勢滑動邏輯
+                                    .padding(.leading, currentIndex == 0 ? sidePadding :
+                                                currentIndex == reservationList.count - 1 ? geometry.size.width - itemWidth - sidePadding :
+                                                sidePadding)
+                                    .padding(.trailing, currentIndex == reservationList.count - 1 ? sidePadding : 60)
+                                }
+                                .content.offset(x: -CGFloat(currentIndex) * (itemWidth + spacing))
+                                .animation(.spring(response: 0.4, dampingFraction: 0.75), value: currentIndex)
+                                .gesture(
+                                    DragGesture()
+                                        .onEnded { value in
+                                            let offset = value.translation.width
+                                            let newIndex = offset > 50 ? max(currentIndex - 1, 0) :
+                                            offset < -50 ? min(currentIndex + 1, reservationList.count - 1) :
+                                            currentIndex
+                                            currentIndex = newIndex
+                                        }
+                                )//處理手勢滑動邏輯
+                            }
+                            .frame(height: 150)
+                            Spacer()
+                                .frame(height: 30)
                         }
-                        .frame(height: 150)
-                        Spacer()
-                            .frame(height: 30)
+                        
+                        
                         //<-----歷史紀錄----->
                         HStack {
                             Text("近5筆歷史紀錄")
@@ -360,6 +364,8 @@ struct ReservationView: View {
             .animation(.easeInOut, value: showAlertView)
         }
     }
+    
+    //MARK: - Assistant Methods
     
     fileprivate func fetchReservationData() {
         Task {

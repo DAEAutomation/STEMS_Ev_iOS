@@ -112,11 +112,15 @@ struct ReservationSelectDateView: View {
                     
                     // 日期格子
                     LazyVGrid(columns: columns, spacing: 8) {
-                        ForEach(daysInMonth(), id: \.self) { date in
+                        ForEach(Array(daysInMonth().enumerated()), id: \.offset) { _, date in
                             if let date = date {
                                 let isSelected = calendar.isDate(date, inSameDayAs: selectedDate)
                                 let isToday = calendar.isDateInToday(date)
-                                let isEnabled = date >= minDate ?? Date() && date <= maxDate ?? Date()
+                                let isEnabled: Bool = {
+                                    guard let minDate, let maxDate else { return false }
+                                    return date >= calendar.startOfDay(for: minDate)
+                                        && date <= calendar.startOfDay(for: maxDate)
+                                }()
                                 
                                 Button(action: {
                                     if isEnabled {
@@ -206,6 +210,7 @@ struct ReservationSelectDateView: View {
                             minDate = minD
                             maxDate = maxD
                             selectedDate = minD
+                            displayMonth = minD
                             selectMinDurationMinutes = result.availableDatesData?.min_duration_minutes ?? 0
                             selectMaxDurationMinutes = result.availableDatesData?.max_duration_minutes ?? 0
                             

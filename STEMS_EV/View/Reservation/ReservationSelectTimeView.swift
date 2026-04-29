@@ -35,9 +35,6 @@ struct ReservationSelectTimeView: View {
     // MARK: 選取狀態
     @State private var selectedStart: SlotIndex? = nil
     @State private var selectedEnd: SlotIndex? = nil
-    
-    @State private var selectedStartSt: String = ""
-    @State private var selectedEndSt: String = ""
 
     @Binding var path: [reservationPage]
     @Environment(\.dismiss) private var dismiss
@@ -123,11 +120,11 @@ struct ReservationSelectTimeView: View {
         }
         if hasBlocked { return }
 
-        // 全部 available → 確認選取
-        selectedEnd = tapped
-        
-        selectedStartSt = selectedStart?.time ?? ""
-        selectedEndSt = tapped.time
+        // 全部 available → 確認選取(依時間先後排序,逆向點擊也會校正)
+        let loSlot = flat[lo]
+        let hiSlot = flat[hi]
+        selectedStart = SlotIndex(dateKey: loSlot.dateKey, time: loSlot.slot.time ?? "")
+        selectedEnd = SlotIndex(dateKey: hiSlot.dateKey, time: hiSlot.slot.time ?? "")
     }
 
     // MARK: - Body
@@ -308,7 +305,7 @@ struct ReservationSelectTimeView: View {
                         .font(.body)
                         .foregroundStyle(Color(red: 196/255, green: 196/255, blue: 196/255))
                     Spacer()
-                    Text(calculateDuration(start: selectedStartSt, end: selectedEndSt) ?? "")
+                    Text(calculateDuration(start: selectedStart, end: selectedEnd) ?? "")
                         .font(.title2)
                 }
                 .padding(.leading, 20)
@@ -343,10 +340,10 @@ struct ReservationSelectTimeView: View {
                     print("開始：\(start.dateKey) \(start.time)")
                     print("結束：\(end.dateKey) \(end.time)")
                     
-                    let result = isDurationInRange(start: start.time, end: end.time, minMinutes: minDurationMinutes, maxMinutes: maxDurationMinutes)
+                    let result = isDurationInRange(start: start, end: end, minMinutes: minDurationMinutes, maxMinutes: maxDurationMinutes)
                     if result {
                         showTimeWarning = false
-                        path.append(.confirm(startDate: start.dateKey, startTime: start.time, endDate: end.dateKey, endTime: end.time, totalTime: calculateDuration(start: selectedStartSt, end: selectedEndSt) ?? "", spaceID: spaceID, groupName: groupName))
+                        path.append(.confirm(startDate: start.dateKey, startTime: start.time, endDate: end.dateKey, endTime: end.time, totalTime: calculateDuration(start: selectedStart, end: selectedEnd) ?? "", spaceID: spaceID, groupName: groupName))
                     }else{
                         showTimeWarning = true
                     }
@@ -483,35 +480,33 @@ struct ReservationSelectTimeView: View {
     }
     
     //計算時間
-    fileprivate func calculateDuration(start: String, end: String) -> String? {
+    fileprivate func calculateDuration(start: SlotIndex?, end: SlotIndex?) -> String? {
+        guard let start, let end else { return nil }
         let formatter = DateFormatter()
-        formatter.dateFormat = "HH:mm"
-        
-        guard let startDate = formatter.date(from: start),
-              let endDate = formatter.date(from: end) else { return nil }
-        
-        var diff = endDate.timeIntervalSince(startDate)
-        if diff < 0 { diff += 86400 } // 跨午夜處理
-        
+        formatter.dateFormat = "yyyy-MM-dd HH:mm"
+
+        guard let startDate = formatter.date(from: "\(start.dateKey) \(start.time)"),
+              let endDate = formatter.date(from: "\(end.dateKey) \(end.time)") else { return nil }
+
+        let diff = abs(endDate.timeIntervalSince(startDate))
         let hours = Int(diff) / 3600
         let minutes = (Int(diff) % 3600) / 60
-        
+
         return "\(hours) 小時 \(minutes) 分鐘"
     }
-    
+
     //比對時長
-    func isDurationInRange(start: String, end: String, minMinutes: Int, maxMinutes: Int) -> Bool {
+    func isDurationInRange(start: SlotIndex?, end: SlotIndex?, minMinutes: Int, maxMinutes: Int) -> Bool {
+        guard let start, let end else { return false }
         let formatter = DateFormatter()
-        formatter.dateFormat = "HH:mm"
-        
-        guard let startDate = formatter.date(from: start),
-              let endDate = formatter.date(from: end) else { return false }
-        
-        var diff = endDate.timeIntervalSince(startDate)
-        if diff < 0 { diff += 86400 }
-        
+        formatter.dateFormat = "yyyy-MM-dd HH:mm"
+
+        guard let startDate = formatter.date(from: "\(start.dateKey) \(start.time)"),
+              let endDate = formatter.date(from: "\(end.dateKey) \(end.time)") else { return false }
+
+        let diff = abs(endDate.timeIntervalSince(startDate))
         let totalMinutes = Int(diff) / 60
-        
+
         return totalMinutes >= minMinutes && totalMinutes <= maxMinutes
     }
 }
