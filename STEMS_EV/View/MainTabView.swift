@@ -87,15 +87,15 @@ struct MainTabView: View {
                     isShowTabBar = value
                 }
             case .function:
-                FunctionInfoView { value in
+                FunctionInfoView(showTabBar: { value in
                     isShowTabBar = value
-                } onLogout: {
+                }, onLogout: {
                     onLogout?()
-                } onNavigateToReservation: {
+                }, onNavigateToReservation: {
                     if availableTabs.contains(.reservation) {
                         selectedTab = .reservation
                     }
-                }
+                }, isReservationEnabled: isReservationEnabled)
             }
 
             // 自定義 Tab Bar
