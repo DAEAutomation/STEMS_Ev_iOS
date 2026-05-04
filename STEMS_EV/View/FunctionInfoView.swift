@@ -27,6 +27,7 @@ struct FunctionInfoView: View {
     let showTabBar: (Bool) -> Void
     var onLogout: (() -> Void)?   // callback
     var onNavigateToReservation: (() -> Void)?
+    var isReservationEnabled: Bool = true
     
     // 設定兩欄的 GridItem 配置
     let columns = [
@@ -441,23 +442,25 @@ struct FunctionInfoView: View {
                         showTabBar(false)
                     }
                 }
-                ZStack {
-                    RoundedRectangle(cornerRadius: 30)
-                        .fill(grayColorHalfOpacity)
-                        .frame(height: isIPad ? 150 : 110)
-                    VStack {
-                        Image("CalendarCheckFun")
-                        Spacer()
-                            .frame(height: isIPad ? 20 : 10)
-                        Text("Reservation")
-                            .foregroundColor(.white)
-                            .font(isIPad ? .title2 : .callout)
-                            
+                if isReservationEnabled {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 30)
+                            .fill(grayColorHalfOpacity)
+                            .frame(height: isIPad ? 150 : 110)
+                        VStack {
+                            Image("CalendarCheckFun")
+                            Spacer()
+                                .frame(height: isIPad ? 20 : 10)
+                            Text("Reservation")
+                                .foregroundColor(.white)
+                                .font(isIPad ? .title2 : .callout)
+
+                        }
+
                     }
-                    
-                }
-                .onTapGesture {
-                    onNavigateToReservation?()
+                    .onTapGesture {
+                        onNavigateToReservation?()
+                    }
                 }
                 ZStack {
                     RoundedRectangle(cornerRadius: 30)
@@ -515,25 +518,27 @@ struct FunctionInfoView: View {
                         showTabBar(false)
                     }
                 }
-                ZStack {
-                    RoundedRectangle(cornerRadius: 30)
-                        .fill(grayColorHalfOpacity)
-                        .frame(height: isIPad ? 150 : 110)
-                    VStack {
-                        Image("CheckNoteBlank")
-                        Spacer()
-                            .frame(height: isIPad ? 20 : 10)
-                        Text("ReservationRecord")
-                            .foregroundColor(.white)
-                            .font(isIPad ? .title2 : .callout)
-                            
+                if isReservationEnabled {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 30)
+                            .fill(grayColorHalfOpacity)
+                            .frame(height: isIPad ? 150 : 110)
+                        VStack {
+                            Image("CheckNoteBlank")
+                            Spacer()
+                                .frame(height: isIPad ? 20 : 10)
+                            Text("ReservationRecord")
+                                .foregroundColor(.white)
+                                .font(isIPad ? .title2 : .callout)
+
+                        }
+
                     }
-                    
-                }
-                .onTapGesture {
-                    withAnimation {
-                        goNextReservationHistoryPage = true
-                        showTabBar(false)
+                    .onTapGesture {
+                        withAnimation {
+                            goNextReservationHistoryPage = true
+                            showTabBar(false)
+                        }
                     }
                 }
                 
