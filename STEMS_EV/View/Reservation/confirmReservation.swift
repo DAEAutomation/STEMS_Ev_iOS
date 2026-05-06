@@ -27,6 +27,9 @@ struct ConfirmReservation: View {
     @State private var offPeakTotal: String = "0"
     @State private var estimatedTotal: String = ""
     
+    @State private var cancelGraceMinutes: Int = 0
+    @State private var noShowWaitMinutes: Int = 0
+    
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject var session: SessionManager
     private let authManager = AuthenticationManager.shared
@@ -179,7 +182,7 @@ struct ConfirmReservation: View {
                 .padding(.bottom,3)
                 
                 HStack {
-                    Text("·開始前 60 分鐘內可免費取消")
+                    Text("·開始前 \(cancelGraceMinutes) 分鐘內可免費取消")
                         .font(.caption)
                         .foregroundStyle(Color.white)
                     Spacer()
@@ -188,7 +191,7 @@ struct ConfirmReservation: View {
                 .padding(.bottom,2)
                 
                 HStack {
-                    Text("·請在預約開始後 15 分鐘內開始充電，否則預約將自動失效")
+                    Text("·請在預約開始後 \(noShowWaitMinutes) 分鐘內開始充電，否則預約將自動失效")
                         .font(.caption)
                         .foregroundStyle(Color.white)
                     Spacer()
@@ -311,6 +314,9 @@ struct ConfirmReservation: View {
                             }
                         }
                     }
+                    
+                    // <-----充電規範----->
+                    fetchReservationRoleData()
                 }
             }
             // 用 overlay 蓋在最上層
@@ -333,6 +339,47 @@ struct ConfirmReservation: View {
             
         }
         .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
+    }
+    
+    //MARK: - Assistant Methods
+    
+    fileprivate func fetchReservationRoleData() {
+        Task {
+            let result = await rModel.fetchAvailableDates(aSpaceID: spaceID)
+            if result.isLogout {
+                // true -> Refresh Token 過期 -> 重新登入
+                let aRtoken = authManager.getRefreshToken() ?? ""
+                let aEmail = authManager.getUserName() ?? ""
+                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                showAlertView = true
+                showAlertViewMsg = result.message
+                // 1.5秒後自動關閉
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    withAnimation {
+                        showAlertView = false
+                        session.logout()
+                    }
+                }
+            }else{
+                if result.isSuccess == true {
+                    //開始前幾分鐘可取消
+                    cancelGraceMinutes = result.availableDatesData?.cancel_grace_minutes ?? 0
+                    //未到場等待時間
+                    noShowWaitMinutes = result.availableDatesData?.no_show_wait_minutes ?? 0
+                    
+                    
+                }else{
+                    showAlertView = true
+                    showAlertViewMsg = result.message
+                    // 1.5秒後自動關閉
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        withAnimation {
+                            showAlertView = false
+                        }
+                    }
+                }
+            }
+        }
     }
     
     //處理金額顯示 (四捨五入，但小於1時無需四捨五入直接小數點兩位顯示即可)

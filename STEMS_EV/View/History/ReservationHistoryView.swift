@@ -10,6 +10,7 @@ import SwiftUI
 struct ReservationHistoryView: View {
     @StateObject private var dModel = DeviceViewModel()
     @StateObject private var hyModel = HistoryViewModel()
+    @StateObject private var rModel = ReservationViewModel()
     @State private var isShowingMyDeviceBottomSheet = false
     @State private var isReservationRuleBottomSheet = false
     @State private var goNextReservationHistoryPage = false
@@ -18,6 +19,10 @@ struct ReservationHistoryView: View {
     @State private var currentSelectDeviceCode:String = ""
     @State private var currentSelectChargerName:String = ""
     @State private var currentSelectMacAddress:String = ""
+    @State private var currentSelectSpaceID:Int = 0
+    
+    @State private var cancelGraceMinutes: Int = 0
+    @State private var noShowWaitMinutes: Int = 0
     
     @State private var noShowCount:Int = 0
     @State private var maxNoShowCount:Int = 0
@@ -253,16 +258,20 @@ struct ReservationHistoryView: View {
                                 if isHistoryChangeDevice {
                                     let deviceCode = UserDefaults.EvInfo.string(forKey: .E14) ?? ""
                                     let decryptDeviceCode = EvAES.decryptText(value: deviceCode)
+                                    let spaceID = UserDefaults.EvInfo.intValue(for: .E16) ?? 0
                                     currentSelectDeviceCode = decryptDeviceCode
+                                    currentSelectSpaceID = spaceID
                                 }else{
                                     if !isSelect {
                                         currentSelectDeviceCode = devices[0].device_code ?? ""
                                         currentSelectChargerName = devices[0].charger_name ?? ""
                                         currentSelectMacAddress = devices[0].mac_address ?? ""
+                                        currentSelectSpaceID = devices[0].space_id ?? 0
                                     }else{
                                         let deviceCode = UserDefaults.EvInfo.string(forKey: .E8) ?? ""
                                         let macAddress = UserDefaults.EvInfo.string(forKey: .E7) ?? ""
                                         let chargerName = UserDefaults.EvInfo.string(forKey: .E12) ?? ""
+                                        let spaceID = UserDefaults.EvInfo.intValue(for: .E17) ?? 0
                                         let decryptDeviceCode = EvAES.decryptText(value: deviceCode)
                                         let decryptMacAddress = EvAES.decryptText(value: macAddress)
                                         let decryptChargerName = EvAES.decryptText(value: chargerName)
@@ -273,16 +282,19 @@ struct ReservationHistoryView: View {
                                             currentSelectDeviceCode = decryptDeviceCode
                                             currentSelectChargerName = decryptChargerName
                                             currentSelectMacAddress = decryptMacAddress
+                                            currentSelectSpaceID = spaceID
                                         } else {
                                             // 沒有吻合
                                             currentSelectDeviceCode = devices[0].device_code ?? ""
                                             currentSelectChargerName = devices[0].charger_name ?? ""
                                             currentSelectMacAddress = devices[0].mac_address ?? ""
+                                            currentSelectSpaceID = devices[0].space_id ?? 0
                                         }
                                     }
                                     print("c_deviceCode = \(currentSelectDeviceCode)")
                                     print("c_ChargerName = \(currentSelectChargerName)")
                                     print("c_MacAddress = \(currentSelectMacAddress)")
+                                    print("c_SpaceID = \(currentSelectSpaceID)")
                                 }
                                 
                                 // <-----預約紀錄----->
@@ -335,7 +347,7 @@ struct ReservationHistoryView: View {
                             isScroll = true
                         }
                     }
-                    
+                    fetchReservationRoleData()
                 }
             }
             .navigationDestination(isPresented: $goNextReservationHistoryPage) {
@@ -345,17 +357,18 @@ struct ReservationHistoryView: View {
             }
             BottomSheet(isShowing: $isReservationRuleBottomSheet, content: AnyView(ReservationPolicyBottomSheet(oneBtnAction: {
                 isReservationRuleBottomSheet = false
-            })), onDismiss: {
+            }, cancelGraceMinutes: cancelGraceMinutes, noShowWaitMinutes: noShowWaitMinutes)), onDismiss: {
                 isReservationRuleBottomSheet = false
             })
             
             //選擇綁定裝置
-            BottomSheet(isShowing: $isShowingMyDeviceBottomSheet, content: AnyView(BindDeviceListBottomSheet(devices: devices,title: "MyParkingSpace".localized(),currentSelectDeviceCode: currentSelectDeviceCode, didSelect: { deviceCode,chargerName,macAddress in
+            BottomSheet(isShowing: $isShowingMyDeviceBottomSheet, content: AnyView(BindDeviceListBottomSheet(devices: devices,title: "MyParkingSpace".localized(),currentSelectDeviceCode: currentSelectDeviceCode, didSelect: { deviceCode,chargerName,macAddress,spaceID in
                 
                 //新選擇
                 currentSelectDeviceCode = deviceCode
                 currentSelectChargerName = chargerName
                 currentSelectMacAddress = macAddress
+                currentSelectSpaceID = spaceID
                 isShowingMyDeviceBottomSheet = false
                 isHistoryChangeDevice = true
                 UserDefaults.EvInfo.save(value: true, forKey: .E11)
@@ -369,6 +382,7 @@ struct ReservationHistoryView: View {
                 let encryptDeviceCode = EvAES.encryptText(value: currentSelectDeviceCode)
                 
                 UserDefaults.EvInfo.save(value: encryptDeviceCode, forKey: .E14)
+                UserDefaults.EvInfo.save(value: currentSelectSpaceID, forKey: .E16)
 
                 Task {
                     // <-----預約紀錄----->
@@ -422,53 +436,44 @@ struct ReservationHistoryView: View {
     
     //MARK: - Assistant Methods
     
-//    fileprivate func fetchReservationRoleData() {
-//        Task {
-//            let result = await rModel.fetchAvailableDates(aSpaceID: spaceDetail?.space_id ?? 0)
-//            if result.isLogout {
-//                // true -> Refresh Token 過期 -> 重新登入
-//                let aRtoken = authManager.getRefreshToken() ?? ""
-//                let aEmail = authManager.getUserName() ?? ""
-//                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
-//                showAlertView = true
-//                showAlertViewMsg = result.message
-//                // 1.5秒後自動關閉
-//                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-//                    withAnimation {
-//                        showAlertView = false
-//                        session.logout()
-//                    }
-//                }
-//            }else{
-//                if result.isSuccess == true {
-//                    
-//                    let minDateSt: String = result.availableDatesData?.min_date ?? ""
-//                    let maxDateSt: String = result.availableDatesData?.max_date ?? ""
-//                    let formatter = DateFormatter()
-//                    formatter.dateFormat = "yyyy-MM-dd"
-//
-//                    let minD = formatter.date(from: minDateSt) ?? Date()
-//                    let maxD = formatter.date(from: maxDateSt) ?? Date()
-//                    minDate = minD
-//                    maxDate = maxD
-//                    selectedDate = minD
-//                    displayMonth = minD
-//                    selectMinDurationMinutes = result.availableDatesData?.min_duration_minutes ?? 0
-//                    selectMaxDurationMinutes = result.availableDatesData?.max_duration_minutes ?? 0
-//                    
-//                }else{
-//                    showAlertView = true
-//                    showAlertViewMsg = result.message
-//                    // 1.5秒後自動關閉
-//                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-//                        withAnimation {
-//                            showAlertView = false
-//                        }
-//                    }
-//                }
-//            }
-//        }
-//    }
+    fileprivate func fetchReservationRoleData() {
+        Task {
+            let result = await rModel.fetchAvailableDates(aSpaceID: currentSelectSpaceID)
+            if result.isLogout {
+                // true -> Refresh Token 過期 -> 重新登入
+                let aRtoken = authManager.getRefreshToken() ?? ""
+                let aEmail = authManager.getUserName() ?? ""
+                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                showAlertView = true
+                showAlertViewMsg = result.message
+                // 1.5秒後自動關閉
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    withAnimation {
+                        showAlertView = false
+                        session.logout()
+                    }
+                }
+            }else{
+                if result.isSuccess == true {
+                    //開始前幾分鐘可取消
+                    cancelGraceMinutes = result.availableDatesData?.cancel_grace_minutes ?? 0
+                    //未到場等待時間
+                    noShowWaitMinutes = result.availableDatesData?.no_show_wait_minutes ?? 0
+                    
+                    
+                }else{
+                    showAlertView = true
+                    showAlertViewMsg = result.message
+                    // 1.5秒後自動關閉
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        withAnimation {
+                            showAlertView = false
+                        }
+                    }
+                }
+            }
+        }
+    }
     
     //計算時間
     fileprivate func calculateDuration(start: String, end: String) -> String? {

@@ -106,6 +106,7 @@ struct MultipleChargerData: Codable {
     var device_code: String?
     var field_name: String?
     var charger_id: Int?
+    var space_id: Int?
     var channel_type: Int?
     var charger_name: String?
     var credit_relay: Bool?

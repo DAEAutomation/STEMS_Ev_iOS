@@ -25,6 +25,8 @@ extension UserDefaults {
             case E13
             case E14
             case E15
+            case E16
+            case E17
         }
     }
     

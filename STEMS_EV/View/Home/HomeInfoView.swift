@@ -32,6 +32,7 @@ struct HomeInfoView: View {
     @State private var currentSelectDeviceCode:String = ""
     @State private var currentSelectChargerName:String = ""
     @State private var currentSelectMacAddress:String = ""
+    @State private var currentSelectSpaceID: Int = 0
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
     @State private var showChargerFinishAlertView: Bool = false
@@ -288,13 +289,14 @@ struct HomeInfoView: View {
 //                }
                 
                 //選擇綁定裝置
-                BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(BindDeviceListBottomSheet(devices: devices,title: "MyParkingSpace".localized(),currentSelectDeviceCode: currentSelectDeviceCode, didSelect: { deviceCode,chargerName,macAddress in
+                BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(BindDeviceListBottomSheet(devices: devices,title: "MyParkingSpace".localized(),currentSelectDeviceCode: currentSelectDeviceCode, didSelect: { deviceCode,chargerName,macAddress,spaceID  in
                     
                     let oldSelectDeviceCode = currentSelectDeviceCode
                     //新選擇
                     currentSelectDeviceCode = deviceCode
                     currentSelectChargerName = chargerName
                     currentSelectMacAddress = macAddress
+                    currentSelectSpaceID = spaceID
                     isShowingBottomSheet = false
                     UserDefaults.EvInfo.save(value: true, forKey: .E11)
   
@@ -305,6 +307,7 @@ struct HomeInfoView: View {
                     UserDefaults.EvInfo.save(value: encryptMacAddress, forKey: .E7)
                     UserDefaults.EvInfo.save(value: encryptChargerName, forKey: .E12)
                     UserDefaults.EvInfo.save(value: encryptDeviceCode, forKey: .E8)
+                    UserDefaults.EvInfo.save(value: currentSelectSpaceID, forKey: .E17)
                     hModel.mqttChangeSubscription(macAddress: currentSelectMacAddress, newDeviceCode: currentSelectDeviceCode, oldDeviceCode: oldSelectDeviceCode)
                     Task {
                         // 用量紀錄
@@ -861,11 +864,13 @@ struct HomeInfoView: View {
                                     currentSelectDeviceCode = devices[0].device_code ?? ""
                                     currentSelectChargerName = devices[0].charger_name ?? ""
                                     currentSelectMacAddress = devices[0].mac_address ?? ""
+                                    currentSelectSpaceID = devices[0].space_id ?? 0
                                     UserDefaults.EvInfo.save(value: true, forKey: .E11)
                                 }else{
                                     let deviceCode = UserDefaults.EvInfo.string(forKey: .E8) ?? ""
                                     let macAddress = UserDefaults.EvInfo.string(forKey: .E7) ?? ""
                                     let chargerName = UserDefaults.EvInfo.string(forKey: .E12) ?? ""
+                                    let spaceID = UserDefaults.EvInfo.intValue(for: .E17) ?? 0
                                     let decryptDeviceCode = EvAES.decryptText(value: deviceCode)
                                     let decryptMacAddress = EvAES.decryptText(value: macAddress)
                                     let decryptChargerName = EvAES.decryptText(value: chargerName)
@@ -876,23 +881,27 @@ struct HomeInfoView: View {
                                         currentSelectDeviceCode = decryptDeviceCode
                                         currentSelectChargerName = decryptChargerName
                                         currentSelectMacAddress = decryptMacAddress
+                                        currentSelectSpaceID = spaceID
                                     } else {
                                         // 沒有吻合
                                         currentSelectDeviceCode = devices[0].device_code ?? ""
                                         currentSelectChargerName = devices[0].charger_name ?? ""
                                         currentSelectMacAddress = devices[0].mac_address ?? ""
+                                        currentSelectSpaceID = devices[0].space_id ?? 0
                                         hModel.mqttChangeSubscription(macAddress: currentSelectMacAddress, newDeviceCode: currentSelectDeviceCode, oldDeviceCode: decryptDeviceCode)
                                     }
                                 }
                                 print("c_deviceCode = \(currentSelectDeviceCode)")
                                 print("c_ChargerName = \(currentSelectChargerName)")
                                 print("c_MacAddress = \(currentSelectMacAddress)")
+                                print("c_SpaceID = \(currentSelectSpaceID)")
                                 let encryptDeviceCode = EvAES.encryptText(value: currentSelectDeviceCode)
                                 let encryptMacAddress = EvAES.encryptText(value: currentSelectMacAddress)
                                 let encryptChargerName = EvAES.encryptText(value: currentSelectChargerName)
                                 UserDefaults.EvInfo.save(value: encryptMacAddress, forKey: .E7)
                                 UserDefaults.EvInfo.save(value: encryptDeviceCode, forKey: .E8)
                                 UserDefaults.EvInfo.save(value: encryptChargerName, forKey: .E12)
+                                UserDefaults.EvInfo.save(value: currentSelectSpaceID, forKey: .E17)
                                 hModel.mqttConnect()
                                 MqttManager.shared.onSuccessReceiveMqttMsg = {
                                     currentStartChagerTime = hModel.chagerStartTimeStr

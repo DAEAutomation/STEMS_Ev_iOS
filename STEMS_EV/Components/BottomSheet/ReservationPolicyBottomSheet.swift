@@ -10,6 +10,8 @@ import SwiftUI
 struct ReservationPolicyBottomSheet: View {
     
     var oneBtnAction: (() -> ())
+    var cancelGraceMinutes: Int = 0
+    var noShowWaitMinutes: Int = 0
 
     var body: some View {
         VStack {
@@ -35,7 +37,7 @@ struct ReservationPolicyBottomSheet: View {
                 Text("·")
                     .font(.title3)
                     .frame(width: 10,alignment: .leading)
-                Text("開始前 60 分鐘內可免費取消")
+                Text("開始前 \(cancelGraceMinutes) 分鐘內可免費取消")
                     .font(.title3)
                 Spacer()
             }
@@ -46,7 +48,7 @@ struct ReservationPolicyBottomSheet: View {
                 Text("·")
                     .font(.title3)
                     .frame(width: 10,alignment: .leading)
-                Text("請在預約開始後 15 分鐘內開始充電，否則預約將自動失效")
+                Text("請在預約開始後 \(noShowWaitMinutes) 分鐘內開始充電，否則預約將自動失效")
                     .font(.title3)
                 Spacer()
             }
