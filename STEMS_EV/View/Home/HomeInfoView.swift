@@ -14,6 +14,8 @@ struct HomeInfoView: View {
     @StateObject private var lModel = LoginViewModel()
     @StateObject private var hyModel = HistoryViewModel()
     @StateObject private var rModel = ReservationViewModel()
+    
+    @State private var executeMode: Int = -1
  
     @State private var goNextBindingPage = false
     @State private var goNextCreditPage = false
@@ -140,7 +142,7 @@ struct HomeInfoView: View {
                                 Image("AddProject")
                             }
                         }else{
-                            if hModel.mode == 0 {
+                            if executeMode == 0 {
                                 if hModel.reservationEnabled == "1" {
                                     Button(action: {
                                         path.append(.info)
@@ -167,7 +169,7 @@ struct HomeInfoView: View {
                                     }
                                 }
                                 
-                            }else if hModel.mode == 1 {
+                            }else if executeMode == 1 {
                                 
                                 Button(action: {
                                     Task {
@@ -186,7 +188,7 @@ struct HomeInfoView: View {
                                     Image("Power")
                                     
                                 }
-                            }else if hModel.mode == -1 {
+                            }else if executeMode == -1 {
                                 //因為增設預載頁面，所以為了畫面一致性添加此按鈕
                                 Button(action: {
                                     
@@ -226,7 +228,7 @@ struct HomeInfoView: View {
                                 Spacer()
                                     .frame(height: 30)
                                 
-                                combinationAllStateViewSwitch(mode: DeviceMode(rawValue: hModel.mode) ?? .standby)
+                                combinationAllStateViewSwitch(mode: DeviceMode(rawValue: executeMode) ?? .standby)
 
                             }else{
                                 HStack {
@@ -311,6 +313,7 @@ struct HomeInfoView: View {
                     UserDefaults.EvInfo.save(value: encryptDeviceCode, forKey: .E8)
                     UserDefaults.EvInfo.save(value: currentSelectSpaceID, forKey: .E17)
                     hModel.mqttChangeSubscription(macAddress: currentSelectMacAddress, newDeviceCode: currentSelectDeviceCode, oldDeviceCode: oldSelectDeviceCode)
+                    fetchSpaceData(deviceCode: currentSelectDeviceCode)
                     Task {
                         // 用量紀錄
                         let summaryResult = await hyModel.fetchUseSummaryHistory(aDeviceCode: currentSelectDeviceCode)
@@ -831,6 +834,16 @@ struct HomeInfoView: View {
             }
             .onAppear {
                 showTabBar(true) //顯示TabBar
+                
+                executeMode = hModel.mode
+                //處理有開啟預約功能
+                if hModel.reservationEnabled == "1" {
+                    //且關機
+                    if hModel.mode == 3 {
+                        executeMode = 0
+                    }
+                }
+                
                 if hModel.mqttInitError == "initialize_error" {
                     session.logout()
                     return
@@ -922,7 +935,7 @@ struct HomeInfoView: View {
                                 
                                 // 用量紀錄
                                 fetchSummaryHistory(deviceCode: currentSelectDeviceCode)
-                                fetchSpaceData()
+                                fetchSpaceData(deviceCode: currentSelectDeviceCode)
                                 
                             }else{
                                 isScroll = true
@@ -1004,7 +1017,11 @@ struct HomeInfoView: View {
                     isScroll = false
                     break
                 case 3:
-                    isScroll = true
+                    if hModel.reservationEnabled == "1" {
+                        isScroll = false
+                    }else{
+                        isScroll = true
+                    }
                     break
                 case 4:
                     isScroll = true
@@ -1025,6 +1042,16 @@ struct HomeInfoView: View {
                 if newValue.isEmpty  {
                     // 回到首頁了！可以在這裡觸發 action
                     showTabBar(true)
+                }
+            }
+            .onChange(of: hModel.mode) { newValue in
+                executeMode = newValue          // 後續同步
+                //處理有開啟預約功能
+                if hModel.reservationEnabled == "1" {
+                    //且關機
+                    if hModel.mode == 3 {
+                        executeMode = 0
+                    }
                 }
             }
             // 用 overlay 蓋在最上層
@@ -1385,6 +1412,60 @@ struct HomeInfoView: View {
                     }
                     Spacer()
                         .frame(height: 50)
+                    
+                    // <-----預約資訊(判斷是否有預約)----->
+                    if hModel.reservationEnabled == "1" {
+                        if reservationList.count != 0 {
+                            HStack {
+                                Spacer()
+                                    .frame(width: 20)
+                                Text("下一個預約時間")
+                                    .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
+                                Spacer()
+                            }
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 20)
+                                    .fill(LinearGradient(
+                                        gradient: Gradient(colors: [
+                                            Color(red: 98/255, green: 86/255, blue: 228/255).opacity(0.5),Color(red:  62/255, green: 162/255, blue: 192/255).opacity(0.5)
+                                            
+                                        ]),
+                                        startPoint: .leading,
+                                        endPoint: .trailing
+                                    ))
+                                    .frame(height: 90)
+                                HStack {
+                                    Spacer()
+                                        .frame(width: 30)
+                                    VStack (alignment: .leading){
+                                        Spacer()
+                                            .frame(height: 15)
+                                        Text("\(reservationList[0].date ?? "") \(reservationList[0].start_time ?? "")")
+                                            .font(.body)
+                                            .foregroundStyle(Color.white)
+                                        Spacer()
+                                            .frame(height: 10)
+                                        Text("預約時長：\(calculateDuration(start: reservationList[0].start_time ?? "", end: reservationList[0].end_time ?? "") ?? "")")
+                                            .foregroundStyle(Color.white)
+                                            .font(.body)
+                                        Spacer()
+                                            .frame(height: 15)
+                                    }
+                                    Spacer()
+                                    Image("CaretRight")
+                                    Spacer()
+                                        .frame(width : 20)
+                                }
+                            }
+                            .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
+                            .onTapGesture {
+                                goNextReservationDetailPage = true
+                                showTabBar(false)
+                            }
+                            Spacer()
+                                .frame(height: 30)
+                        }
+                    }
                     
                     
                     // <-----用電資訊----->
@@ -2537,10 +2618,10 @@ struct HomeInfoView: View {
         }
     }
     
-    fileprivate func fetchSpaceData() {
+    fileprivate func fetchSpaceData(deviceCode: String) {
         Task {
             // <-----我的車位----->
-            let spaceResult = await rModel.fetchMyParkingSpaceByDeviceCode(aDeviceCode: currentSelectDeviceCode)
+            let spaceResult = await rModel.fetchMyParkingSpaceByDeviceCode(aDeviceCode: deviceCode)
             if spaceResult.isLogout {
                 // true -> Refresh Token 過期 -> 重新登入
                 let aRtoken = authManager.getRefreshToken() ?? ""
