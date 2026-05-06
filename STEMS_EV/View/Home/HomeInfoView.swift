@@ -40,6 +40,7 @@ struct HomeInfoView: View {
     @State private var reservationList:[ReservationListDetail] = []
     @State private var goNextReservationDetailPage = false
     @State private var path: [reservationPage] = []
+    @State private var groupedSpaces: [GroupedSpace] = []
 
     @State private var currentStartChagerTime: String = ""
     @State private var currentStartChagerTimeDuration: TimeInterval = 0
@@ -99,7 +100,7 @@ struct HomeInfoView: View {
     
     
     var body: some View {
-        NavigationStack {
+        NavigationStack (path: $path){
             ZStack (alignment: .top){
                 LinearGradient(
                         gradient: Gradient(colors: [.black, Color(red: 29/255, green: 29/255, blue: 29/255)]),
@@ -142,7 +143,8 @@ struct HomeInfoView: View {
                             if hModel.mode == 0 {
                                 if hModel.reservationEnabled == "1" {
                                     Button(action: {
-                                        
+                                        path.append(.info)
+                                        showTabBar(false)
                                     }) {
                                         Image("reservation")
                                     }
@@ -271,22 +273,22 @@ struct HomeInfoView: View {
                         })
                     }
                 }
-//                .navigationDestination(for: reservationPage.self) { page in
-//                    switch page {
-//                    case .info:
-//                        if groupClickIndex != -1 {
-//                            ReservationInfoView(spaceDetail: groupedSpaces[groupClickIndex].space, path: $path)
-//                        }
-//                    case .date:
-//                        if groupClickIndex != -1 {
-//                            ReservationSelectDateView(spaceDetail: groupedSpaces[groupClickIndex].space, path: $path)
-//                        }
-//                    case .time(let selectedDate, let selectSpaceID, let selectMinDuration, let selectMaxDuration):
-//                        ReservationSelectTimeView(selectSpaceID: selectSpaceID, selectDateTime: selectedDate, minDurationMinutes: selectMinDuration, maxDurationMinutes: selectMaxDuration, path: $path)
-//                    case .confirm(let startDate, let startTime, let endDate, let endTime, let totalTime, let spaceID, let groupName):
-//                        ConfirmReservation(startDate: startDate, startTime: startTime, endDate: endDate, endTime: endTime, totalTime: totalTime , spaceID: spaceID, groupName: groupName, path: $path)
-//                    }
-//                }
+                .navigationDestination(for: reservationPage.self) { page in
+                    switch page {
+                    case .info:
+                        if !groupedSpaces.isEmpty {
+                            ReservationInfoView(spaceDetail: groupedSpaces[0].space, path: $path)
+                        }
+                    case .date:
+                        if !groupedSpaces.isEmpty {
+                            ReservationSelectDateView(spaceDetail: groupedSpaces[0].space, path: $path)
+                        }
+                    case .time(let selectedDate, let selectSpaceID, let selectMinDuration, let selectMaxDuration):
+                        ReservationSelectTimeView(selectSpaceID: selectSpaceID, selectDateTime: selectedDate, minDurationMinutes: selectMinDuration, maxDurationMinutes: selectMaxDuration, path: $path)
+                    case .confirm(let startDate, let startTime, let endDate, let endTime, let totalTime, let spaceID, let groupName):
+                        ConfirmReservation(startDate: startDate, startTime: startTime, endDate: endDate, endTime: endTime, totalTime: totalTime , spaceID: spaceID, groupName: groupName, path: $path)
+                    }
+                }
                 
                 //選擇綁定裝置
                 BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(BindDeviceListBottomSheet(devices: devices,title: "MyParkingSpace".localized(),currentSelectDeviceCode: currentSelectDeviceCode, didSelect: { deviceCode,chargerName,macAddress,spaceID  in
@@ -920,6 +922,7 @@ struct HomeInfoView: View {
                                 
                                 // 用量紀錄
                                 fetchSummaryHistory(deviceCode: currentSelectDeviceCode)
+                                fetchSpaceData()
                                 
                             }else{
                                 isScroll = true
@@ -1016,6 +1019,12 @@ struct HomeInfoView: View {
                 default:
                     isScroll = false
                     break
+                }
+            }
+            .onChange(of: path) { newValue in
+                if newValue.isEmpty  {
+                    // 回到首頁了！可以在這裡觸發 action
+                    showTabBar(true)
                 }
             }
             // 用 overlay 蓋在最上層
@@ -2517,6 +2526,56 @@ struct HomeInfoView: View {
                 }else{
                     showAlertView = true
                     showAlertViewMsg = result.message
+                    // 1.5秒後自動關閉
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        withAnimation {
+                            showAlertView = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    fileprivate func fetchSpaceData() {
+        Task {
+            // <-----我的車位----->
+            let spaceResult = await rModel.fetchMyParkingSpaceByDeviceCode(aDeviceCode: currentSelectDeviceCode)
+            if spaceResult.isLogout {
+                // true -> Refresh Token 過期 -> 重新登入
+                let aRtoken = authManager.getRefreshToken() ?? ""
+                let aEmail = authManager.getUserName() ?? ""
+                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                showAlertView = true
+                showAlertViewMsg = spaceResult.message
+                // 1.5秒後自動關閉
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    withAnimation {
+                        showAlertView = false
+                        session.logout()
+                    }
+                }
+            }else{
+                if spaceResult.isSuccess == true {
+                    var groupedSpaceResult: [GroupedSpace] = []
+                    //案場
+                    let groupArrar = spaceResult.myParkingSpaceData?.groups ?? []
+                    if groupArrar.count > 0 {
+                        
+                        for group in groupArrar {
+                            let groupName = group.group_name ?? ""
+                            let spaces = group.spaces ?? []
+                            
+                            for space in spaces {
+                                groupedSpaceResult.append(GroupedSpace(groupName: groupName, space: space))
+                            }
+                        }
+                        groupedSpaces = groupedSpaceResult
+                        
+                    }
+                }else{
+                    showAlertView = true
+                    showAlertViewMsg = spaceResult.message
                     // 1.5秒後自動關閉
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                         withAnimation {

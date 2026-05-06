@@ -175,7 +175,7 @@
 "ReserveNow" = "立即預約";
 "ReserveDetail" = "預約詳請";
 "ReserveCancel" = "取消預約";
-"RealTimeUsageStatus" = "樓棟即時使用狀態";
+"RealTimeUsageStatus" = "場域即時使用狀態";
 "ChargeNow"   = "立即充電";
 "WaitlistNow" = "立即候補";
 "ReserveMy"  = "我要預約";
