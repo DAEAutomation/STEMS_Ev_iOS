@@ -873,6 +873,8 @@ struct HomeInfoView: View {
                                 isLoading = false
                                 let chargers:[MultipleChargerData] = result.multipleDeviceData?.chargers ?? []
                                 devices = chargers
+                                // 任一裝置 reservation_enabled == true 即顯示預約 tab
+                                onReservationEnabledChange?(chargers.contains { $0.reservation_enabled == true })
                                 //判斷是否選擇過裝置
                                 let isSelect = UserDefaults.EvInfo.boolValue(for: .E11) ?? false
                                 if !isSelect {
@@ -942,6 +944,7 @@ struct HomeInfoView: View {
                                 isHaveDevice = false
                                 isLoading = false
                                 UserDefaults.EvInfo.remove(forKey: .E8)
+                                onReservationEnabledChange?(false)
                             }
                             
                             
@@ -972,13 +975,6 @@ struct HomeInfoView: View {
                     }
                 }
                 fetchReservationData()
-            }
-            .onChange(of: hModel.reservationEnabled) { newValue in
-                if newValue == "1" {
-                    onReservationEnabledChange?(true)
-                } else if newValue == "0" {
-                    onReservationEnabledChange?(false)
-                }
             }
             .onChange(of: hModel.mode) { newValue in
                 print("newValue = \(newValue)")

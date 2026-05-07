@@ -56,7 +56,7 @@ struct MainTabView: View {
 
     private var availableTabs: [AppTab] {
         var tabs: [AppTab] = [.home]
-        if planLevel == .advanced && isReservationEnabled {
+        if isReservationEnabled {
             tabs.append(.reservation)
         }
         tabs.append(contentsOf: [.notification, .function])

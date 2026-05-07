@@ -110,6 +110,7 @@ struct MultipleChargerData: Codable {
     var channel_type: Int?
     var charger_name: String?
     var credit_relay: Bool?
+    var reservation_enabled: Bool?
     var unpaired_channel: Bool?
 }
 
