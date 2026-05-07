@@ -112,7 +112,7 @@ struct ReservationHistoryView: View {
                                 .overlay(alignment: .topLeading) {
                                     VStack (alignment: .leading){
                                         HStack {
-                                            Text("本次扣款金額")
+                                            Text("本月預約未到")
                                                 .font(.callout)
                                                 .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                                             Spacer()
