@@ -14,6 +14,7 @@ import FirebaseMessaging
 struct STEMS_EVApp: App {
     @StateObject private var session = SessionManager()
     @StateObject private var versionManager = VersionManager()
+    @StateObject private var reservationFlag = ReservationFlagStore()
     
     @State private var showSplash = true
     // 建立 AppDelegate
@@ -47,9 +48,11 @@ struct STEMS_EVApp: App {
                     if session.isLoggedIn {
                         MainTabView()
                             .environmentObject(session)
+                            .environmentObject(reservationFlag)
                     } else {
                         LoginView()
                             .environmentObject(session)
+                            .environmentObject(reservationFlag)
                     }
                 }
                 .transition(.opacity)

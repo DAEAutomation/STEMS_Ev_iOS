@@ -69,10 +69,10 @@ struct HomeInfoView: View {
     @State private var powerOffFlag: Bool = false
 
     @EnvironmentObject var session: SessionManager
+    @EnvironmentObject var reservationFlag: ReservationFlagStore
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
     private let authManager = AuthenticationManager.shared
     let showTabBar: (Bool) -> Void
-    var onReservationEnabledChange: ((Bool) -> Void)? = nil
 
     var isIPad: Bool {
         horizontalSizeClass == .regular
@@ -874,7 +874,7 @@ struct HomeInfoView: View {
                                 let chargers:[MultipleChargerData] = result.multipleDeviceData?.chargers ?? []
                                 devices = chargers
                                 // 任一裝置 reservation_enabled == true 即顯示預約 tab
-                                onReservationEnabledChange?(chargers.contains { $0.reservation_enabled == true })
+                                reservationFlag.isEnabled = chargers.contains { $0.reservation_enabled == true }
                                 //判斷是否選擇過裝置
                                 let isSelect = UserDefaults.EvInfo.boolValue(for: .E11) ?? false
                                 if !isSelect {
@@ -944,7 +944,7 @@ struct HomeInfoView: View {
                                 isHaveDevice = false
                                 isLoading = false
                                 UserDefaults.EvInfo.remove(forKey: .E8)
-                                onReservationEnabledChange?(false)
+                                reservationFlag.isEnabled = false
                             }
                             
                             

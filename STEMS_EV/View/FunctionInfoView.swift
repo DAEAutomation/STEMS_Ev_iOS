@@ -21,13 +21,13 @@ struct FunctionInfoView: View {
     @State private var planLevel: PlansItem = .unknow
     @Environment(\.openURL) private var openURL
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
+    @EnvironmentObject var reservationFlag: ReservationFlagStore
     var isIPad: Bool {
         horizontalSizeClass == .regular
     }
     let showTabBar: (Bool) -> Void
     var onLogout: (() -> Void)?   // callback
     var onNavigateToReservation: (() -> Void)?
-    var isReservationEnabled: Bool = true
     
     // 設定兩欄的 GridItem 配置
     let columns = [
@@ -169,7 +169,7 @@ struct FunctionInfoView: View {
                         showTabBar(false)
                     }
                 }
-                if isReservationEnabled {
+                if reservationFlag.isEnabled {
                     ZStack {
                         RoundedRectangle(cornerRadius: 30)
                             .fill(grayColorHalfOpacity)
@@ -245,7 +245,7 @@ struct FunctionInfoView: View {
                         showTabBar(false)
                     }
                 }
-                if isReservationEnabled {
+                if reservationFlag.isEnabled {
                     ZStack {
                         RoundedRectangle(cornerRadius: 30)
                             .fill(grayColorHalfOpacity)
@@ -484,7 +484,7 @@ struct FunctionInfoView: View {
                         showTabBar(false)
                     }
                 }
-                if isReservationEnabled {
+                if reservationFlag.isEnabled {
                     ZStack {
                         RoundedRectangle(cornerRadius: 30)
                             .fill(grayColorHalfOpacity)
@@ -560,7 +560,7 @@ struct FunctionInfoView: View {
                         showTabBar(false)
                     }
                 }
-                if isReservationEnabled {
+                if reservationFlag.isEnabled {
                     ZStack {
                         RoundedRectangle(cornerRadius: 30)
                             .fill(grayColorHalfOpacity)
