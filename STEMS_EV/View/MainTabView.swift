@@ -45,9 +45,10 @@ struct MainTabView: View {
     @StateObject private var pModel = PlanViewModel()
     @State private var selectedTab: AppTab = .home
     @State private var planLevel: PlansItem = .unknow
-    @State private var isReservationEnabled: Bool = false
     @State private var isShowTabBar: Bool = true
     @State var isTabBarHidden: Bool = false
+    @EnvironmentObject var reservationFlag: ReservationFlagStore
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
     var isIPad: Bool {
         horizontalSizeClass == .regular
@@ -56,7 +57,7 @@ struct MainTabView: View {
 
     private var availableTabs: [AppTab] {
         var tabs: [AppTab] = [.home]
-        if planLevel == .advanced && isReservationEnabled {
+        if reservationFlag.isEnabled {
             tabs.append(.reservation)
         }
         tabs.append(contentsOf: [.notification, .function])
@@ -75,8 +76,6 @@ struct MainTabView: View {
             case .home:
                 HomeInfoView { value in
                     isShowTabBar = value
-                } onReservationEnabledChange: { value in
-                    isReservationEnabled = value
                 }
             case .reservation:
                 ReservationView { value in
@@ -95,7 +94,7 @@ struct MainTabView: View {
                     if availableTabs.contains(.reservation) {
                         selectedTab = .reservation
                     }
-                }, isReservationEnabled: isReservationEnabled)
+                })
             }
 
             // 自定義 Tab Bar
@@ -116,11 +115,20 @@ struct MainTabView: View {
                     self.planLevel = .unknow
                 }
             }
+            Task { await reservationFlag.refresh() }
         }
         .onChange(of: availableTabs) { newTabs in
             if !newTabs.contains(selectedTab) {
                 selectedTab = .home
             }
+        }
+        .onChange(of: scenePhase) { phase in
+            if phase == .active {
+                Task { await reservationFlag.refresh() }
+            }
+        }
+        .onChange(of: selectedTab) { _ in
+            Task { await reservationFlag.refresh() }
         }
     }
 

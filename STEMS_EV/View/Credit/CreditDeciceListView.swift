@@ -16,6 +16,7 @@ struct CreditDeciceListView: View {
     @State private var selectChargerID: Int = 0
     @State private var selectChargerName: String = ""
     @State private var goNextCreditPage = false
+    @State private var savedDeviceCodeE8: String? = nil
     @Environment(\.dismiss) private var dismiss
     var dismissAction: () -> Void
     @State private var showAlertView: Bool = false
@@ -130,6 +131,9 @@ struct CreditDeciceListView: View {
                 }
             }
             .onAppear {
+                if savedDeviceCodeE8 == nil {
+                    savedDeviceCodeE8 = UserDefaults.EvInfo.string(forKey: .E8)
+                }
                 Task {
                     dModel.mqttDisconnect()
                     let result = await dModel.fetchMultipleDevice()
@@ -172,8 +176,14 @@ struct CreditDeciceListView: View {
             }
             .navigationDestination(isPresented: $goNextCreditPage) {
                 CreditBindingView(goToCreditBindingPage: $goNextCreditPage, chargerName: selectChargerName, currentDeviceCode: selectDeviceCode , dismissAction: {
-                    
+
                 })
+            }
+            .onDisappear {
+                // 真的離開(不是往前 push 到 CreditBindingView)時還原 home 的 .E8
+                if !goNextCreditPage {
+                    restoreHomeDevice()
+                }
             }
         }
         .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
@@ -187,6 +197,14 @@ struct CreditDeciceListView: View {
             }
         }
         .animation(.easeInOut, value: showAlertView)
+    }
+
+    private func restoreHomeDevice() {
+        if let original = savedDeviceCodeE8 {
+            UserDefaults.EvInfo.save(value: original, forKey: .E8)
+            savedDeviceCodeE8 = nil
+        }
+        dModel.mqttDisconnect()
     }
 }
 

@@ -19,6 +19,7 @@ struct ReservationSelectDateView: View {
     
     @State private var selectMinDurationMinutes: Int = 0
     @State private var selectMaxDurationMinutes: Int = 0
+    
     private let calendar = Calendar.current
     private let columns = Array(repeating: GridItem(.flexible()), count: 7)
     

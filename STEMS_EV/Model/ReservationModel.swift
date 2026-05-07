@@ -246,3 +246,67 @@ struct FeeEstimateResult {
     let status: RequestResult
     let data: FeeEstimateData?
 }
+
+//立即充電 - 取得結束時間
+
+struct EvInstantChargeOptions: Codable {
+    var result: Bool?
+    var message: String?
+    var data:InstantChargeOptionsData?
+}
+
+struct InstantChargeOptionsData: Codable {
+    var space_id: Int?
+    var space_name: String?
+    var start_datetime: String?
+    var earliest_end: String?
+    var latest_end: String?
+    var next_conflict_at: String?
+    var max_duration_minutes: Int?
+    var grid_minutes: Int?
+    var options: [OptionsData]?
+    var error_code: Int?
+}
+
+struct OptionsData: Codable {
+    var end_datetime: String?
+    var end_time: String?
+    var duration_minutes: Int?
+    var label: String?
+}
+
+struct InstantChargeOptionsResult {
+    let status: RequestResult
+    let data: InstantChargeOptionsData?
+}
+
+//立即充電 - 建立預約單進行充電
+
+struct EvInstantCharge: Codable {
+    var result: Bool?
+    var message: String?
+    var data:InstantChargeData?
+}
+
+struct InstantChargeData: Codable {
+    var reservation_id: Int?
+    var space_id: Int?
+    var space_name: String?
+    var date: String?
+    var end_date: String?
+    var start_time: String?
+    var end_time: String?
+    var start_datetime: String?
+    var end_datetime: String?
+    var duration_minutes: Int?
+    var status: Int?
+    var status_name: String?
+    var note: String?
+    var error_code: Int?
+}
+
+
+struct InstantChargeResult {
+    let status: RequestResult
+    let data: InstantChargeData?
+}

@@ -321,6 +321,31 @@ struct CreditBindingView: View {
                 
             }
         }
+        .onChange(of: dModel.mode) { newMode in
+            if newMode == 2 || newMode == 4 {
+                showAlertView = true
+                showAlertViewMsg = newMode == 2 ? "設備異常中，無法進行儲值" : "設備維護中，無法進行儲值"
+                // 1.5秒後自動關閉
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    withAnimation {
+                        showAlertView = false
+                        dismiss()
+                        dismissAction()
+                    }
+                }
+            }else if dModel.mode == 5 || dModel.mode == 6 {
+                showAlertView = true
+                showAlertViewMsg = "免費模式，無法進行儲值"
+                // 1.5秒後自動關閉
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    withAnimation {
+                        showAlertView = false
+                        dismiss()
+                        dismissAction()
+                    }
+                }
+            }
+        }
         // 監聽 ViewModel 的錯誤狀態
         .onChange(of: cbModel.shouldShowError) { newValue in
             if newValue {

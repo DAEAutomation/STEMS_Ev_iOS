@@ -12,9 +12,28 @@ struct TimeBottomSheet: View {
     var bottomTitle: String
     var contenTilte:String
     var oneBtnText: String
-    var oneBtnAction: (() -> ())
-    
-    @State private var selectedTime = Date()
+    var oneBtnAction: ((String) -> ())
+    var optionsData: [OptionsData]?
+
+    @State private var selectedEndDatetime: String = ""
+
+    @ViewBuilder
+    private func endDatetimePicker() -> some View {
+        Picker("", selection: $selectedEndDatetime) {
+            ForEach(optionsData ?? [], id: \.end_datetime) { option in
+                Text(option.end_datetime ?? "")
+                    .tag(option.end_datetime ?? "")
+            }
+        }
+        .pickerStyle(.wheel)
+        .labelsHidden()
+        .onAppear {
+            if selectedEndDatetime.isEmpty,
+               let first = optionsData?.first?.end_datetime {
+                selectedEndDatetime = first
+            }
+        }
+    }
 
     var body: some View {
         VStack {
@@ -40,15 +59,11 @@ struct TimeBottomSheet: View {
                 .font(.title2)
             Spacer()
                 .frame(height: 30)
-            DatePicker("",
-                       selection: $selectedTime,
-                       displayedComponents: [.hourAndMinute])
-                .labelsHidden()
-                .datePickerStyle(.wheel)
+            endDatetimePicker()
             Spacer()
                 .frame(height: 35)
             Button(action: {
-                oneBtnAction()
+                oneBtnAction(selectedEndDatetime)
             }, label: {
                 Text(oneBtnText)
                     .frame(maxWidth: .infinity)
@@ -77,5 +92,5 @@ struct TimeBottomSheet: View {
 }
 
 #Preview {
-    TimeBottomSheet(bottomTitle: "xxxx", contenTilte: "aaa", oneBtnText: "", oneBtnAction: {})
+    TimeBottomSheet(bottomTitle: "xxxx", contenTilte: "aaa", oneBtnText: "", oneBtnAction: { _ in })
 }

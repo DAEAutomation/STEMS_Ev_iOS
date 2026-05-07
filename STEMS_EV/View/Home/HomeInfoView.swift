@@ -14,6 +14,8 @@ struct HomeInfoView: View {
     @StateObject private var lModel = LoginViewModel()
     @StateObject private var hyModel = HistoryViewModel()
     @StateObject private var rModel = ReservationViewModel()
+    
+    @State private var executeMode: Int = -1
  
     @State private var goNextBindingPage = false
     @State private var goNextCreditPage = false
@@ -32,6 +34,7 @@ struct HomeInfoView: View {
     @State private var currentSelectDeviceCode:String = ""
     @State private var currentSelectChargerName:String = ""
     @State private var currentSelectMacAddress:String = ""
+    @State private var currentSelectSpaceID: Int = 0
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
     @State private var showChargerFinishAlertView: Bool = false
@@ -39,6 +42,7 @@ struct HomeInfoView: View {
     @State private var reservationList:[ReservationListDetail] = []
     @State private var goNextReservationDetailPage = false
     @State private var path: [reservationPage] = []
+    @State private var groupedSpaces: [GroupedSpace] = []
 
     @State private var currentStartChagerTime: String = ""
     @State private var currentStartChagerTimeDuration: TimeInterval = 0
@@ -65,10 +69,10 @@ struct HomeInfoView: View {
     @State private var powerOffFlag: Bool = false
 
     @EnvironmentObject var session: SessionManager
+    @EnvironmentObject var reservationFlag: ReservationFlagStore
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
     private let authManager = AuthenticationManager.shared
     let showTabBar: (Bool) -> Void
-    var onReservationEnabledChange: ((Bool) -> Void)? = nil
 
     var isIPad: Bool {
         horizontalSizeClass == .regular
@@ -98,7 +102,7 @@ struct HomeInfoView: View {
     
     
     var body: some View {
-        NavigationStack {
+        NavigationStack (path: $path){
             ZStack (alignment: .top){
                 LinearGradient(
                         gradient: Gradient(colors: [.black, Color(red: 29/255, green: 29/255, blue: 29/255)]),
@@ -138,10 +142,11 @@ struct HomeInfoView: View {
                                 Image("AddProject")
                             }
                         }else{
-                            if hModel.mode == 0 {
+                            if executeMode == 0 {
                                 if hModel.reservationEnabled == "1" {
                                     Button(action: {
-                                        
+                                        path.append(.info)
+                                        showTabBar(false)
                                     }) {
                                         Image("reservation")
                                     }
@@ -164,7 +169,7 @@ struct HomeInfoView: View {
                                     }
                                 }
                                 
-                            }else if hModel.mode == 1 {
+                            }else if executeMode == 1 {
                                 
                                 Button(action: {
                                     Task {
@@ -183,7 +188,7 @@ struct HomeInfoView: View {
                                     Image("Power")
                                     
                                 }
-                            }else if hModel.mode == -1 {
+                            }else if executeMode == -1 {
                                 //因為增設預載頁面，所以為了畫面一致性添加此按鈕
                                 Button(action: {
                                     
@@ -223,7 +228,7 @@ struct HomeInfoView: View {
                                 Spacer()
                                     .frame(height: 30)
                                 
-                                combinationAllStateViewSwitch(mode: DeviceMode(rawValue: hModel.mode) ?? .standby)
+                                combinationAllStateViewSwitch(mode: DeviceMode(rawValue: executeMode) ?? .standby)
 
                             }else{
                                 HStack {
@@ -270,31 +275,32 @@ struct HomeInfoView: View {
                         })
                     }
                 }
-//                .navigationDestination(for: reservationPage.self) { page in
-//                    switch page {
-//                    case .info:
-//                        if groupClickIndex != -1 {
-//                            ReservationInfoView(spaceDetail: groupedSpaces[groupClickIndex].space, path: $path)
-//                        }
-//                    case .date:
-//                        if groupClickIndex != -1 {
-//                            ReservationSelectDateView(spaceDetail: groupedSpaces[groupClickIndex].space, path: $path)
-//                        }
-//                    case .time(let selectedDate, let selectSpaceID, let selectMinDuration, let selectMaxDuration):
-//                        ReservationSelectTimeView(selectSpaceID: selectSpaceID, selectDateTime: selectedDate, minDurationMinutes: selectMinDuration, maxDurationMinutes: selectMaxDuration, path: $path)
-//                    case .confirm(let startDate, let startTime, let endDate, let endTime, let totalTime, let spaceID, let groupName):
-//                        ConfirmReservation(startDate: startDate, startTime: startTime, endDate: endDate, endTime: endTime, totalTime: totalTime , spaceID: spaceID, groupName: groupName, path: $path)
-//                    }
-//                }
+                .navigationDestination(for: reservationPage.self) { page in
+                    switch page {
+                    case .info:
+                        if !groupedSpaces.isEmpty {
+                            ReservationInfoView(spaceDetail: groupedSpaces[0].space, path: $path)
+                        }
+                    case .date:
+                        if !groupedSpaces.isEmpty {
+                            ReservationSelectDateView(spaceDetail: groupedSpaces[0].space, path: $path)
+                        }
+                    case .time(let selectedDate, let selectSpaceID, let selectMinDuration, let selectMaxDuration):
+                        ReservationSelectTimeView(selectSpaceID: selectSpaceID, selectDateTime: selectedDate, minDurationMinutes: selectMinDuration, maxDurationMinutes: selectMaxDuration, path: $path)
+                    case .confirm(let startDate, let startTime, let endDate, let endTime, let totalTime, let spaceID, let groupName):
+                        ConfirmReservation(startDate: startDate, startTime: startTime, endDate: endDate, endTime: endTime, totalTime: totalTime , spaceID: spaceID, groupName: groupName, path: $path)
+                    }
+                }
                 
                 //選擇綁定裝置
-                BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(BindDeviceListBottomSheet(devices: devices,title: "MyParkingSpace".localized(),currentSelectDeviceCode: currentSelectDeviceCode, didSelect: { deviceCode,chargerName,macAddress in
+                BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(BindDeviceListBottomSheet(devices: devices,title: "MyParkingSpace".localized(),currentSelectDeviceCode: currentSelectDeviceCode, didSelect: { deviceCode,chargerName,macAddress,spaceID  in
                     
                     let oldSelectDeviceCode = currentSelectDeviceCode
                     //新選擇
                     currentSelectDeviceCode = deviceCode
                     currentSelectChargerName = chargerName
                     currentSelectMacAddress = macAddress
+                    currentSelectSpaceID = spaceID
                     isShowingBottomSheet = false
                     UserDefaults.EvInfo.save(value: true, forKey: .E11)
   
@@ -305,7 +311,9 @@ struct HomeInfoView: View {
                     UserDefaults.EvInfo.save(value: encryptMacAddress, forKey: .E7)
                     UserDefaults.EvInfo.save(value: encryptChargerName, forKey: .E12)
                     UserDefaults.EvInfo.save(value: encryptDeviceCode, forKey: .E8)
+                    UserDefaults.EvInfo.save(value: currentSelectSpaceID, forKey: .E17)
                     hModel.mqttChangeSubscription(macAddress: currentSelectMacAddress, newDeviceCode: currentSelectDeviceCode, oldDeviceCode: oldSelectDeviceCode)
+                    fetchSpaceData(deviceCode: currentSelectDeviceCode)
                     Task {
                         // 用量紀錄
                         let summaryResult = await hyModel.fetchUseSummaryHistory(aDeviceCode: currentSelectDeviceCode)
@@ -826,6 +834,16 @@ struct HomeInfoView: View {
             }
             .onAppear {
                 showTabBar(true) //顯示TabBar
+                
+                executeMode = hModel.mode
+                //處理有開啟預約功能
+                if hModel.reservationEnabled == "1" {
+                    //且關機
+                    if hModel.mode == 3 {
+                        executeMode = 0
+                    }
+                }
+                
                 if hModel.mqttInitError == "initialize_error" {
                     session.logout()
                     return
@@ -855,17 +873,21 @@ struct HomeInfoView: View {
                                 isLoading = false
                                 let chargers:[MultipleChargerData] = result.multipleDeviceData?.chargers ?? []
                                 devices = chargers
+                                // 任一裝置 reservation_enabled == true 即顯示預約 tab
+                                reservationFlag.isEnabled = chargers.contains { $0.reservation_enabled == true }
                                 //判斷是否選擇過裝置
                                 let isSelect = UserDefaults.EvInfo.boolValue(for: .E11) ?? false
                                 if !isSelect {
                                     currentSelectDeviceCode = devices[0].device_code ?? ""
                                     currentSelectChargerName = devices[0].charger_name ?? ""
                                     currentSelectMacAddress = devices[0].mac_address ?? ""
+                                    currentSelectSpaceID = devices[0].space_id ?? 0
                                     UserDefaults.EvInfo.save(value: true, forKey: .E11)
                                 }else{
                                     let deviceCode = UserDefaults.EvInfo.string(forKey: .E8) ?? ""
                                     let macAddress = UserDefaults.EvInfo.string(forKey: .E7) ?? ""
                                     let chargerName = UserDefaults.EvInfo.string(forKey: .E12) ?? ""
+                                    let spaceID = UserDefaults.EvInfo.intValue(for: .E17) ?? 0
                                     let decryptDeviceCode = EvAES.decryptText(value: deviceCode)
                                     let decryptMacAddress = EvAES.decryptText(value: macAddress)
                                     let decryptChargerName = EvAES.decryptText(value: chargerName)
@@ -876,23 +898,27 @@ struct HomeInfoView: View {
                                         currentSelectDeviceCode = decryptDeviceCode
                                         currentSelectChargerName = decryptChargerName
                                         currentSelectMacAddress = decryptMacAddress
+                                        currentSelectSpaceID = spaceID
                                     } else {
                                         // 沒有吻合
                                         currentSelectDeviceCode = devices[0].device_code ?? ""
                                         currentSelectChargerName = devices[0].charger_name ?? ""
                                         currentSelectMacAddress = devices[0].mac_address ?? ""
+                                        currentSelectSpaceID = devices[0].space_id ?? 0
                                         hModel.mqttChangeSubscription(macAddress: currentSelectMacAddress, newDeviceCode: currentSelectDeviceCode, oldDeviceCode: decryptDeviceCode)
                                     }
                                 }
                                 print("c_deviceCode = \(currentSelectDeviceCode)")
                                 print("c_ChargerName = \(currentSelectChargerName)")
                                 print("c_MacAddress = \(currentSelectMacAddress)")
+                                print("c_SpaceID = \(currentSelectSpaceID)")
                                 let encryptDeviceCode = EvAES.encryptText(value: currentSelectDeviceCode)
                                 let encryptMacAddress = EvAES.encryptText(value: currentSelectMacAddress)
                                 let encryptChargerName = EvAES.encryptText(value: currentSelectChargerName)
                                 UserDefaults.EvInfo.save(value: encryptMacAddress, forKey: .E7)
                                 UserDefaults.EvInfo.save(value: encryptDeviceCode, forKey: .E8)
                                 UserDefaults.EvInfo.save(value: encryptChargerName, forKey: .E12)
+                                UserDefaults.EvInfo.save(value: currentSelectSpaceID, forKey: .E17)
                                 hModel.mqttConnect()
                                 MqttManager.shared.onSuccessReceiveMqttMsg = {
                                     currentStartChagerTime = hModel.chagerStartTimeStr
@@ -911,12 +937,14 @@ struct HomeInfoView: View {
                                 
                                 // 用量紀錄
                                 fetchSummaryHistory(deviceCode: currentSelectDeviceCode)
+                                fetchSpaceData(deviceCode: currentSelectDeviceCode)
                                 
                             }else{
                                 isScroll = true
                                 isHaveDevice = false
                                 isLoading = false
                                 UserDefaults.EvInfo.remove(forKey: .E8)
+                                reservationFlag.isEnabled = false
                             }
                             
                             
@@ -947,13 +975,6 @@ struct HomeInfoView: View {
                     }
                 }
                 fetchReservationData()
-            }
-            .onChange(of: hModel.reservationEnabled) { newValue in
-                if newValue == "1" {
-                    onReservationEnabledChange?(true)
-                } else if newValue == "0" {
-                    onReservationEnabledChange?(false)
-                }
             }
             .onChange(of: hModel.mode) { newValue in
                 print("newValue = \(newValue)")
@@ -992,7 +1013,11 @@ struct HomeInfoView: View {
                     isScroll = false
                     break
                 case 3:
-                    isScroll = true
+                    if hModel.reservationEnabled == "1" {
+                        isScroll = false
+                    }else{
+                        isScroll = true
+                    }
                     break
                 case 4:
                     isScroll = true
@@ -1007,6 +1032,22 @@ struct HomeInfoView: View {
                 default:
                     isScroll = false
                     break
+                }
+            }
+            .onChange(of: path) { newValue in
+                if newValue.isEmpty  {
+                    // 回到首頁了！可以在這裡觸發 action
+                    showTabBar(true)
+                }
+            }
+            .onChange(of: hModel.mode) { newValue in
+                executeMode = newValue          // 後續同步
+                //處理有開啟預約功能
+                if hModel.reservationEnabled == "1" {
+                    //且關機
+                    if hModel.mode == 3 {
+                        executeMode = 0
+                    }
                 }
             }
             // 用 overlay 蓋在最上層
@@ -1367,6 +1408,60 @@ struct HomeInfoView: View {
                     }
                     Spacer()
                         .frame(height: 50)
+                    
+                    // <-----預約資訊(判斷是否有預約)----->
+                    if hModel.reservationEnabled == "1" {
+                        if reservationList.count != 0 {
+                            HStack {
+                                Spacer()
+                                    .frame(width: 20)
+                                Text("下一個預約時間")
+                                    .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
+                                Spacer()
+                            }
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 20)
+                                    .fill(LinearGradient(
+                                        gradient: Gradient(colors: [
+                                            Color(red: 98/255, green: 86/255, blue: 228/255).opacity(0.5),Color(red:  62/255, green: 162/255, blue: 192/255).opacity(0.5)
+                                            
+                                        ]),
+                                        startPoint: .leading,
+                                        endPoint: .trailing
+                                    ))
+                                    .frame(height: 90)
+                                HStack {
+                                    Spacer()
+                                        .frame(width: 30)
+                                    VStack (alignment: .leading){
+                                        Spacer()
+                                            .frame(height: 15)
+                                        Text("\(reservationList[0].date ?? "") \(reservationList[0].start_time ?? "")")
+                                            .font(.body)
+                                            .foregroundStyle(Color.white)
+                                        Spacer()
+                                            .frame(height: 10)
+                                        Text("預約時長：\(calculateDuration(start: reservationList[0].start_time ?? "", end: reservationList[0].end_time ?? "") ?? "")")
+                                            .foregroundStyle(Color.white)
+                                            .font(.body)
+                                        Spacer()
+                                            .frame(height: 15)
+                                    }
+                                    Spacer()
+                                    Image("CaretRight")
+                                    Spacer()
+                                        .frame(width : 20)
+                                }
+                            }
+                            .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
+                            .onTapGesture {
+                                goNextReservationDetailPage = true
+                                showTabBar(false)
+                            }
+                            Spacer()
+                                .frame(height: 30)
+                        }
+                    }
                     
                     
                     // <-----用電資訊----->
@@ -2508,6 +2603,56 @@ struct HomeInfoView: View {
                 }else{
                     showAlertView = true
                     showAlertViewMsg = result.message
+                    // 1.5秒後自動關閉
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        withAnimation {
+                            showAlertView = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    fileprivate func fetchSpaceData(deviceCode: String) {
+        Task {
+            // <-----我的車位----->
+            let spaceResult = await rModel.fetchMyParkingSpaceByDeviceCode(aDeviceCode: deviceCode)
+            if spaceResult.isLogout {
+                // true -> Refresh Token 過期 -> 重新登入
+                let aRtoken = authManager.getRefreshToken() ?? ""
+                let aEmail = authManager.getUserName() ?? ""
+                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                showAlertView = true
+                showAlertViewMsg = spaceResult.message
+                // 1.5秒後自動關閉
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    withAnimation {
+                        showAlertView = false
+                        session.logout()
+                    }
+                }
+            }else{
+                if spaceResult.isSuccess == true {
+                    var groupedSpaceResult: [GroupedSpace] = []
+                    //案場
+                    let groupArrar = spaceResult.myParkingSpaceData?.groups ?? []
+                    if groupArrar.count > 0 {
+                        
+                        for group in groupArrar {
+                            let groupName = group.group_name ?? ""
+                            let spaces = group.spaces ?? []
+                            
+                            for space in spaces {
+                                groupedSpaceResult.append(GroupedSpace(groupName: groupName, space: space))
+                            }
+                        }
+                        groupedSpaces = groupedSpaceResult
+                        
+                    }
+                }else{
+                    showAlertView = true
+                    showAlertViewMsg = spaceResult.message
                     // 1.5秒後自動關閉
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                         withAnimation {

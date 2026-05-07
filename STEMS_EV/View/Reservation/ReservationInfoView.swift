@@ -8,11 +8,19 @@
 import SwiftUI
 
 struct ReservationInfoView: View {
+    @StateObject private var rModel = ReservationViewModel()
     @State var spaceDetail:Spaces?
+    @State private var optionData:[OptionsData]?
     @State private var isChargeNowBottomSheet = false
     @State private var isSelectChargeEndTimeBottomSheet = false
+    
+    @State private var showAlertView: Bool = false
+    @State private var showAlertViewMsg: String = ""
+    
     @Binding var path: [reservationPage]
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject var session: SessionManager
+    private let authManager = AuthenticationManager.shared
     var body: some View {
         ZStack {
             LinearGradient(
@@ -71,6 +79,10 @@ struct ReservationInfoView: View {
                 
                 Spacer()
             }
+            .onAppear {
+                fetchInstantChargeOptionsData()
+            }
+            
             
             BottomSheet(isShowing: $isChargeNowBottomSheet, content: AnyView(ConnectorPluggedInBottomSheet(oneBtnAction: {
                 isChargeNowBottomSheet = false
@@ -79,12 +91,24 @@ struct ReservationInfoView: View {
                 isChargeNowBottomSheet = false
             })
             
-            BottomSheet(isShowing: $isSelectChargeEndTimeBottomSheet, content: AnyView(TimeBottomSheet(bottomTitle: "請選擇充電結束時間", contenTilte: "", oneBtnText: "開始充電", oneBtnAction: {
+            BottomSheet(isShowing: $isSelectChargeEndTimeBottomSheet, content: AnyView(TimeBottomSheet(bottomTitle: "請選擇充電結束時間", contenTilte: "", oneBtnText: "開始充電", oneBtnAction: { selectedEndDatetime in
+                print("selected end_datetime: \(selectedEndDatetime)")
+                instantChargeData(endTime: selectedEndDatetime)
                 isSelectChargeEndTimeBottomSheet = false
-            })), onDismiss: {
+            }, optionsData: optionData)), onDismiss: {
                 isSelectChargeEndTimeBottomSheet = false
             })
         }
+        // 用 overlay 蓋在最上層
+        .overlay {
+            if showAlertView {
+                // Alert 本體
+                AlertView(alertMessage: showAlertViewMsg)
+                    .transition(.opacity) // 動畫效果
+                    .zIndex(1) // 確保在最上層
+            }
+        }
+        .animation(.easeInOut, value: showAlertView)
         .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
     }
     
@@ -133,29 +157,29 @@ struct ReservationInfoView: View {
                     Spacer()
                         .frame(height: 50)
                     HStack {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 11)
-                                .fill(Color.clear)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 11)
-                                        .stroke(LinearGradient(
-                                            gradient: Gradient(colors: [Color(red: 96/255, green: 188/255, blue: 229/255), Color(red: 114/255, green: 83/255, blue: 199/255)]),
-                                            startPoint: .top,
-                                            endPoint: .bottom
-                                        ), lineWidth: 2)
-                                )
-                                .frame(height: 60)
-                            
-                            HStack {
-                                Text("WaitlistNow")
-                                    .foregroundStyle(Color(red: 114/255, green: 198/255, blue: 235/255))
-                                    .font(.title3)
-                            }
-                        }
-                        .padding(.leading,20)
-                        .onTapGesture {
-                            
-                        }
+//                        ZStack {
+//                            RoundedRectangle(cornerRadius: 11)
+//                                .fill(Color.clear)
+//                                .overlay(
+//                                    RoundedRectangle(cornerRadius: 11)
+//                                        .stroke(LinearGradient(
+//                                            gradient: Gradient(colors: [Color(red: 96/255, green: 188/255, blue: 229/255), Color(red: 114/255, green: 83/255, blue: 199/255)]),
+//                                            startPoint: .top,
+//                                            endPoint: .bottom
+//                                        ), lineWidth: 2)
+//                                )
+//                                .frame(height: 60)
+//                            
+//                            HStack {
+//                                Text("WaitlistNow")
+//                                    .foregroundStyle(Color(red: 114/255, green: 198/255, blue: 235/255))
+//                                    .font(.title3)
+//                            }
+//                        }
+//                        .padding(.leading,20)
+//                        .onTapGesture {
+//                            
+//                        }
                         Spacer()
                             .frame(width: 25)
                         ZStack {
@@ -356,6 +380,88 @@ struct ReservationInfoView: View {
                             .frame(width: 400)
                             .padding(.bottom, -50)
                     }.frame(maxHeight: .infinity, alignment: .bottom)
+                }
+            }
+        }
+    }
+    
+    //MARK: - Assistant Methods
+    
+    fileprivate func fetchInstantChargeOptionsData() {
+        Task {
+            // <-----立即充電 - 取得結束時間----->
+            let instantChargeResult = await rModel.fetchInstantChargeOptions(aSpaceID: spaceDetail?.space_id ?? 0)
+            if instantChargeResult.isLogout {
+                // true -> Refresh Token 過期 -> 重新登入
+                let aRtoken = authManager.getRefreshToken() ?? ""
+                let aEmail = authManager.getUserName() ?? ""
+                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                showAlertView = true
+                showAlertViewMsg = instantChargeResult.message
+                // 1.5秒後自動關閉
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    withAnimation {
+                        showAlertView = false
+                        session.logout()
+                    }
+                }
+            }else{
+                if instantChargeResult.isSuccess == true {
+                    optionData = instantChargeResult.instantChargeOptionsData?.options
+                }else{
+                    showAlertView = true
+                    showAlertViewMsg = instantChargeResult.message
+                    // 1.5秒後自動關閉
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        withAnimation {
+                            showAlertView = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    fileprivate func instantChargeData(endTime: String) {
+        Task {
+            // <-----立即充電 - 建立預約單進行充電----->
+            let instantChargeResult = await rModel.fetchInstantCharge(aSpaceID: spaceDetail?.space_id ?? 0, aEndTime: endTime)
+            if instantChargeResult.isLogout {
+                // true -> Refresh Token 過期 -> 重新登入
+                let aRtoken = authManager.getRefreshToken() ?? ""
+                let aEmail = authManager.getUserName() ?? ""
+                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                showAlertView = true
+                showAlertViewMsg = instantChargeResult.message
+                // 1.5秒後自動關閉
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    withAnimation {
+                        showAlertView = false
+                        session.logout()
+                    }
+                }
+            }else{
+                if instantChargeResult.isSuccess == true {
+                    let endDate:String = instantChargeResult.instantChargeData?.end_datetime ?? ""
+                    let encryptEndDate = EvAES.encryptText(value: endDate)
+                    showAlertView = true
+                    showAlertViewMsg = "預約成功即將啟動電源"
+                    // 1.5秒後自動關閉
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        withAnimation {
+                            showAlertView = false
+                            path.removeAll()
+                        }
+                    }
+                }else{
+                    showAlertView = true
+                    showAlertViewMsg = instantChargeResult.message
+                    // 1.5秒後自動關閉
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        withAnimation {
+                            showAlertView = false
+                        }
+                    }
                 }
             }
         }

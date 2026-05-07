@@ -11,7 +11,7 @@ struct BindDeviceListBottomSheet: View {
     @State var devices:[MultipleChargerData] = []
     @State var title:String = ""
     @State var currentSelectDeviceCode:String = ""
-    var didSelect: ((_ deviceCode:String,_ chargerName:String,_ macAddress:String) -> Void)
+    var didSelect: ((_ deviceCode:String,_ chargerName:String,_ macAddress:String,_ spaceID:Int) -> Void)
     var body: some View {
         VStack {
             ScrollView {
@@ -54,7 +54,7 @@ struct BindDeviceListBottomSheet: View {
                             }
                             .frame(maxWidth: .infinity)
                             .onTapGesture {
-                                didSelect(devices[index].device_code ?? "", devices[index].charger_name ?? "", devices[index].mac_address ?? "")
+                                didSelect(devices[index].device_code ?? "", devices[index].charger_name ?? "", devices[index].mac_address ?? "", devices[index].space_id ?? 0)
                             }
                             
                             Rectangle()
@@ -75,5 +75,5 @@ struct BindDeviceListBottomSheet: View {
 }
 
 #Preview {
-    BindDeviceListBottomSheet(didSelect: {d,c,m in })
+    BindDeviceListBottomSheet(didSelect: {d,c,m,n in })
 }

@@ -269,7 +269,7 @@ struct ChargingHistoryView: View {
             }
             
             //選擇綁定裝置
-            BottomSheet(isShowing: $isShowingMyDeviceBottomSheet, content: AnyView(BindDeviceListBottomSheet(devices: devices,title: "MyParkingSpace".localized(),currentSelectDeviceCode: currentSelectDeviceCode, didSelect: { deviceCode,chargerName,macAddress in
+            BottomSheet(isShowing: $isShowingMyDeviceBottomSheet, content: AnyView(BindDeviceListBottomSheet(devices: devices,title: "MyParkingSpace".localized(),currentSelectDeviceCode: currentSelectDeviceCode, didSelect: { deviceCode,chargerName,macAddress,spaceID  in
                 
                 //新選擇
                 currentSelectDeviceCode = deviceCode

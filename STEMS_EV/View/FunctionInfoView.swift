@@ -21,13 +21,13 @@ struct FunctionInfoView: View {
     @State private var planLevel: PlansItem = .unknow
     @Environment(\.openURL) private var openURL
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
+    @EnvironmentObject var reservationFlag: ReservationFlagStore
     var isIPad: Bool {
         horizontalSizeClass == .regular
     }
     let showTabBar: (Bool) -> Void
     var onLogout: (() -> Void)?   // callback
     var onNavigateToReservation: (() -> Void)?
-    var isReservationEnabled: Bool = true
     
     // 設定兩欄的 GridItem 配置
     let columns = [
@@ -169,6 +169,26 @@ struct FunctionInfoView: View {
                         showTabBar(false)
                     }
                 }
+                if reservationFlag.isEnabled {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 30)
+                            .fill(grayColorHalfOpacity)
+                            .frame(height: isIPad ? 150 : 110)
+                        VStack {
+                            Image("CalendarCheckFun")
+                            Spacer()
+                                .frame(height: isIPad ? 20 : 10)
+                            Text("Reservation")
+                                .foregroundColor(.white)
+                                .font(isIPad ? .title2 : .callout)
+
+                        }
+
+                    }
+                    .onTapGesture {
+                        onNavigateToReservation?()
+                    }
+                }
                 ZStack {
                     RoundedRectangle(cornerRadius: 30)
                         .fill(grayColorHalfOpacity)
@@ -180,9 +200,9 @@ struct FunctionInfoView: View {
                         Text("RateSchedule")
                             .foregroundColor(.white)
                             .font(isIPad ? .title2 : .callout)
-                            
+
                     }
-                    
+
                 }
                 .onTapGesture {
                     withAnimation {
@@ -190,10 +210,10 @@ struct FunctionInfoView: View {
                         showTabBar(false)
                     }
                 }
-                
+
             }
             .padding()
-            
+
             Spacer()
                 .frame(height: 30)
             HStack {
@@ -210,13 +230,13 @@ struct FunctionInfoView: View {
                         .frame(height: isIPad ? 150 : 110)
                     VStack {
                         Image("PiggyNoteBlank")
-                        
+
                         Spacer()
                             .frame(height: isIPad ? 20 : 10)
                         Text("TopUpRecord")
                             .foregroundColor(.white)
                             .font(isIPad ? .title2 : .callout)
-                            
+
                     }
                 }
                 .onTapGesture {
@@ -225,7 +245,29 @@ struct FunctionInfoView: View {
                         showTabBar(false)
                     }
                 }
-                
+                if reservationFlag.isEnabled {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 30)
+                            .fill(grayColorHalfOpacity)
+                            .frame(height: isIPad ? 150 : 110)
+                        VStack {
+                            Image("CheckNoteBlank")
+                            Spacer()
+                                .frame(height: isIPad ? 20 : 10)
+                            Text("ReservationRecord")
+                                .foregroundColor(.white)
+                                .font(isIPad ? .title2 : .callout)
+
+                        }
+
+                    }
+                    .onTapGesture {
+                        withAnimation {
+                            goNextReservationHistoryPage = true
+                            showTabBar(false)
+                        }
+                    }
+                }
                 ZStack {
                     RoundedRectangle(cornerRadius: 30)
                         .fill(grayColorHalfOpacity)
@@ -237,9 +279,9 @@ struct FunctionInfoView: View {
                         Text("ChargingRecord")
                             .foregroundColor(.white)
                             .font(isIPad ? .title2 : .callout)
-                            
+
                     }
-                    
+
                 }
                 .onTapGesture {
                     withAnimation {
@@ -247,7 +289,7 @@ struct FunctionInfoView: View {
                         showTabBar(false)
                     }
                 }
-                
+
             }
             .padding()
             
@@ -442,7 +484,7 @@ struct FunctionInfoView: View {
                         showTabBar(false)
                     }
                 }
-                if isReservationEnabled {
+                if reservationFlag.isEnabled {
                     ZStack {
                         RoundedRectangle(cornerRadius: 30)
                             .fill(grayColorHalfOpacity)
@@ -518,7 +560,7 @@ struct FunctionInfoView: View {
                         showTabBar(false)
                     }
                 }
-                if isReservationEnabled {
+                if reservationFlag.isEnabled {
                     ZStack {
                         RoundedRectangle(cornerRadius: 30)
                             .fill(grayColorHalfOpacity)
