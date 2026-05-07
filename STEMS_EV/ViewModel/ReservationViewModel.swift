@@ -407,6 +407,102 @@ class ReservationViewModel: ObservableObject {
         }
     }
     
+    @MainActor
+    func fetchInstantChargeOptions(aSpaceID:Int) async -> (isSuccess: Bool, message: String, isLogout: Bool, instantChargeOptionsData : InstantChargeOptionsData?) {
+        let rToken:String = authManager.getRefreshToken() ?? ""
+        // 檢查必要的認證資訊
+        guard let aToken = authManager.getAccessToken(),
+              let aEmail = authManager.getUserName() else {
+            return (false, "請重新登入", true, nil)
+        }
+        
+        MBProgressHUD.showWait()
+        defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+        print("email = \(aEmail)  -- token = \(aToken)")
+        // 第一次嘗試請求
+        let firstResult = await performInstantChargeOptionsRequest(accessToken: aToken, email: aEmail, spaceID: aSpaceID)
+        
+        switch firstResult.status {
+        case .success:
+
+            return (true, "", false, firstResult.data)
+            
+        case .tokenExpired:
+            // Token 過期，嘗試刷新
+            let refreshSuccess = await TokenManager.shared.refreshTokenIfNeeded(aToken: aToken, rToken: rToken, aEmail: aEmail)
+            guard refreshSuccess else {
+                return (false, "請重新登入", true, nil)
+            }
+            
+            // 使用新的 token 重新請求
+            guard let newAccessToken = authManager.getAccessToken() else {
+                return (false, "請重新登入", true, nil)
+            }
+            
+            let retryResult = await performInstantChargeOptionsRequest(accessToken: newAccessToken, email: aEmail, spaceID: aSpaceID)
+            switch retryResult.status {
+            case .success:
+
+                return (true, "", false, retryResult.data)
+            case .tokenExpired:
+                return (false, "請重新登入", true, nil)
+            case .failure(let message):
+                return (false, message, false, nil)
+            }
+            
+        case .failure(let message):
+            return (false, message, false, nil)
+        }
+    }
+    
+    @MainActor
+    func fetchInstantCharge(aSpaceID:Int, aEndTime:String) async -> (isSuccess: Bool, message: String, isLogout: Bool, instantChargeData : InstantChargeData?) {
+        let rToken:String = authManager.getRefreshToken() ?? ""
+        // 檢查必要的認證資訊
+        guard let aToken = authManager.getAccessToken(),
+              let aEmail = authManager.getUserName() else {
+            return (false, "請重新登入", true, nil)
+        }
+        
+        MBProgressHUD.showWait()
+        defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+        print("email = \(aEmail)  -- token = \(aToken)")
+        // 第一次嘗試請求
+        let firstResult = await performInstantChargeRequest(accessToken: aToken, email: aEmail, spaceID: aSpaceID, endTime: aEndTime)
+        
+        switch firstResult.status {
+        case .success:
+
+            return (true, "", false, firstResult.data)
+            
+        case .tokenExpired:
+            // Token 過期，嘗試刷新
+            let refreshSuccess = await TokenManager.shared.refreshTokenIfNeeded(aToken: aToken, rToken: rToken, aEmail: aEmail)
+            guard refreshSuccess else {
+                return (false, "請重新登入", true, nil)
+            }
+            
+            // 使用新的 token 重新請求
+            guard let newAccessToken = authManager.getAccessToken() else {
+                return (false, "請重新登入", true, nil)
+            }
+            
+            let retryResult = await performInstantChargeRequest(accessToken: newAccessToken, email: aEmail, spaceID: aSpaceID, endTime: aEndTime)
+            switch retryResult.status {
+            case .success:
+
+                return (true, "", false, retryResult.data)
+            case .tokenExpired:
+                return (false, "請重新登入", true, nil)
+            case .failure(let message):
+                return (false, message, false, nil)
+            }
+            
+        case .failure(let message):
+            return (false, message, false, nil)
+        }
+    }
+    
     //MARK: - Perform
     
     // My Parking Space
@@ -568,6 +664,46 @@ class ReservationViewModel: ObservableObject {
             
         } catch {
             return FeeEstimateResult(status: .failure(error.localizedDescription), data: nil)
+        }
+    }
+    
+    //立即充電 - 取得結束時間
+    private func performInstantChargeOptionsRequest(accessToken: String, email: String, spaceID: Int) async -> InstantChargeOptionsResult {
+        do {
+            let success = try await NetworkController.shared.instantChargeOptions(accessToken: accessToken, email: email, spaceID: spaceID)
+            if success.result == true {
+                return InstantChargeOptionsResult(status: .success, data: success.data)
+            } else {
+                // 檢查是否為 token 過期錯誤
+                if let errorCode = success.data?.error_code, errorCode == 440 {
+                    return InstantChargeOptionsResult(status: .tokenExpired, data: nil)
+                }
+                let errorMessage = success.message ?? "請求失敗"
+                return InstantChargeOptionsResult(status: .failure(errorMessage), data: nil)
+            }
+            
+        } catch {
+            return InstantChargeOptionsResult(status: .failure(error.localizedDescription), data: nil)
+        }
+    }
+    
+    //立即充電 - 取得結束時間
+    private func performInstantChargeRequest(accessToken: String, email: String, spaceID: Int, endTime: String) async -> InstantChargeResult {
+        do {
+            let success = try await NetworkController.shared.instantCharge(accessToken: accessToken, email: email, spaceID: spaceID, endTime: endTime)
+            if success.result == true {
+                return InstantChargeResult(status: .success, data: success.data)
+            } else {
+                // 檢查是否為 token 過期錯誤
+                if let errorCode = success.data?.error_code, errorCode == 440 {
+                    return InstantChargeResult(status: .tokenExpired, data: nil)
+                }
+                let errorMessage = success.message ?? "請求失敗"
+                return InstantChargeResult(status: .failure(errorMessage), data: nil)
+            }
+            
+        } catch {
+            return InstantChargeResult(status: .failure(error.localizedDescription), data: nil)
         }
     }
 }

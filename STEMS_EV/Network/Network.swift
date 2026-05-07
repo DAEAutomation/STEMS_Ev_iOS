@@ -940,4 +940,56 @@ struct NetworkController {
             throw NetworkError.networkError(error)
         }
     }
+    
+    //立即充電 - 取得結束時間
+    
+    func instantChargeOptions(accessToken:String, email:String, spaceID:Int) async throws -> EvInstantChargeOptions {
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.setValue(accessToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = "d=charging-reservation&m=instant-charge-options&email=\(email)&space-id=\(spaceID)".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvInstantChargeOptions.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            print("=====\(error.localizedDescription)")
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+    }
+    
+    //立即充電 - 建立預約單進行充電
+    
+    func instantCharge(accessToken:String, email:String, spaceID:Int, endTime:String) async throws -> EvInstantCharge {
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.setValue(accessToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = "d=charging-reservation&m=instant-charge&email=\(email)&space-id=\(spaceID)&end-time=\(endTime)".data(using: .utf8)
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvInstantCharge.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            print("=====\(error.localizedDescription)")
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+    }
+    
+    
 }
