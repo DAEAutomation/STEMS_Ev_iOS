@@ -111,9 +111,21 @@ struct ReservationView: View {
                                 }
                                 .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                                 .onTapGesture {
-                                    path.append(.info)
-                                    groupClickIndex = index
-                                    showTabBar(false)
+                                    if groupedSpaces[index].space.device_mode == 2 {
+                                        showAlertView = true
+                                        showAlertViewMsg = "\(groupedSpaces[index].space.device_mode_name ?? "")，無法進行預約"
+                                        // 1.5秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                            withAnimation {
+                                                showAlertView = false
+                                            }
+                                        }
+                                    }else{
+                                        path.append(.info)
+                                        groupClickIndex = index
+                                        showTabBar(false)
+                                    }
+                                    
                                 }
                             }
                             
