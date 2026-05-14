@@ -841,6 +841,8 @@ struct HomeInfoView: View {
                     //且關機
                     if hModel.mode == 3 {
                         executeMode = 0
+                    }else if hModel.mode == 0 {
+                        executeMode = 7
                     }
                 }
                 
@@ -1047,6 +1049,8 @@ struct HomeInfoView: View {
                     //且關機
                     if hModel.mode == 3 {
                         executeMode = 0
+                    }else if hModel.mode == 0 {
+                        executeMode = 7
                     }
                 }
             }
@@ -1961,22 +1965,16 @@ struct HomeInfoView: View {
                     Spacer()
                         .frame(height: 60)
                 }
-            case .charging_byReservation:
+            case .wait_charging:
                 Group {
-                    //充電中
+                    //等待充電
+                    
                     // <-----充電狀態----->
                     HStack (alignment: .lastTextBaseline){
                         Spacer()
                             .frame(width: 10)
-                        Text("StatusCharging")
-                            .foregroundStyle(LinearGradient(
-                                gradient: Gradient(colors: [
-                                    Color(red:  96/255, green: 188/255, blue: 229/255),
-                                    Color(red: 114/255, green: 83/255, blue: 199/255)
-                                ]),
-                                startPoint: .top,
-                                endPoint: .bottom
-                            ))
+                        Text("StatusWaitCharging")
+                            .foregroundStyle(.white)
                             .font(.system(size: 50, weight: .medium))
                             .bold()
                         Spacer()
@@ -1997,14 +1995,11 @@ struct HomeInfoView: View {
                                     .frame(width: 25)
                                 Image("MainPiggyBank")
                                     .foregroundStyle(Color.white)
-                                Spacer()
-                                    .frame(width: 15)
-                                Text("$\(formatAmount(Double(hModel.creditValue) ?? 0.0))")
+                                Text("$\(processAmount(valueString: hModel.creditValue))")
                                     .foregroundStyle(.white)
                                     .font(.title3)
-                                
+                               
                                 Spacer()
-                                
                                 Button(action: {
                                     withAnimation {
                                         goNextCreditPage = true
@@ -2090,8 +2085,7 @@ struct HomeInfoView: View {
                                 .frame(height: 30)
                         }
                     }
-                    
-                    
+
                     // <-----用電資訊----->
                     HStack {
                         Spacer()
@@ -2104,11 +2098,13 @@ struct HomeInfoView: View {
                             .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                         Spacer()
                     }
-                    if finishChargerFlag {
-                        chargingPowerFinishLoadingView()
+                    
+                    if isIPad {
+                        standbyPowerInfoView_iPad()
                     }else{
-                        chargingPowerInfoView()
+                        standbyPowerInfoView()
                     }
+                    
                     Spacer()
                         .frame(height: 50)
                     // <-----歷史用電資訊----->

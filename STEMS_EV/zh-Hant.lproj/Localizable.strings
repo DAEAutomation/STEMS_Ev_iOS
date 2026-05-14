@@ -161,6 +161,7 @@
 "StatusCharging" = "充電中";
 "StatusStandby" = "待機中";
 "StatusPowerOff" = "關機";
+"StatusWaitCharging" = "等待充電";
 "CurrentRate" = "當前費率";
 "FreePowerSupply" = "免費供電";
 "DeviceUnderMaintenance" = "設備維護中";

@@ -240,9 +240,9 @@ struct ReservationView: View {
                         .padding(.leading,20)
                         .padding(.top,30)
                         .padding(.bottom,15)
-                        
-                        ForEach (0..<reservationHistory.count, id: \.self) { index in
-                            if reservationHistory.count - 1 == index {
+                        let displayCount = min(5, reservationHistory.count)
+                        ForEach (0..<displayCount, id: \.self) { index in
+                            if displayCount - 1 == index {
                                 //為了達到最後一則訊息不會被tab bar擋住，製作一筆空白資料，用黑色底
                                 ZStack {
                                     RoundedRectangle(cornerRadius: 20)
