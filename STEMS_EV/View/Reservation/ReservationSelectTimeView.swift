@@ -316,7 +316,7 @@ struct ReservationSelectTimeView: View {
                 if showTimeWarning {
                     HStack {
                         Spacer()
-                        Text("*時長需介於 \(minDurationMinutes/60) 到 \(maxDurationMinutes/60) 小時之間")
+                        Text("*時長不可超過 \(maxDurationMinutes/60) 小時")
                             .font(.caption)
                             .foregroundStyle(Color(red: 245/255, green: 84/255, blue: 84/255))
                     }
@@ -340,12 +340,11 @@ struct ReservationSelectTimeView: View {
                     print("開始：\(start.dateKey) \(start.time)")
                     print("結束：\(end.dateKey) \(end.time)")
                     
-                    let result = isDurationInRange(start: start, end: end, minMinutes: minDurationMinutes, maxMinutes: maxDurationMinutes)
-                    if result {
+                    if isDurationOverMax(start: start, end: end, maxMinutes: maxDurationMinutes) {
+                        showTimeWarning = true
+                    } else {
                         showTimeWarning = false
                         path.append(.confirm(startDate: start.dateKey, startTime: start.time, endDate: end.dateKey, endTime: end.time, totalTime: calculateDuration(start: selectedStart, end: selectedEnd) ?? "", spaceID: spaceID, groupName: groupName))
-                    }else{
-                        showTimeWarning = true
                     }
                     
                     
@@ -496,7 +495,7 @@ struct ReservationSelectTimeView: View {
     }
 
     //比對時長
-    func isDurationInRange(start: SlotIndex?, end: SlotIndex?, minMinutes: Int, maxMinutes: Int) -> Bool {
+    func isDurationOverMax(start: SlotIndex?, end: SlotIndex?, maxMinutes: Int) -> Bool {
         guard let start, let end else { return false }
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd HH:mm"
@@ -507,7 +506,7 @@ struct ReservationSelectTimeView: View {
         let diff = abs(endDate.timeIntervalSince(startDate))
         let totalMinutes = Int(diff) / 60
 
-        return totalMinutes >= minMinutes && totalMinutes <= maxMinutes
+        return totalMinutes > maxMinutes
     }
 }
 
