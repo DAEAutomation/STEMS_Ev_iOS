@@ -954,6 +954,7 @@ struct HomeInfoView: View {
                             isHaveDevice = false
                             isScroll = true
                             isLoading = false
+                            reservationFlag.isEnabled = false
                             //暫時解法
                             if result.message != "使用者未綁定電表!" {
                                 showAlertView = true
