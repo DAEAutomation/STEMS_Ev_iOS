@@ -841,7 +841,7 @@ struct HomeInfoView: View {
                     //且關機
                     if hModel.mode == 3 {
                         executeMode = 0
-                    }else if hModel.mode == 0 {
+                    }else if hModel.mode == 0 || hModel.mode == 5 {
                         executeMode = 7
                     }
                 }
@@ -1049,7 +1049,7 @@ struct HomeInfoView: View {
                     //且關機
                     if hModel.mode == 3 {
                         executeMode = 0
-                    }else if hModel.mode == 0 {
+                    }else if hModel.mode == 0 || hModel.mode == 5 {
                         executeMode = 7
                     }
                 }
