@@ -2093,10 +2093,15 @@ struct HomeInfoView: View {
                             .frame(width: 20)
                         Text("CurrentRate")
                             .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
-                        Text("$\(hModel.rateValue)")
-                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
-                        Text("CurrencyUnit".localized()+"/" + "ElectricityUnit".localized())
-                            .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
+                        if hModel.mode == 5 {
+                            Text("FreePowerSupply")
+                                .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
+                        }else{
+                            Text("$\(hModel.rateValue)")
+                                .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
+                            Text("CurrencyUnit".localized()+"/" + "ElectricityUnit".localized())
+                                .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
+                        }
                         Spacer()
                     }
                     
