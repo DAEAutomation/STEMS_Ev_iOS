@@ -73,6 +73,8 @@ struct CreditInfoView: View {
                         .foregroundStyle(.white)
                     Spacer()
                 }
+                Spacer()
+                    .frame(height: 20)
                 HStack {
                     Spacer()
                         .frame(width: 20)
@@ -83,7 +85,7 @@ struct CreditInfoView: View {
                     Spacer()
                 }
                 Spacer()
-                    .frame(height: 50)
+                    .frame(height: 10)
                 HStack () {
                     Spacer()
                         .frame(width: 20)
@@ -119,7 +121,7 @@ struct CreditInfoView: View {
                         .frame(width: 20)
                 }
                 Spacer()
-                    .frame(height: 30)
+                    .frame(height: 5)
                 
                 HStack {
                     Spacer()

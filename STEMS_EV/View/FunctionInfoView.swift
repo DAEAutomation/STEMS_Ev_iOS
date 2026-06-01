@@ -128,6 +128,8 @@ struct FunctionInfoView: View {
                         self.planLevel = .unknow
                     }
                 }
+                // 從子頁(如 DeviceManagementView 解綁)返回時重新計算預約 flag
+                Task { await reservationFlag.refresh() }
             }
         }
         

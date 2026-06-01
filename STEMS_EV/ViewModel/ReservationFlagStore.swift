@@ -16,7 +16,16 @@ final class ReservationFlagStore: ObservableObject {
 
     func refresh() async {
         let result = await dModel.fetchMultipleDevice()
-        guard result.isSuccess, !result.isLogout else { return }
+
+        // logout 不動 isEnabled,交由登入流程處理
+        if result.isLogout { return }
+
+        // 後端 result:false 或網路失敗 → 一律當隱藏
+        if !result.isSuccess {
+            isEnabled = false
+            return
+        }
+
         let chargers = result.multipleDeviceData?.chargers ?? []
         isEnabled = chargers.contains { $0.reservation_enabled == true }
     }
