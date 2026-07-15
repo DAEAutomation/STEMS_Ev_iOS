@@ -159,7 +159,7 @@
 "StatusMaintenance" = "維護中";
 "StatusAbnormal" = "異常中";
 "StatusCharging" = "充電中";
-"StatusStandby" = "待機中";
+"StatusStandby" = "未供電";
 "StatusPowerOff" = "關機";
 "StatusWaitCharging" = "等待充電";
 "CurrentRate" = "當前費率";
