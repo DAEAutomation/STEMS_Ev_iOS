@@ -53,6 +53,10 @@ struct HomeInfoView: View {
     @State private var yesterdayAmount:String = ""
     @State private var currentMonthValue:String = ""
     @State private var currentMonthAmount:String = ""
+    @State private var lastMonthValue:String = ""
+    @State private var lastMonthAmount:String = ""
+    @State private var totalValue:String = ""
+    @State private var totalAmount:String = ""
     @State private var useSummaryData: SummaryData?
     
     @State private var completeMessage:String = ""
@@ -82,7 +86,15 @@ struct HomeInfoView: View {
         GridItem(.flexible(), spacing: 10),
         GridItem(.flexible())
     ]
-    
+
+    // 歷史用電的左右分頁
+    @State private var historyPage: Int = 0
+    private let historyPageTotal: Int = 2
+    private let historyPageMargin: CGFloat = 16    // 左側邊距
+    private let historyPageSpacing: CGFloat = 10   // 兩頁之間的間距
+    private let historyPagePeek: CGFloat = 30      // 右側露出下一頁的寬度
+    private let historyPageHeight: CGFloat = 308   // 卡片 128*2 + 間距 20 + 上下 padding 16*2
+
     //充電中的兩欄位設定(4.7:5.3)
     @State private var screenWidth: CGFloat = UIScreen.main.bounds.width
     var columnsByChargingPower: [GridItem] {
@@ -339,6 +351,10 @@ struct HomeInfoView: View {
                                 yesterdayAmount = summaryResult.summaryData?.yesterday?.total_amount ?? ""
                                 currentMonthValue = summaryResult.summaryData?.current_month?.total_kwh ?? ""
                                 currentMonthAmount = summaryResult.summaryData?.current_month?.total_amount ?? ""
+                                lastMonthValue = summaryResult.summaryData?.last_month?.total_kwh ?? ""
+                                lastMonthAmount = summaryResult.summaryData?.last_month?.total_amount ?? ""
+                                totalValue = summaryResult.summaryData?.total?.total_kwh ?? ""
+                                totalAmount = summaryResult.summaryData?.total?.total_amount ?? ""
                             }else{
                                 showAlertView = true
                                 showAlertViewMsg = summaryResult.message
@@ -1336,7 +1352,7 @@ struct HomeInfoView: View {
                     }
                     historyPowerInfoView()
                     Spacer()
-                        .frame(height: 60)
+                        .frame(height: 80)
                 }
             case .charging:
                 Group {
@@ -1498,7 +1514,7 @@ struct HomeInfoView: View {
                     }
                     historyPowerInfoView()
                     Spacer()
-                        .frame(height: 60)
+                        .frame(height: 80)
                 }
             case .abnormal:
                 Group {
@@ -1574,7 +1590,7 @@ struct HomeInfoView: View {
                     }
                     historyPowerInfoView()
                     Spacer()
-                        .frame(height: 60)
+                        .frame(height: 80)
                 }
             case .shutdown:
                 Group {
@@ -1861,7 +1877,7 @@ struct HomeInfoView: View {
                     }
                     historyPowerInfoView()
                     Spacer()
-                        .frame(height: 60)
+                        .frame(height: 80)
                 }
                 
             case .charging_free:
@@ -1964,7 +1980,7 @@ struct HomeInfoView: View {
                     }
                     historyPowerInfoView()
                     Spacer()
-                        .frame(height: 60)
+                        .frame(height: 80)
                 }
             case .wait_charging:
                 Group {
@@ -2123,7 +2139,7 @@ struct HomeInfoView: View {
                     }
                     historyPowerInfoView()
                     Spacer()
-                        .frame(height: 60)
+                        .frame(height: 80)
                 }
             }
         }
@@ -2436,147 +2452,131 @@ struct HomeInfoView: View {
         .padding(EdgeInsets(top: 0, leading: 15, bottom: 0, trailing: 15))
     }
     
-    fileprivate func historyPowerInfoView() -> some View {
-        
-        LazyVGrid(columns: columns, spacing: 20) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 30)
-                    .fill(Color(red: 18/255, green: 18/255, blue: 18/255))
-                    .frame(height: 128)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 30)
-                            .stroke(Color(red: 65/255, green: 65/255, blue: 65/255), lineWidth: 1)
-                    )
-                VStack (alignment: .leading){
-                    HStack {
-                        Spacer()
-                            .frame(width: 25)
-                        Text("YesterdayElectricity")
-                            .foregroundColor(.white)
-                            .bold()
-                    }
+    // 歷史用電單格資料
+    fileprivate struct HistoryPowerItem: Identifiable {
+        let titleKey: String
+        let value: String
+        let unitKey: String
+        let valueColor: Color
+        var id: String { titleKey }
+
+        // 用電度數(度)
+        static func electricity(_ titleKey: String, _ value: String) -> HistoryPowerItem {
+            HistoryPowerItem(titleKey: titleKey,
+                             value: value,
+                             unitKey: "ElectricityUnit",
+                             valueColor: Color(red: 202/255, green: 191/255, blue: 244/255))
+        }
+
+        // 金額(元) #72C6EB
+        static func amount(_ titleKey: String, _ value: String) -> HistoryPowerItem {
+            HistoryPowerItem(titleKey: titleKey,
+                             value: value,
+                             unitKey: "CurrencyUnit",
+                             valueColor: Color(red: 114/255, green: 198/255, blue: 235/255))
+        }
+    }
+
+    // 第一頁：昨日 / 本月
+    fileprivate var historyPowerItemsPage1: [HistoryPowerItem] {
+        [
+            .electricity("YesterdayElectricity", processkWh(valueString: yesterdayValue)),
+            .electricity("ThisMonthCumulativeElectricity", processkWh(valueString: currentMonthValue)),
+            .amount("YesterdayAmount", processAmount(valueString: yesterdayAmount)),
+            .amount("ThisMonthCumulativeAmount", processAmount(valueString: currentMonthAmount))
+        ]
+    }
+
+    // 第二頁：上月 / 總累積(後端尚未回傳，值先為空)
+    fileprivate var historyPowerItemsPage2: [HistoryPowerItem] {
+        [
+            .electricity("LastMonthCumulativeElectricity", processkWh(valueString: lastMonthValue)),
+            .electricity("TotalCumulativeElectricity", processkWh(valueString: totalValue)),
+            .amount("LastMonthCumulativeAmount", processAmount(valueString: lastMonthAmount)),
+            .amount("TotalCumulativeAmount", processAmount(valueString: totalAmount))
+        ]
+    }
+
+    fileprivate func historyPowerCard(_ item: HistoryPowerItem) -> some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 30)
+                .fill(Color(red: 18/255, green: 18/255, blue: 18/255))
+                .frame(height: 128)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 30)
+                        .stroke(Color(red: 65/255, green: 65/255, blue: 65/255), lineWidth: 1)
+                )
+            VStack (alignment: .leading){
+                HStack {
                     Spacer()
-                        .frame(height: 30)
-                    HStack (alignment: .lastTextBaseline){
-                        Spacer()
-                            .frame(width: 25)
-                        Text(processkWh(valueString: yesterdayValue))
-                            .foregroundStyle(Color(red: 202/255, green: 191/255, blue: 244/255))
-                            .font(.largeTitle)
-                        Spacer()
-                            .frame(width: 25)
-                        Text("ElectricityUnit")
-                            .foregroundStyle(.white)
-                            .font(.callout)
-                        Spacer()
-                    }
+                        .frame(width: 25)
+                    Text(LocalizedStringKey(item.titleKey))
+                        .foregroundColor(.white)
+                        .bold()
                 }
-                
-            }
-            ZStack {
-                RoundedRectangle(cornerRadius: 30)
-                    .fill(Color(red: 18/255, green: 18/255, blue: 18/255))
-                    .frame(height: 128)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 30)
-                            .stroke(Color(red: 65/255, green: 65/255, blue: 65/255), lineWidth: 1)
-                    )
-                VStack (alignment: .leading){
-                    HStack {
-                        Spacer()
-                            .frame(width: 25)
-                        Text("ThisMonthCumulativeElectricity")
-                            .foregroundColor(.white)
-                            .bold()
-                    }
+                Spacer()
+                    .frame(height: 30)
+                HStack (alignment: .lastTextBaseline){
                     Spacer()
-                        .frame(height: 30)
-                    HStack (alignment: .lastTextBaseline){
-                        Spacer()
-                            .frame(width: 25)
-                        Text(processkWh(valueString: currentMonthValue))
-                            .foregroundStyle(Color(red: 202/255, green: 191/255, blue: 244/255))
-                            .font(.largeTitle)
-                        Spacer()
-                            .frame(width: 25)
-                        Text("ElectricityUnit")
-                            .foregroundStyle(.white)
-                            .font(.callout)
-                        Spacer()
-                    }
-                }
-                
-            }
-            ZStack {
-                RoundedRectangle(cornerRadius: 30)
-                    .fill(Color(red: 18/255, green: 18/255, blue: 18/255))
-                    .frame(height: 128)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 30)
-                            .stroke(Color(red: 65/255, green: 65/255, blue: 65/255), lineWidth: 1)
-                    )
-                VStack (alignment: .leading){
-                    HStack {
-                        Spacer()
-                            .frame(width: 25)
-                        Text("YesterdayAmount")
-                            .foregroundColor(.white)
-                            .bold()
-                    }
+                        .frame(width: 25)
+                    Text(item.value)
+                        .foregroundStyle(item.valueColor)
+                        .font(.largeTitle)
                     Spacer()
-                        .frame(height: 30)
-                    HStack (alignment: .lastTextBaseline){
-                        Spacer()
-                            .frame(width: 25)
-                        Text(processAmount(valueString: yesterdayAmount))
-                            .foregroundStyle(Color(red: 202/255, green: 191/255, blue: 244/255))
-                            .font(.largeTitle)
-                        Spacer()
-                            .frame(width: 25)
-                        Text("CurrencyUnit")
-                            .foregroundStyle(.white)
-                            .font(.callout)
-                        Spacer()
-                    }
-                }
-                
-            }
-            ZStack {
-                RoundedRectangle(cornerRadius: 30)
-                    .fill(Color(red: 18/255, green: 18/255, blue: 18/255))
-                    .frame(height: 128)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 30)
-                            .stroke(Color(red: 65/255, green: 65/255, blue: 65/255), lineWidth: 1)
-                    )
-                VStack (alignment: .leading){
-                    HStack {
-                        Spacer()
-                            .frame(width: 25)
-                        Text("ThisMonthCumulativeAmount")
-                            .foregroundColor(.white)
-                            .bold()
-                    }
+                        .frame(width: 25)
+                    Text(LocalizedStringKey(item.unitKey))
+                        .foregroundStyle(.white)
+                        .font(.callout)
                     Spacer()
-                        .frame(height: 30)
-                    HStack (alignment: .lastTextBaseline){
-                        Spacer()
-                            .frame(width: 25)
-                        Text(processAmount(valueString: currentMonthAmount ))
-                            .foregroundStyle(Color(red: 202/255, green: 191/255, blue: 244/255))
-                            .font(.largeTitle)
-                        Spacer()
-                            .frame(width: 25)
-                        Text("CurrencyUnit")
-                            .foregroundStyle(.white)
-                            .font(.callout)
-                        Spacer()
-                    }
                 }
-                
             }
         }
-        .padding()
+    }
+
+    fileprivate func historyPowerPage(_ items: [HistoryPowerItem]) -> some View {
+        LazyVGrid(columns: columns, spacing: 20) {
+            ForEach(items) { item in
+                historyPowerCard(item)
+            }
+        }
+        .padding(.vertical, 16)
+    }
+
+    // 分頁指示點：目前頁為膠囊，其餘為圓點
+    fileprivate func historyPageIndicator() -> some View {
+        HStack(spacing: 6) {
+            ForEach(0..<historyPageTotal, id: \.self) { index in
+                Capsule()
+                    .fill(index == historyPage
+                          ? Color(red: 123/255, green: 88/255, blue: 219/255)
+                          : Color(red: 81/255, green: 81/255, blue: 81/255))
+                    .frame(width: index == historyPage ? 20 : 6, height: 6)
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: historyPage)
+    }
+
+    fileprivate func historyPowerInfoView() -> some View {
+        // 左右滑動兩頁，每頁 4 格，相鄰頁會露出一小段
+        VStack(spacing: 12) {
+            GeometryReader { geo in
+                let pageWidth = geo.size.width - historyPageMargin - historyPageSpacing - historyPagePeek
+                PeekPager(currentPage: $historyPage,
+                          pageCount: historyPageTotal,
+                          pageWidth: pageWidth,
+                          spacing: historyPageSpacing,
+                          margin: historyPageMargin) {
+                    HStack(spacing: historyPageSpacing) {
+                        historyPowerPage(historyPowerItemsPage1)
+                            .frame(width: pageWidth)
+                        historyPowerPage(historyPowerItemsPage2)
+                            .frame(width: pageWidth)
+                    }
+                }
+            }
+            .frame(height: historyPageHeight)
+            historyPageIndicator()
+        }
     }
     
     //MARK: - Assistant Methods
@@ -2692,6 +2692,10 @@ struct HomeInfoView: View {
                     yesterdayAmount = summaryResult.summaryData?.yesterday?.total_amount ?? ""
                     currentMonthValue = summaryResult.summaryData?.current_month?.total_kwh ?? ""
                     currentMonthAmount = summaryResult.summaryData?.current_month?.total_amount ?? ""
+                    lastMonthValue = summaryResult.summaryData?.last_month?.total_kwh ?? ""
+                    lastMonthAmount = summaryResult.summaryData?.last_month?.total_amount ?? ""
+                    totalValue = summaryResult.summaryData?.total?.total_kwh ?? ""
+                    totalAmount = summaryResult.summaryData?.total?.total_amount ?? ""
                 }else{
                     showAlertView = true
                     showAlertViewMsg = summaryResult.message
