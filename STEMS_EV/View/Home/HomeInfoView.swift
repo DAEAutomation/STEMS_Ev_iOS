@@ -87,6 +87,9 @@ struct HomeInfoView: View {
         GridItem(.flexible())
     ]
 
+    // 狀態大標捲出畫面後，Hi, XX 換成的收合標題(nil = 未收合)
+    @State private var collapsedStatusKey: String? = nil
+
     // 歷史用電的左右分頁
     @State private var historyPage: Int = 0
     private let historyPageTotal: Int = 2
@@ -138,82 +141,17 @@ struct HomeInfoView: View {
                 }
                 VStack (alignment: .leading, spacing: 0){
                     HStack {
-                        Text("Hi \(hModel.getAccountName())")
-                            .font(.largeTitle)
-                            .foregroundStyle(.white)
-                            .bold()
+                        homeHeaderTitle()
                         Spacer()
-                        if isHaveDevice == false {
-                            Button(action: {
-                                withAnimation {
-                                    goNextBindingPage = true
-                                    showTabBar(false)
-                                    hModel.getInfo()
-                                }
-                            }) {
-                                Image("AddProject")
-                            }
-                        }else{
-                            if executeMode == 0 {
-                                if hModel.reservationEnabled == "1" {
-                                    Button(action: {
-                                        path.append(.info)
-                                        showTabBar(false)
-                                    }) {
-                                        Image("reservation")
-                                    }
-                                }else if hModel.reservationEnabled == "0" {
-                                    Button(action: {
-                                        Task {
-                                            //判斷生物辨識登入是否使用
-                                            let result = await lModel.checkBiometrics()
-                                            if result.isOK {
-                                                isBiometricsPowerOffShowingBottomSheet = true
-                                                showTabBar(false)
-                                            }else{
-                                                hModel.mqttDisconnect()
-                                                isPasswordPowerOffShowingBottomSheet = true
-                                                showTabBar(false)
-                                            }
-                                        }
-                                    }) {
-                                        Image("Power")
-                                    }
-                                }
-                                
-                            }else if executeMode == 1 {
-                                
-                                Button(action: {
-                                    Task {
-                                        //判斷生物辨識登入是否使用
-                                        let result = await lModel.checkBiometrics()
-                                        if result.isOK {
-                                            isChargingBiometricsPowerOffShowingBottomSheet = true
-                                            showTabBar(false)
-                                        }else{
-                                            hModel.mqttDisconnect()
-                                            isChargingPowerOffShowingBottomSheet = true
-                                            showTabBar(false)
-                                        }
-                                    }
-                                }) {
-                                    Image("Power")
-                                    
-                                }
-                            }else if executeMode == -1 {
-                                //因為增設預載頁面，所以為了畫面一致性添加此按鈕
-                                Button(action: {
-                                    
-                                }) {
-                                    Image("Power")
-                                }
-                            }
+                        if collapsedStatusKey == nil {
+                            homeHeaderActions()
+                                .transition(.opacity)
                         }
                     }
                     .padding(.top, 52)
                     .padding(.horizontal)
                     Spacer()
-                        .frame(height: 10)
+                        .frame(height: 20)
                     
                     
                     ScrollView {
@@ -268,6 +206,10 @@ struct HomeInfoView: View {
                         }
                     }
                     .scrollDisabled(isScroll)
+                    .coordinateSpace(name: homeScrollSpace)
+                    .onPreferenceChange(HomeStatusTitleKey.self) { info in
+                        updateCollapsedStatus(info)
+                    }
                 }
                 .navigationDestination(isPresented: $goNextCreditPage) {
                     CreditBindingView(goToCreditBindingPage: $goNextCreditPage, chargerName: currentSelectChargerName, currentDeviceCode: currentSelectDeviceCode , dismissAction: {
@@ -1214,6 +1156,7 @@ struct HomeInfoView: View {
                             .bold()
                         Spacer()
                     }
+                    .trackHomeStatusTitle("StatusStandby")
                     Spacer()
                         .frame(height: 20)
                     
@@ -1374,6 +1317,7 @@ struct HomeInfoView: View {
                             .bold()
                         Spacer()
                     }
+                    .trackHomeStatusTitle("StatusCharging")
                     Spacer()
                         .frame(height: 20)
                     
@@ -1536,6 +1480,7 @@ struct HomeInfoView: View {
                             .bold()
                         Spacer()
                     }
+                    .trackHomeStatusTitle("StatusAbnormal")
                     Spacer()
                         .frame(height: 20)
                     
@@ -1612,6 +1557,7 @@ struct HomeInfoView: View {
                             .bold()
                         Spacer()
                     }
+                    .trackHomeStatusTitle("StatusPowerOff")
                     Spacer()
                         .frame(height: 20)
                     
@@ -1718,6 +1664,7 @@ struct HomeInfoView: View {
                             .bold()
                         Spacer()
                     }
+                    .trackHomeStatusTitle("StatusMaintenance")
                     Spacer()
                         .frame(height: 20)
                     
@@ -1798,6 +1745,7 @@ struct HomeInfoView: View {
                             .bold()
                         Spacer()
                     }
+                    .trackHomeStatusTitle("StatusStandby")
                     Spacer()
                         .frame(height: 20)
                     
@@ -1900,6 +1848,7 @@ struct HomeInfoView: View {
                             .bold()
                         Spacer()
                     }
+                    .trackHomeStatusTitle("StatusCharging")
                     Spacer()
                         .frame(height: 20)
                     
@@ -1996,6 +1945,7 @@ struct HomeInfoView: View {
                             .bold()
                         Spacer()
                     }
+                    .trackHomeStatusTitle("StatusWaitCharging")
                     Spacer()
                         .frame(height: 20)
                     
@@ -2452,6 +2402,115 @@ struct HomeInfoView: View {
         .padding(EdgeInsets(top: 0, leading: 15, bottom: 0, trailing: 15))
     }
     
+    
+
+    // 收合後隱藏，只留下標題
+    @ViewBuilder
+    fileprivate func homeHeaderActions() -> some View {
+        if isHaveDevice == false {
+            Button(action: {
+                withAnimation {
+                    goNextBindingPage = true
+                    showTabBar(false)
+                    hModel.getInfo()
+                }
+            }) {
+                Image("AddProject")
+            }
+        }else{
+            if executeMode == 0 {
+                if hModel.reservationEnabled == "1" {
+                    Button(action: {
+                        path.append(.info)
+                        showTabBar(false)
+                    }) {
+                        Image("reservation")
+                    }
+                }else if hModel.reservationEnabled == "0" {
+                    Button(action: {
+                        Task {
+                            //判斷生物辨識登入是否使用
+                            let result = await lModel.checkBiometrics()
+                            if result.isOK {
+                                isBiometricsPowerOffShowingBottomSheet = true
+                                showTabBar(false)
+                            }else{
+                                hModel.mqttDisconnect()
+                                isPasswordPowerOffShowingBottomSheet = true
+                                showTabBar(false)
+                            }
+                        }
+                    }) {
+                        Image("Power")
+                    }
+                }
+                
+            }else if executeMode == 1 {
+                
+                Button(action: {
+                    Task {
+                        //判斷生物辨識登入是否使用
+                        let result = await lModel.checkBiometrics()
+                        if result.isOK {
+                            isChargingBiometricsPowerOffShowingBottomSheet = true
+                            showTabBar(false)
+                        }else{
+                            hModel.mqttDisconnect()
+                            isChargingPowerOffShowingBottomSheet = true
+                            showTabBar(false)
+                        }
+                    }
+                }) {
+                    Image("Power")
+                    
+                }
+            }else if executeMode == -1 {
+                //因為增設預載頁面，所以為了畫面一致性添加此按鈕
+                Button(action: {
+                    
+                }) {
+                    Image("Power")
+                }
+            }
+        }
+    }
+
+    // 未捲動時是 Hi, XX；狀態大標捲出畫面後換成「裝置名稱 + 目前狀態」
+    @ViewBuilder
+    fileprivate func homeHeaderTitle() -> some View {
+        if let statusKey = collapsedStatusKey {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(currentSelectChargerName)
+                    .font(.title2)
+                    .foregroundStyle(.white)
+                    .bold()
+                Text(LocalizedStringKey(statusKey))
+                    .font(.subheadline)
+                    .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
+            }
+            .transition(.opacity)
+        } else {
+            Text("Hi \(hModel.getAccountName())")
+                .font(.largeTitle)
+                .foregroundStyle(.white)
+                .bold()
+                .transition(.opacity)
+        }
+    }
+
+    // 狀態大標底緣捲過 ScrollView 頂端時收合
+    fileprivate func updateCollapsedStatus(_ info: HomeStatusTitleInfo) {
+        let key: String? = (info.maxY < 0 && !info.titleKey.isEmpty) ? info.titleKey : nil
+        guard key != collapsedStatusKey else { return }
+        withAnimation(.easeInOut(duration: 0.2)) {
+            collapsedStatusKey = key
+        }
+    }
+
+    
+    
+    //MARK: - Subviews: HistoryPowerInfo
+    
     // 歷史用電單格資料
     fileprivate struct HistoryPowerItem: Identifiable {
         let titleKey: String
@@ -2496,7 +2555,7 @@ struct HomeInfoView: View {
             .amount("TotalCumulativeAmount", processAmount(valueString: totalAmount))
         ]
     }
-
+    
     fileprivate func historyPowerCard(_ item: HistoryPowerItem) -> some View {
         ZStack {
             RoundedRectangle(cornerRadius: 30)
@@ -2578,6 +2637,7 @@ struct HomeInfoView: View {
             historyPageIndicator()
         }
     }
+    
     
     //MARK: - Assistant Methods
     
