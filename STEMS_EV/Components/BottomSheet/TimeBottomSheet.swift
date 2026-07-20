@@ -48,29 +48,41 @@ struct TimeBottomSheet: View {
         return "\(outFormatter.string(from: date)) (\(weekdays[weekday - 1]))"
     }
 
-    // 每一列顯示 end_time；最長那格附上「最長時間」
-    private func rowLabel(for option: OptionsData) -> String {
-        let time = option.end_time ?? ""
-        if let longest = longestEndDatetime, option.end_datetime == longest {
-            return "\(time)   最長時間"
+    // 每一列：時間置中；最長那格的「最長時間」獨立靠右
+    // 用固定寬度(整個滾輪寬)讓列撐滿，否則 .wheel 的列只有內容寬、Spacer 推不到右緣
+    private func pickerRow(_ option: OptionsData, width: CGFloat) -> some View {
+        ZStack {
+            Text(option.end_time ?? "")
+            if let longest = longestEndDatetime, option.end_datetime == longest {
+                HStack {
+                    Spacer()
+                    Text("最長時間")
+                        .font(.footnote)
+                        .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
+                        .padding(.trailing, 24)
+                }
+            }
         }
-        return time
+        .frame(width: width)
     }
 
     @ViewBuilder
     private func endDatetimePicker() -> some View {
-        Picker("", selection: $selectedEndDatetime) {
-            ForEach(optionsData ?? [], id: \.end_datetime) { option in
-                Text(rowLabel(for: option))
-                    .tag(option.end_datetime ?? "")
+        GeometryReader { geo in
+            Picker("", selection: $selectedEndDatetime) {
+                ForEach(optionsData ?? [], id: \.end_datetime) { option in
+                    pickerRow(option, width: geo.size.width)
+                        .tag(option.end_datetime ?? "")
+                }
             }
+            .pickerStyle(.wheel)
+            .labelsHidden()
         }
-        .pickerStyle(.wheel)
-        .labelsHidden()
+        .frame(height: 180)
         .onAppear {
             if selectedEndDatetime.isEmpty,
-               let first = optionsData?.first?.end_datetime {
-                selectedEndDatetime = first
+               let longest = longestEndDatetime {
+                selectedEndDatetime = longest
             }
         }
     }
