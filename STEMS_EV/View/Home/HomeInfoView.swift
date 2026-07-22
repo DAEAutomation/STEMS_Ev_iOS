@@ -53,6 +53,10 @@ struct HomeInfoView: View {
     @State private var yesterdayAmount:String = ""
     @State private var currentMonthValue:String = ""
     @State private var currentMonthAmount:String = ""
+    @State private var lastMonthValue:String = ""
+    @State private var lastMonthAmount:String = ""
+    @State private var totalValue:String = ""
+    @State private var totalAmount:String = ""
     @State private var useSummaryData: SummaryData?
     
     @State private var completeMessage:String = ""
@@ -67,6 +71,12 @@ struct HomeInfoView: View {
     
     @State private var powerOnFlag: Bool = false
     @State private var powerOffFlag: Bool = false
+    
+    @State private var noShowWaitMinutes: Int = 0
+    // 未到場倒數的截止時間；進入 .wait_charging 時設定，離開時清空
+    @State private var noShowDeadline: Date? = nil
+    // 後端回傳的截止時間戳字串(待接欄位)，例如 "2026-07-21 14:05:00"
+    @State private var noShowDeadlineString: String = ""
 
     @EnvironmentObject var session: SessionManager
     @EnvironmentObject var reservationFlag: ReservationFlagStore
@@ -82,7 +92,18 @@ struct HomeInfoView: View {
         GridItem(.flexible(), spacing: 10),
         GridItem(.flexible())
     ]
-    
+
+    // 狀態大標捲出畫面後，Hi, XX 換成的收合標題(nil = 未收合)
+    @State private var collapsedStatusKey: String? = nil
+
+    // 歷史用電的左右分頁
+    @State private var historyPage: Int = 0
+    private let historyPageTotal: Int = 2
+    private let historyPageMargin: CGFloat = 16    // 左側邊距
+    private let historyPageSpacing: CGFloat = 10   // 兩頁之間的間距
+    private let historyPagePeek: CGFloat = 30      // 右側露出下一頁的寬度
+    private let historyPageHeight: CGFloat = 308   // 卡片 128*2 + 間距 20 + 上下 padding 16*2
+
     //充電中的兩欄位設定(4.7:5.3)
     @State private var screenWidth: CGFloat = UIScreen.main.bounds.width
     var columnsByChargingPower: [GridItem] {
@@ -126,82 +147,17 @@ struct HomeInfoView: View {
                 }
                 VStack (alignment: .leading, spacing: 0){
                     HStack {
-                        Text("Hi \(hModel.getAccountName())")
-                            .font(.largeTitle)
-                            .foregroundStyle(.white)
-                            .bold()
+                        homeHeaderTitle()
                         Spacer()
-                        if isHaveDevice == false {
-                            Button(action: {
-                                withAnimation {
-                                    goNextBindingPage = true
-                                    showTabBar(false)
-                                    hModel.getInfo()
-                                }
-                            }) {
-                                Image("AddProject")
-                            }
-                        }else{
-                            if executeMode == 0 {
-                                if hModel.reservationEnabled == "1" {
-                                    Button(action: {
-                                        path.append(.info)
-                                        showTabBar(false)
-                                    }) {
-                                        Image("reservation")
-                                    }
-                                }else if hModel.reservationEnabled == "0" {
-                                    Button(action: {
-                                        Task {
-                                            //判斷生物辨識登入是否使用
-                                            let result = await lModel.checkBiometrics()
-                                            if result.isOK {
-                                                isBiometricsPowerOffShowingBottomSheet = true
-                                                showTabBar(false)
-                                            }else{
-                                                hModel.mqttDisconnect()
-                                                isPasswordPowerOffShowingBottomSheet = true
-                                                showTabBar(false)
-                                            }
-                                        }
-                                    }) {
-                                        Image("Power")
-                                    }
-                                }
-                                
-                            }else if executeMode == 1 {
-                                
-                                Button(action: {
-                                    Task {
-                                        //判斷生物辨識登入是否使用
-                                        let result = await lModel.checkBiometrics()
-                                        if result.isOK {
-                                            isChargingBiometricsPowerOffShowingBottomSheet = true
-                                            showTabBar(false)
-                                        }else{
-                                            hModel.mqttDisconnect()
-                                            isChargingPowerOffShowingBottomSheet = true
-                                            showTabBar(false)
-                                        }
-                                    }
-                                }) {
-                                    Image("Power")
-                                    
-                                }
-                            }else if executeMode == -1 {
-                                //因為增設預載頁面，所以為了畫面一致性添加此按鈕
-                                Button(action: {
-                                    
-                                }) {
-                                    Image("Power")
-                                }
-                            }
+                        if collapsedStatusKey == nil {
+                            homeHeaderActions()
+                                .transition(.opacity)
                         }
                     }
                     .padding(.top, 52)
                     .padding(.horizontal)
                     Spacer()
-                        .frame(height: 10)
+                        .frame(height: 20)
                     
                     
                     ScrollView {
@@ -256,6 +212,10 @@ struct HomeInfoView: View {
                         }
                     }
                     .scrollDisabled(isScroll)
+                    .coordinateSpace(name: homeScrollSpace)
+                    .onPreferenceChange(HomeStatusTitleKey.self) { info in
+                        updateCollapsedStatus(info)
+                    }
                 }
                 .navigationDestination(isPresented: $goNextCreditPage) {
                     CreditBindingView(goToCreditBindingPage: $goNextCreditPage, chargerName: currentSelectChargerName, currentDeviceCode: currentSelectDeviceCode , dismissAction: {
@@ -339,6 +299,10 @@ struct HomeInfoView: View {
                                 yesterdayAmount = summaryResult.summaryData?.yesterday?.total_amount ?? ""
                                 currentMonthValue = summaryResult.summaryData?.current_month?.total_kwh ?? ""
                                 currentMonthAmount = summaryResult.summaryData?.current_month?.total_amount ?? ""
+                                lastMonthValue = summaryResult.summaryData?.last_month?.total_kwh ?? ""
+                                lastMonthAmount = summaryResult.summaryData?.last_month?.total_amount ?? ""
+                                totalValue = summaryResult.summaryData?.total?.total_kwh ?? ""
+                                totalAmount = summaryResult.summaryData?.total?.total_amount ?? ""
                             }else{
                                 showAlertView = true
                                 showAlertViewMsg = summaryResult.message
@@ -1198,6 +1162,7 @@ struct HomeInfoView: View {
                             .bold()
                         Spacer()
                     }
+                    .trackHomeStatusTitle("StatusStandby")
                     Spacer()
                         .frame(height: 20)
                     
@@ -1336,7 +1301,7 @@ struct HomeInfoView: View {
                     }
                     historyPowerInfoView()
                     Spacer()
-                        .frame(height: 60)
+                        .frame(height: 80)
                 }
             case .charging:
                 Group {
@@ -1358,6 +1323,7 @@ struct HomeInfoView: View {
                             .bold()
                         Spacer()
                     }
+                    .trackHomeStatusTitle("StatusCharging")
                     Spacer()
                         .frame(height: 20)
                     
@@ -1498,7 +1464,7 @@ struct HomeInfoView: View {
                     }
                     historyPowerInfoView()
                     Spacer()
-                        .frame(height: 60)
+                        .frame(height: 80)
                 }
             case .abnormal:
                 Group {
@@ -1520,6 +1486,7 @@ struct HomeInfoView: View {
                             .bold()
                         Spacer()
                     }
+                    .trackHomeStatusTitle("StatusAbnormal")
                     Spacer()
                         .frame(height: 20)
                     
@@ -1574,7 +1541,7 @@ struct HomeInfoView: View {
                     }
                     historyPowerInfoView()
                     Spacer()
-                        .frame(height: 60)
+                        .frame(height: 80)
                 }
             case .shutdown:
                 Group {
@@ -1596,6 +1563,7 @@ struct HomeInfoView: View {
                             .bold()
                         Spacer()
                     }
+                    .trackHomeStatusTitle("StatusPowerOff")
                     Spacer()
                         .frame(height: 20)
                     
@@ -1702,6 +1670,7 @@ struct HomeInfoView: View {
                             .bold()
                         Spacer()
                     }
+                    .trackHomeStatusTitle("StatusMaintenance")
                     Spacer()
                         .frame(height: 20)
                     
@@ -1782,6 +1751,7 @@ struct HomeInfoView: View {
                             .bold()
                         Spacer()
                     }
+                    .trackHomeStatusTitle("StatusStandby")
                     Spacer()
                         .frame(height: 20)
                     
@@ -1861,7 +1831,7 @@ struct HomeInfoView: View {
                     }
                     historyPowerInfoView()
                     Spacer()
-                        .frame(height: 60)
+                        .frame(height: 80)
                 }
                 
             case .charging_free:
@@ -1884,6 +1854,7 @@ struct HomeInfoView: View {
                             .bold()
                         Spacer()
                     }
+                    .trackHomeStatusTitle("StatusCharging")
                     Spacer()
                         .frame(height: 20)
                     
@@ -1964,7 +1935,7 @@ struct HomeInfoView: View {
                     }
                     historyPowerInfoView()
                     Spacer()
-                        .frame(height: 60)
+                        .frame(height: 80)
                 }
             case .wait_charging:
                 Group {
@@ -1979,7 +1950,11 @@ struct HomeInfoView: View {
                             .font(.system(size: 50, weight: .medium))
                             .bold()
                         Spacer()
+                            .frame(width: 10)
+                        noShowCountdownText()
+                        Spacer()
                     }
+                    .trackHomeStatusTitle("StatusWaitCharging")
                     Spacer()
                         .frame(height: 20)
                     
@@ -2123,12 +2098,62 @@ struct HomeInfoView: View {
                     }
                     historyPowerInfoView()
                     Spacer()
-                        .frame(height: 60)
+                        .frame(height: 80)
                 }
+                .onAppear {
+                    fetchReservationRoleData()
+                    startNoShowCountdownIfNeeded()
+                }
+                .onChange(of: noShowWaitMinutes) { _ in startNoShowCountdownIfNeeded() }
+                .onChange(of: noShowDeadlineString) { _ in startNoShowCountdownIfNeeded() }
+                .onDisappear { noShowDeadline = nil }
             }
         }
     }
-    
+
+    // 進入 .wait_charging 時設定一次截止時間
+    // 有後端截止時間戳就用它；沒有才退回「現在 + noShowWaitMinutes」
+    fileprivate func startNoShowCountdownIfNeeded() {
+        guard noShowDeadline == nil else { return }
+
+        if !noShowDeadlineString.isEmpty {
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "en_US_POSIX")
+            formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
+            if let deadline = formatter.date(from: noShowDeadlineString) {
+                noShowDeadline = deadline
+            }
+            return
+        }
+
+        if noShowWaitMinutes > 0 {
+            noShowDeadline = Date().addingTimeInterval(TimeInterval(noShowWaitMinutes * 60))
+        }
+    }
+
+    // 未到場倒數顯示：每秒用「截止時間 − 現在」重算，歸零停在 00:00
+    @ViewBuilder
+    fileprivate func noShowCountdownText() -> some View {
+        if let deadline = noShowDeadline {
+            TimelineView(.periodic(from: deadline, by: 1)) { context in
+                Text(noShowRemainingString(deadline: deadline, now: context.date))
+                    .foregroundStyle(.white)
+                    .font(.subheadline)
+            }
+        } else {
+            Text("00:00")
+                .foregroundStyle(.white)
+                .font(.subheadline)
+        }
+    }
+
+    fileprivate func noShowRemainingString(deadline: Date, now: Date) -> String {
+        let remaining = max(0, deadline.timeIntervalSince(now))
+        let minutes = Int(remaining) / 60
+        let seconds = Int(remaining) % 60
+        return String(format: "%02d:%02d", minutes, seconds)
+    }
+
     //充電中 用電資訊View
     fileprivate func chargingPowerInfoView () -> some View {
         
@@ -2436,148 +2461,242 @@ struct HomeInfoView: View {
         .padding(EdgeInsets(top: 0, leading: 15, bottom: 0, trailing: 15))
     }
     
-    fileprivate func historyPowerInfoView() -> some View {
-        
-        LazyVGrid(columns: columns, spacing: 20) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 30)
-                    .fill(Color(red: 18/255, green: 18/255, blue: 18/255))
-                    .frame(height: 128)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 30)
-                            .stroke(Color(red: 65/255, green: 65/255, blue: 65/255), lineWidth: 1)
-                    )
-                VStack (alignment: .leading){
-                    HStack {
-                        Spacer()
-                            .frame(width: 25)
-                        Text("YesterdayElectricity")
-                            .foregroundColor(.white)
-                            .bold()
-                    }
-                    Spacer()
-                        .frame(height: 30)
-                    HStack (alignment: .lastTextBaseline){
-                        Spacer()
-                            .frame(width: 25)
-                        Text(processkWh(valueString: yesterdayValue))
-                            .foregroundStyle(Color(red: 202/255, green: 191/255, blue: 244/255))
-                            .font(.largeTitle)
-                        Spacer()
-                            .frame(width: 25)
-                        Text("ElectricityUnit")
-                            .foregroundStyle(.white)
-                            .font(.callout)
-                        Spacer()
-                    }
+    
+
+    // 收合後隱藏，只留下標題
+    @ViewBuilder
+    fileprivate func homeHeaderActions() -> some View {
+        if isHaveDevice == false {
+            Button(action: {
+                withAnimation {
+                    goNextBindingPage = true
+                    showTabBar(false)
+                    hModel.getInfo()
                 }
-                
+            }) {
+                Image("AddProject")
             }
-            ZStack {
-                RoundedRectangle(cornerRadius: 30)
-                    .fill(Color(red: 18/255, green: 18/255, blue: 18/255))
-                    .frame(height: 128)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 30)
-                            .stroke(Color(red: 65/255, green: 65/255, blue: 65/255), lineWidth: 1)
-                    )
-                VStack (alignment: .leading){
-                    HStack {
-                        Spacer()
-                            .frame(width: 25)
-                        Text("ThisMonthCumulativeElectricity")
-                            .foregroundColor(.white)
-                            .bold()
+        }else{
+            if executeMode == 0 {
+                if hModel.reservationEnabled == "1" {
+                    Button(action: {
+                        path.append(.info)
+                        showTabBar(false)
+                    }) {
+                        Image("reservation")
                     }
-                    Spacer()
-                        .frame(height: 30)
-                    HStack (alignment: .lastTextBaseline){
-                        Spacer()
-                            .frame(width: 25)
-                        Text(processkWh(valueString: currentMonthValue))
-                            .foregroundStyle(Color(red: 202/255, green: 191/255, blue: 244/255))
-                            .font(.largeTitle)
-                        Spacer()
-                            .frame(width: 25)
-                        Text("ElectricityUnit")
-                            .foregroundStyle(.white)
-                            .font(.callout)
-                        Spacer()
+                }else if hModel.reservationEnabled == "0" {
+                    Button(action: {
+                        Task {
+                            //判斷生物辨識登入是否使用
+                            let result = await lModel.checkBiometrics()
+                            if result.isOK {
+                                isBiometricsPowerOffShowingBottomSheet = true
+                                showTabBar(false)
+                            }else{
+                                hModel.mqttDisconnect()
+                                isPasswordPowerOffShowingBottomSheet = true
+                                showTabBar(false)
+                            }
+                        }
+                    }) {
+                        Image("Power")
                     }
                 }
                 
-            }
-            ZStack {
-                RoundedRectangle(cornerRadius: 30)
-                    .fill(Color(red: 18/255, green: 18/255, blue: 18/255))
-                    .frame(height: 128)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 30)
-                            .stroke(Color(red: 65/255, green: 65/255, blue: 65/255), lineWidth: 1)
-                    )
-                VStack (alignment: .leading){
-                    HStack {
-                        Spacer()
-                            .frame(width: 25)
-                        Text("YesterdayAmount")
-                            .foregroundColor(.white)
-                            .bold()
-                    }
-                    Spacer()
-                        .frame(height: 30)
-                    HStack (alignment: .lastTextBaseline){
-                        Spacer()
-                            .frame(width: 25)
-                        Text(processAmount(valueString: yesterdayAmount))
-                            .foregroundStyle(Color(red: 202/255, green: 191/255, blue: 244/255))
-                            .font(.largeTitle)
-                        Spacer()
-                            .frame(width: 25)
-                        Text("CurrencyUnit")
-                            .foregroundStyle(.white)
-                            .font(.callout)
-                        Spacer()
-                    }
-                }
+            }else if executeMode == 1 {
                 
-            }
-            ZStack {
-                RoundedRectangle(cornerRadius: 30)
-                    .fill(Color(red: 18/255, green: 18/255, blue: 18/255))
-                    .frame(height: 128)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 30)
-                            .stroke(Color(red: 65/255, green: 65/255, blue: 65/255), lineWidth: 1)
-                    )
-                VStack (alignment: .leading){
-                    HStack {
-                        Spacer()
-                            .frame(width: 25)
-                        Text("ThisMonthCumulativeAmount")
-                            .foregroundColor(.white)
-                            .bold()
+                Button(action: {
+                    Task {
+                        //判斷生物辨識登入是否使用
+                        let result = await lModel.checkBiometrics()
+                        if result.isOK {
+                            isChargingBiometricsPowerOffShowingBottomSheet = true
+                            showTabBar(false)
+                        }else{
+                            hModel.mqttDisconnect()
+                            isChargingPowerOffShowingBottomSheet = true
+                            showTabBar(false)
+                        }
                     }
-                    Spacer()
-                        .frame(height: 30)
-                    HStack (alignment: .lastTextBaseline){
-                        Spacer()
-                            .frame(width: 25)
-                        Text(processAmount(valueString: currentMonthAmount ))
-                            .foregroundStyle(Color(red: 202/255, green: 191/255, blue: 244/255))
-                            .font(.largeTitle)
-                        Spacer()
-                            .frame(width: 25)
-                        Text("CurrencyUnit")
-                            .foregroundStyle(.white)
-                            .font(.callout)
-                        Spacer()
-                    }
+                }) {
+                    Image("Power")
+                    
                 }
-                
+            }else if executeMode == -1 {
+                //因為增設預載頁面，所以為了畫面一致性添加此按鈕
+                Button(action: {
+                    
+                }) {
+                    Image("Power")
+                }
             }
         }
-        .padding()
     }
+
+    // 未捲動時是 Hi, XX；狀態大標捲出畫面後換成「裝置名稱 + 目前狀態」
+    @ViewBuilder
+    fileprivate func homeHeaderTitle() -> some View {
+        if let statusKey = collapsedStatusKey {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(currentSelectChargerName)
+                    .font(.title2)
+                    .foregroundStyle(.white)
+                    .bold()
+                Text(LocalizedStringKey(statusKey))
+                    .font(.subheadline)
+                    .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
+            }
+            .transition(.opacity)
+        } else {
+            Text("Hi \(hModel.getAccountName())")
+                .font(.largeTitle)
+                .foregroundStyle(.white)
+                .bold()
+                .transition(.opacity)
+        }
+    }
+
+    // 狀態大標底緣捲過 ScrollView 頂端時收合
+    fileprivate func updateCollapsedStatus(_ info: HomeStatusTitleInfo) {
+        let key: String? = (info.maxY < 0 && !info.titleKey.isEmpty) ? info.titleKey : nil
+        guard key != collapsedStatusKey else { return }
+        withAnimation(.easeInOut(duration: 0.2)) {
+            collapsedStatusKey = key
+        }
+    }
+
+    
+    
+    //MARK: - Subviews: HistoryPowerInfo
+    
+    // 歷史用電單格資料
+    fileprivate struct HistoryPowerItem: Identifiable {
+        let titleKey: String
+        let value: String
+        let unitKey: String
+        let valueColor: Color
+        var id: String { titleKey }
+
+        // 用電度數(度)
+        static func electricity(_ titleKey: String, _ value: String) -> HistoryPowerItem {
+            HistoryPowerItem(titleKey: titleKey,
+                             value: value,
+                             unitKey: "ElectricityUnit",
+                             valueColor: Color(red: 202/255, green: 191/255, blue: 244/255))
+        }
+
+        // 金額(元) #72C6EB
+        static func amount(_ titleKey: String, _ value: String) -> HistoryPowerItem {
+            HistoryPowerItem(titleKey: titleKey,
+                             value: value,
+                             unitKey: "CurrencyUnit",
+                             valueColor: Color(red: 114/255, green: 198/255, blue: 235/255))
+        }
+    }
+
+    // 第一頁：昨日 / 本月
+    fileprivate var historyPowerItemsPage1: [HistoryPowerItem] {
+        [
+            .electricity("YesterdayElectricity", processkWh(valueString: yesterdayValue)),
+            .electricity("ThisMonthCumulativeElectricity", processkWh(valueString: currentMonthValue)),
+            .amount("YesterdayAmount", processAmount(valueString: yesterdayAmount)),
+            .amount("ThisMonthCumulativeAmount", processAmount(valueString: currentMonthAmount))
+        ]
+    }
+
+    // 第二頁：上月 / 總累積(後端尚未回傳，值先為空)
+    fileprivate var historyPowerItemsPage2: [HistoryPowerItem] {
+        [
+            .electricity("LastMonthCumulativeElectricity", processkWh(valueString: lastMonthValue)),
+            .electricity("TotalCumulativeElectricity", processkWh(valueString: totalValue)),
+            .amount("LastMonthCumulativeAmount", processAmount(valueString: lastMonthAmount)),
+            .amount("TotalCumulativeAmount", processAmount(valueString: totalAmount))
+        ]
+    }
+    
+    fileprivate func historyPowerCard(_ item: HistoryPowerItem) -> some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 30)
+                .fill(Color(red: 18/255, green: 18/255, blue: 18/255))
+                .frame(height: 128)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 30)
+                        .stroke(Color(red: 65/255, green: 65/255, blue: 65/255), lineWidth: 1)
+                )
+            VStack (alignment: .leading){
+                HStack {
+                    Spacer()
+                        .frame(width: 25)
+                    Text(LocalizedStringKey(item.titleKey))
+                        .foregroundColor(.white)
+                        .bold()
+                }
+                Spacer()
+                    .frame(height: 30)
+                HStack (alignment: .lastTextBaseline){
+                    Spacer()
+                        .frame(width: 25)
+                    Text(item.value)
+                        .foregroundStyle(item.valueColor)
+                        .font(.largeTitle)
+                    Spacer()
+                        .frame(width: 25)
+                    Text(LocalizedStringKey(item.unitKey))
+                        .foregroundStyle(.white)
+                        .font(.callout)
+                    Spacer()
+                }
+            }
+        }
+    }
+
+    fileprivate func historyPowerPage(_ items: [HistoryPowerItem]) -> some View {
+        LazyVGrid(columns: columns, spacing: 20) {
+            ForEach(items) { item in
+                historyPowerCard(item)
+            }
+        }
+        .padding(.vertical, 16)
+    }
+
+    // 分頁指示點：目前頁為膠囊，其餘為圓點
+    fileprivate func historyPageIndicator() -> some View {
+        HStack(spacing: 6) {
+            ForEach(0..<historyPageTotal, id: \.self) { index in
+                Capsule()
+                    .fill(index == historyPage
+                          ? Color(red: 123/255, green: 88/255, blue: 219/255)
+                          : Color(red: 81/255, green: 81/255, blue: 81/255))
+                    .frame(width: index == historyPage ? 20 : 6, height: 6)
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: historyPage)
+    }
+
+    fileprivate func historyPowerInfoView() -> some View {
+        // 左右滑動兩頁，每頁 4 格，相鄰頁會露出一小段
+        VStack(spacing: 12) {
+            GeometryReader { geo in
+                let pageWidth = geo.size.width - historyPageMargin - historyPageSpacing - historyPagePeek
+                PeekPager(currentPage: $historyPage,
+                          pageCount: historyPageTotal,
+                          pageWidth: pageWidth,
+                          spacing: historyPageSpacing,
+                          margin: historyPageMargin) {
+                    HStack(spacing: historyPageSpacing) {
+                        historyPowerPage(historyPowerItemsPage1)
+                            .frame(width: pageWidth)
+                        historyPowerPage(historyPowerItemsPage2)
+                            .frame(width: pageWidth)
+                    }
+                }
+            }
+            .frame(height: historyPageHeight)
+            historyPageIndicator()
+        }
+    }
+    
     
     //MARK: - Assistant Methods
     
@@ -2692,9 +2811,51 @@ struct HomeInfoView: View {
                     yesterdayAmount = summaryResult.summaryData?.yesterday?.total_amount ?? ""
                     currentMonthValue = summaryResult.summaryData?.current_month?.total_kwh ?? ""
                     currentMonthAmount = summaryResult.summaryData?.current_month?.total_amount ?? ""
+                    lastMonthValue = summaryResult.summaryData?.last_month?.total_kwh ?? ""
+                    lastMonthAmount = summaryResult.summaryData?.last_month?.total_amount ?? ""
+                    totalValue = summaryResult.summaryData?.total?.total_kwh ?? ""
+                    totalAmount = summaryResult.summaryData?.total?.total_amount ?? ""
                 }else{
                     showAlertView = true
                     showAlertViewMsg = summaryResult.message
+                    // 1.5秒後自動關閉
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        withAnimation {
+                            showAlertView = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    fileprivate func fetchReservationRoleData() {
+        Task {
+            let result = await rModel.fetchAvailableDates(aSpaceID: currentSelectSpaceID)
+            if result.isLogout {
+                // true -> Refresh Token 過期 -> 重新登入
+                let aRtoken = authManager.getRefreshToken() ?? ""
+                let aEmail = authManager.getUserName() ?? ""
+                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                showAlertView = true
+                showAlertViewMsg = result.message
+                // 1.5秒後自動關閉
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    withAnimation {
+                        showAlertView = false
+                        session.logout()
+                    }
+                }
+            }else{
+                if result.isSuccess == true {
+                    //未到場等待時間
+                    noShowWaitMinutes = result.availableDatesData?.no_show_wait_minutes ?? 0
+                    // TODO: 後端截止時間戳欄位確定後接這裡，例如：
+                    // noShowDeadlineString = result.availableDatesData?.no_show_deadline ?? ""
+
+                }else{
+                    showAlertView = true
+                    showAlertViewMsg = result.message
                     // 1.5秒後自動關閉
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                         withAnimation {

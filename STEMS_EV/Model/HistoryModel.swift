@@ -134,6 +134,9 @@ struct SummaryData: Codable {
     var today: SummaryDetail?
     var yesterday: SummaryDetail?
     var current_month: SummaryDetail?
+    // 後端尚未回傳，欄位名待確認
+    var last_month: SummaryDetail?
+    var total: SummaryDetail?
     var error_code: Int?
 }
 

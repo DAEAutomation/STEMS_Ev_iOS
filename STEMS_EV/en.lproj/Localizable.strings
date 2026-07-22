@@ -93,6 +93,10 @@
 "ThisMonthCumulativeElectricity" = "本月累積用電";
 "YesterdayAmount" = "昨日金額";
 "ThisMonthCumulativeAmount" = "本月累積金額";
+"LastMonthCumulativeElectricity" = "上月累積用電";
+"TotalCumulativeElectricity" = "總累積電度";
+"LastMonthCumulativeAmount" = "上月累積金額";
+"TotalCumulativeAmount" = "總累積金額";
 "CurrencyUnit" = "元";
 "ElectricityUnit" = "度";
 "Done" = "完成";
@@ -159,7 +163,7 @@
 "StatusMaintenance" = "維護中";
 "StatusAbnormal" = "異常中";
 "StatusCharging" = "充電中";
-"StatusStandby" = "待機中";
+"StatusStandby" = "未供電";
 "StatusPowerOff" = "關機";
 "StatusWaitCharging" = "等待充電";
 "CurrentRate" = "當前費率";
