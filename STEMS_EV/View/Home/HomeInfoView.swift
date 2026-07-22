@@ -71,6 +71,12 @@ struct HomeInfoView: View {
     
     @State private var powerOnFlag: Bool = false
     @State private var powerOffFlag: Bool = false
+    
+    @State private var noShowWaitMinutes: Int = 0
+    // 未到場倒數的截止時間；進入 .wait_charging 時設定，離開時清空
+    @State private var noShowDeadline: Date? = nil
+    // 後端回傳的截止時間戳字串(待接欄位)，例如 "2026-07-21 14:05:00"
+    @State private var noShowDeadlineString: String = ""
 
     @EnvironmentObject var session: SessionManager
     @EnvironmentObject var reservationFlag: ReservationFlagStore
@@ -1944,6 +1950,9 @@ struct HomeInfoView: View {
                             .font(.system(size: 50, weight: .medium))
                             .bold()
                         Spacer()
+                            .frame(width: 10)
+                        noShowCountdownText()
+                        Spacer()
                     }
                     .trackHomeStatusTitle("StatusWaitCharging")
                     Spacer()
@@ -2091,10 +2100,60 @@ struct HomeInfoView: View {
                     Spacer()
                         .frame(height: 80)
                 }
+                .onAppear {
+                    fetchReservationRoleData()
+                    startNoShowCountdownIfNeeded()
+                }
+                .onChange(of: noShowWaitMinutes) { _ in startNoShowCountdownIfNeeded() }
+                .onChange(of: noShowDeadlineString) { _ in startNoShowCountdownIfNeeded() }
+                .onDisappear { noShowDeadline = nil }
             }
         }
     }
-    
+
+    // 進入 .wait_charging 時設定一次截止時間
+    // 有後端截止時間戳就用它；沒有才退回「現在 + noShowWaitMinutes」
+    fileprivate func startNoShowCountdownIfNeeded() {
+        guard noShowDeadline == nil else { return }
+
+        if !noShowDeadlineString.isEmpty {
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "en_US_POSIX")
+            formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
+            if let deadline = formatter.date(from: noShowDeadlineString) {
+                noShowDeadline = deadline
+            }
+            return
+        }
+
+        if noShowWaitMinutes > 0 {
+            noShowDeadline = Date().addingTimeInterval(TimeInterval(noShowWaitMinutes * 60))
+        }
+    }
+
+    // 未到場倒數顯示：每秒用「截止時間 − 現在」重算，歸零停在 00:00
+    @ViewBuilder
+    fileprivate func noShowCountdownText() -> some View {
+        if let deadline = noShowDeadline {
+            TimelineView(.periodic(from: deadline, by: 1)) { context in
+                Text(noShowRemainingString(deadline: deadline, now: context.date))
+                    .foregroundStyle(.white)
+                    .font(.subheadline)
+            }
+        } else {
+            Text("00:00")
+                .foregroundStyle(.white)
+                .font(.subheadline)
+        }
+    }
+
+    fileprivate func noShowRemainingString(deadline: Date, now: Date) -> String {
+        let remaining = max(0, deadline.timeIntervalSince(now))
+        let minutes = Int(remaining) / 60
+        let seconds = Int(remaining) % 60
+        return String(format: "%02d:%02d", minutes, seconds)
+    }
+
     //充電中 用電資訊View
     fileprivate func chargingPowerInfoView () -> some View {
         
@@ -2759,6 +2818,44 @@ struct HomeInfoView: View {
                 }else{
                     showAlertView = true
                     showAlertViewMsg = summaryResult.message
+                    // 1.5秒後自動關閉
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        withAnimation {
+                            showAlertView = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    fileprivate func fetchReservationRoleData() {
+        Task {
+            let result = await rModel.fetchAvailableDates(aSpaceID: currentSelectSpaceID)
+            if result.isLogout {
+                // true -> Refresh Token 過期 -> 重新登入
+                let aRtoken = authManager.getRefreshToken() ?? ""
+                let aEmail = authManager.getUserName() ?? ""
+                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                showAlertView = true
+                showAlertViewMsg = result.message
+                // 1.5秒後自動關閉
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    withAnimation {
+                        showAlertView = false
+                        session.logout()
+                    }
+                }
+            }else{
+                if result.isSuccess == true {
+                    //未到場等待時間
+                    noShowWaitMinutes = result.availableDatesData?.no_show_wait_minutes ?? 0
+                    // TODO: 後端截止時間戳欄位確定後接這裡，例如：
+                    // noShowDeadlineString = result.availableDatesData?.no_show_deadline ?? ""
+
+                }else{
+                    showAlertView = true
+                    showAlertViewMsg = result.message
                     // 1.5秒後自動關閉
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                         withAnimation {
