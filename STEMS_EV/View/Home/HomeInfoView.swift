@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import MBProgressHUD
 
 struct HomeInfoView: View {
     @StateObject private var hModel = HomeInfoViewModel()
@@ -71,6 +72,10 @@ struct HomeInfoView: View {
     
     @State private var powerOnFlag: Bool = false
     @State private var powerOffFlag: Bool = false
+    
+    //切換車位 loading
+    @State private var switchingHUD: MBProgressHUD?
+    @State private var switchTimeoutWork: DispatchWorkItem?
     
     @State private var noShowWaitMinutes: Int = 0
     // 未到場倒數的截止時間；進入 .wait_charging 時設定，離開時清空
@@ -256,15 +261,19 @@ struct HomeInfoView: View {
                 BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(BindDeviceListBottomSheet(devices: devices,title: "MyParkingSpace".localized(),currentSelectDeviceCode: currentSelectDeviceCode, didSelect: { deviceCode,chargerName,macAddress,spaceID  in
                     
                     let oldSelectDeviceCode = currentSelectDeviceCode
+                    isShowingBottomSheet = false
+                    showTabBar(true)
+                    //選到同一台，不用重新載入
+                    guard deviceCode != oldSelectDeviceCode else { return }
+                    
+                    startSwitchingLoading()
                     //新選擇
                     currentSelectDeviceCode = deviceCode
                     currentSelectChargerName = chargerName
                     currentSelectMacAddress = macAddress
                     currentSelectSpaceID = spaceID
-                    isShowingBottomSheet = false
                     UserDefaults.EvInfo.save(value: true, forKey: .E11)
   
-                    showTabBar(true)
                     let encryptDeviceCode = EvAES.encryptText(value: currentSelectDeviceCode)
                     let encryptMacAddress = EvAES.encryptText(value: currentSelectMacAddress)
                     let encryptChargerName = EvAES.encryptText(value: currentSelectChargerName)
@@ -1018,6 +1027,10 @@ struct HomeInfoView: View {
                         executeMode = 7
                     }
                 }
+            }
+            //收到新車位的第一筆 MQTT 狀態（含失敗通知）就結束切換 loading
+            .onChange(of: hModel.modeUpdateID) { _ in
+                stopSwitchingLoading()
             }
             // 用 overlay 蓋在最上層
             .overlay {
@@ -2111,6 +2124,24 @@ struct HomeInfoView: View {
         }
     }
 
+    // 切換車位：開 HUD，收到新車位的 MQTT 狀態後關閉
+    // 10 秒內沒收到（設備離線等）就自動關閉，避免卡住
+    fileprivate func startSwitchingLoading() {
+        stopSwitchingLoading()  // 連續切換時先收掉上一次的 HUD 與計時器
+        switchingHUD = MBProgressHUD.showWait()
+        let work = DispatchWorkItem { stopSwitchingLoading() }
+        switchTimeoutWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10, execute: work)
+    }
+    
+    // 只關這次切換開的 HUD，不用 clearHUD()，以免關到同時進行中的 API 的 HUD
+    fileprivate func stopSwitchingLoading() {
+        switchTimeoutWork?.cancel()
+        switchTimeoutWork = nil
+        switchingHUD?.hide(animated: true)
+        switchingHUD = nil
+    }
+    
     // 進入 .wait_charging 時設定一次截止時間
     // 有後端截止時間戳就用它；沒有才退回「現在 + noShowWaitMinutes」
     fileprivate func startNoShowCountdownIfNeeded() {
