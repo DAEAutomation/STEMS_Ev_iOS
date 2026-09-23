@@ -30,6 +30,17 @@ struct NetworkController {
         )
     }
     
+    // 組 x-www-form-urlencoded body，每個值都做 percent-encode，避免 email 的「+」或密碼的「&」「=」「%」被後端解析錯誤
+    private func formBody(_ params: KeyValuePairs<String, Any>) -> Data? {
+        let allowed = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+        return params.map { key, value in
+            let encoded = "\(value)".addingPercentEncoding(withAllowedCharacters: allowed) ?? ""
+            return "\(key)=\(encoded)"
+        }
+        .joined(separator: "&")
+        .data(using: .utf8)
+    }
+    
     enum NetworkError: Error {
         case noData
         case decodingError(String)
@@ -43,7 +54,7 @@ struct NetworkController {
         var request = createBaseRequest()
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
-        request.httpBody = "d=service-check&app-id=com.dae.STEMS-EV".data(using: .utf8)
+        request.httpBody = formBody(["d": "service-check", "app-id": "com.dae.STEMS-EV"])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvServiceChecck.self, from: data)
@@ -63,7 +74,7 @@ struct NetworkController {
         var request = createBaseRequest()
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
-        request.httpBody = "d=plans&email=\(email)".data(using: .utf8)
+        request.httpBody = formBody(["d": "plans", "email": email])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvPlan.self, from: data)
@@ -85,7 +96,7 @@ struct NetworkController {
         var request = createBaseRequest()
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
-        request.httpBody = "d=register&m=verify&email=\(email)&lang-code=\(langCode)".data(using: .utf8)
+        request.httpBody = formBody(["d": "register", "m": "verify", "email": email, "lang-code": langCode])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(RegisterData.self, from: data)
@@ -105,7 +116,7 @@ struct NetworkController {
         var request = createBaseRequest()
         request.httpMethod = "POST"
         request.setValue("", forHTTPHeaderField: "Accept-Language")
-        request.httpBody = "d=profile-verification&m=\(mParameter)&email=\(email)&code=\(code)&lang-code=\(langCode)".data(using: .utf8)
+        request.httpBody = formBody(["d": "profile-verification", "m": mParameter, "email": email, "code": code, "lang-code": langCode])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(RegisterData.self, from: data)
@@ -127,7 +138,7 @@ struct NetworkController {
         var request = createBaseRequest()
         request.httpMethod = "POST"
         request.setValue("", forHTTPHeaderField: "Accept-Language")
-        request.httpBody = "d=resend-verification&m=\(mParameter)&email=\(email)&lang-code=\(langCode)".data(using: .utf8)
+        request.httpBody = formBody(["d": "resend-verification", "m": mParameter, "email": email, "lang-code": langCode])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(RegisterData.self, from: data)
@@ -148,7 +159,7 @@ struct NetworkController {
         var request = createBaseRequest()
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
-        request.httpBody = "d=register&m=submit&email=\(email)&username=\(userName)&password=\(password)&lang-code=\(langCode)".data(using: .utf8)
+        request.httpBody = formBody(["d": "register", "m": "submit", "email": email, "username": userName, "password": password, "lang-code": langCode])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(RegisterData.self, from: data)
@@ -170,7 +181,7 @@ struct NetworkController {
         var request = createBaseRequest()
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
-        request.httpBody = "d=forgot-password&m=verify&email=\(email)&lang-code=\(langCode)".data(using: .utf8)
+        request.httpBody = formBody(["d": "forgot-password", "m": "verify", "email": email, "lang-code": langCode])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(RegisterData.self, from: data)
@@ -191,7 +202,7 @@ struct NetworkController {
         var request = createBaseRequest()
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
-        request.httpBody = "d=forgot-password&m=reset&email=\(email)&password=\(password)&lang-code=\(langCode)".data(using: .utf8)
+        request.httpBody = formBody(["d": "forgot-password", "m": "reset", "email": email, "password": password, "lang-code": langCode])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(RegisterData.self, from: data)
@@ -214,7 +225,7 @@ struct NetworkController {
         var request = createBaseRequest()
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
-        request.httpBody = "d=login&email=\(email)&password=\(password)&app-id=\(appid)&lang-code=\(langCode)".data(using: .utf8)
+        request.httpBody = formBody(["d": "login", "email": email, "password": password, "app-id": appid, "lang-code": langCode])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvLgoin.self, from: data)
@@ -236,7 +247,7 @@ struct NetworkController {
         var request = createBaseRequest()
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
-        request.httpBody = "d=logout&refresh-token=\(rToken)&email=\(aEmail)".data(using: .utf8)
+        request.httpBody = formBody(["d": "logout", "refresh-token": rToken, "email": aEmail])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvToken.self, from: data)
@@ -260,7 +271,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(aToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=refresh&refresh-token=\(rToken)&email=\(aEmail)".data(using: .utf8)
+        request.httpBody = formBody(["d": "refresh", "refresh-token": rToken, "email": aEmail])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvToken.self, from: data)
@@ -285,7 +296,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=device&m=query&email=\(email)&device-code=\(deviceCode)".data(using: .utf8)
+        request.httpBody = formBody(["d": "device", "m": "query", "email": email, "device-code": deviceCode])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvSingleDevice.self, from: data)
@@ -307,7 +318,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=device&m=list&email=\(email)".data(using: .utf8)
+        request.httpBody = formBody(["d": "device", "m": "list", "email": email])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvMultipleDevice.self, from: data)
@@ -329,7 +340,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=device&m=update&email=\(email)&device-code=\(deviceCode)&mode=\(mode)".data(using: .utf8)
+        request.httpBody = formBody(["d": "device", "m": "update", "email": email, "device-code": deviceCode, "mode": mode])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvUpdateSingleDevice.self, from: data)
@@ -354,7 +365,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=device-binding&m=query&email=\(email)&device-code=\(deviceCode)".data(using: .utf8)
+        request.httpBody = formBody(["d": "device-binding", "m": "query", "email": email, "device-code": deviceCode])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvChargerInfo.self, from: data)
@@ -376,7 +387,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=device-binding&m=bind&email=\(email)&member-id=\(memberID)&device-code=\(deviceCode)&charger-id=\(chargerID)&pair-captcha=\(pairCaptcha)".data(using: .utf8)
+        request.httpBody = formBody(["d": "device-binding", "m": "bind", "email": email, "member-id": memberID, "device-code": deviceCode, "charger-id": chargerID, "pair-captcha": pairCaptcha])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvBinding.self, from: data)
@@ -398,7 +409,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=device-binding&m=bind&email=\(email)&member-id=\(memberID)&device-code=\(deviceCode)&charger-id=\(chargerID)".data(using: .utf8)
+        request.httpBody = formBody(["d": "device-binding", "m": "bind", "email": email, "member-id": memberID, "device-code": deviceCode, "charger-id": chargerID])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvBinding.self, from: data)
@@ -420,7 +431,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=device-binding&m=unbind&email=\(email)&member-id=\(memberID)&device-code=\(deviceCode)&charger-id=\(chargerID)".data(using: .utf8)
+        request.httpBody = formBody(["d": "device-binding", "m": "unbind", "email": email, "member-id": memberID, "device-code": deviceCode, "charger-id": chargerID])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvBinding.self, from: data)
@@ -443,7 +454,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=data&email=\(email)&device-code=\(deviceCode)".data(using: .utf8)
+        request.httpBody = formBody(["d": "data", "email": email, "device-code": deviceCode])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvData.self, from: data)
@@ -467,7 +478,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=config&email=\(email)&name=\(aName)".data(using: .utf8)
+        request.httpBody = formBody(["d": "config", "email": email, "name": aName])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvConfig.self, from: data)
@@ -489,7 +500,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=config&email=\(email)&password=\(aPw)".data(using: .utf8)
+        request.httpBody = formBody(["d": "config", "email": email, "password": aPw])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvConfig.self, from: data)
@@ -511,7 +522,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=authentication&email=\(email)&password=\(aPw)".data(using: .utf8)
+        request.httpBody = formBody(["d": "authentication", "email": email, "password": aPw])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvConfig.self, from: data)
@@ -531,7 +542,7 @@ struct NetworkController {
         var request = createBaseRequest()
         request.httpMethod = "POST"
         request.setValue(aToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=destroy&refresh-token=\(rToken)&email=\(aEmail)".data(using: .utf8)
+        request.httpBody = formBody(["d": "destroy", "refresh-token": rToken, "email": aEmail])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvConfig.self, from: data)
@@ -555,7 +566,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=alert-history&email=\(email)&member-id=\(memberID)".data(using: .utf8)
+        request.httpBody = formBody(["d": "alert-history", "email": email, "member-id": memberID])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvNotification.self, from: data)
@@ -582,7 +593,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=push-notification-token&email=\(email)&member-id=\(memberID)&app-id=\(appId)&os-type=2&app-token=\(token)".data(using: .utf8)
+        request.httpBody = formBody(["d": "push-notification-token", "email": email, "member-id": memberID, "app-id": appId, "os-type": "2", "app-token": token])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvPushNotificationToken.self, from: data)
@@ -605,7 +616,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=charging-session&m=list&email=\(email)&device-code=\(deviceCode)".data(using: .utf8)
+        request.httpBody = formBody(["d": "charging-session", "m": "list", "email": email, "device-code": deviceCode])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvChargingHistory.self, from: data)
@@ -628,7 +639,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=deposit-record&m=list&email=\(email)&device-code=\(deviceCode)".data(using: .utf8)
+        request.httpBody = formBody(["d": "deposit-record", "m": "list", "email": email, "device-code": deviceCode])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvTopUpHistory.self, from: data)
@@ -651,7 +662,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=usage-summary&email=\(email)&device-code=\(deviceCode)".data(using: .utf8)
+        request.httpBody = formBody(["d": "usage-summary", "email": email, "device-code": deviceCode])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvUseSummaryHistory.self, from: data)
@@ -672,7 +683,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=consumption-record&m=list&email=\(email)&device-code=\(deviceCode)&begin-date=\(beginDate)&end-date\(endDate)".data(using: .utf8)
+        request.httpBody = formBody(["d": "consumption-record", "m": "list", "email": email, "device-code": deviceCode, "begin-date": beginDate, "end-date": endDate])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvUseHistory.self, from: data)
@@ -696,7 +707,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=charging-reservation&m=history&email=\(email)".data(using: .utf8)
+        request.httpBody = formBody(["d": "charging-reservation", "m": "history", "email": email])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvReservationHistory.self, from: data)
@@ -717,7 +728,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=charging-reservation&m=history&email=\(email)&device-code=\(deviceCode)".data(using: .utf8)
+        request.httpBody = formBody(["d": "charging-reservation", "m": "history", "email": email, "device-code": deviceCode])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvReservationHistory.self, from: data)
@@ -740,7 +751,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=rate-info&m=schedule&email=\(email)&device-code=\(deviceCode)".data(using: .utf8)
+        request.httpBody = formBody(["d": "rate-info", "m": "schedule", "email": email, "device-code": deviceCode])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvRate.self, from: data)
@@ -765,7 +776,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=charging-reservation&m=spaces&email=\(email)".data(using: .utf8)
+        request.httpBody = formBody(["d": "charging-reservation", "m": "spaces", "email": email])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvMyParkingSpace.self, from: data)
@@ -786,7 +797,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=charging-reservation&m=spaces&email=\(email)&device-code=\(deviceCode)".data(using: .utf8)
+        request.httpBody = formBody(["d": "charging-reservation", "m": "spaces", "email": email, "device-code": deviceCode])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvMyParkingSpace.self, from: data)
@@ -809,7 +820,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=charging-reservation&m=my-list&email=\(email)".data(using: .utf8)
+        request.httpBody = formBody(["d": "charging-reservation", "m": "my-list", "email": email])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvReservationList.self, from: data)
@@ -832,7 +843,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=charging-reservation&m=settings&email=\(email)&space-id=\(spaceID)".data(using: .utf8)
+        request.httpBody = formBody(["d": "charging-reservation", "m": "settings", "email": email, "space-id": spaceID])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvAvailableDates.self, from: data)
@@ -855,7 +866,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=charging-reservation&m=available-slots&email=\(email)&space-id=\(spaceID)&date=\(dateTimeSt)&start-time=\(startTime)".data(using: .utf8)
+        request.httpBody = formBody(["d": "charging-reservation", "m": "available-slots", "email": email, "space-id": spaceID, "date": dateTimeSt, "start-time": startTime])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvAvailableTimeSlot.self, from: data)
@@ -878,7 +889,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=charging-reservation&m=create&email=\(email)&space-id=\(spaceID)&date=\(startDate)&end-date=\(endDate)&start-time=\(startTime)&end-time=\(endTime)".data(using: .utf8)
+        request.httpBody = formBody(["d": "charging-reservation", "m": "create", "email": email, "space-id": spaceID, "date": startDate, "end-date": endDate, "start-time": startTime, "end-time": endTime])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvCreateReservation.self, from: data)
@@ -901,7 +912,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=charging-reservation&m=cancel&email=\(email)&reservation-id=\(reservationId)".data(using: .utf8)
+        request.httpBody = formBody(["d": "charging-reservation", "m": "cancel", "email": email, "reservation-id": reservationId])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvCancelReservation.self, from: data)
@@ -924,7 +935,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=charging-reservation&m=fee-estimate&email=\(email)&space-id=\(spaceID)&date=\(startDate)&start-time=\(startTime)&end-time=\(endTime)".data(using: .utf8)
+        request.httpBody = formBody(["d": "charging-reservation", "m": "fee-estimate", "email": email, "space-id": spaceID, "date": startDate, "start-time": startTime, "end-time": endTime])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvFeeEstimate.self, from: data)
@@ -949,7 +960,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=charging-reservation&m=instant-charge-options&email=\(email)&space-id=\(spaceID)".data(using: .utf8)
+        request.httpBody = formBody(["d": "charging-reservation", "m": "instant-charge-options", "email": email, "space-id": spaceID])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvInstantChargeOptions.self, from: data)
@@ -974,7 +985,7 @@ struct NetworkController {
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = "d=charging-reservation&m=instant-charge&email=\(email)&space-id=\(spaceID)&end-time=\(endTime)".data(using: .utf8)
+        request.httpBody = formBody(["d": "charging-reservation", "m": "instant-charge", "email": email, "space-id": spaceID, "end-time": endTime])
         do {
             let (data, _) = try await session.data(for: request)
             let parseData = try JSONDecoder().decode(EvInstantCharge.self, from: data)
