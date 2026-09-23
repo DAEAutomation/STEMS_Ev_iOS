@@ -1179,7 +1179,7 @@ struct HomeInfoView: View {
                                     .frame(width: 25)
                                 Image("MainPiggyBank")
                                     .foregroundStyle(Color.white)
-                                Text("$\(processAmount(valueString: hModel.creditValue))")
+                                Text("$\(formatAmount(Double(hModel.creditValue) ?? 0.0))")
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                
@@ -1971,7 +1971,7 @@ struct HomeInfoView: View {
                                     .frame(width: 25)
                                 Image("MainPiggyBank")
                                     .foregroundStyle(Color.white)
-                                Text("$\(processAmount(valueString: hModel.creditValue))")
+                                Text("$\(formatAmount(Double(hModel.creditValue) ?? 0.0))")
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                

@@ -111,7 +111,7 @@ struct ReservationView: View {
                                 }
                                 .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                                 .onTapGesture {
-                                    if groupedSpaces[index].space.device_mode == 2 {
+                                    if groupedSpaces[index].space.device_mode == 2 || groupedSpaces[index].space.device_mode == 4 || groupedSpaces[index].space.device_mode == 5{
                                         showAlertView = true
                                         showAlertViewMsg = "\(groupedSpaces[index].space.device_mode_name ?? "")，無法進行預約"
                                         // 1.5秒後自動關閉
