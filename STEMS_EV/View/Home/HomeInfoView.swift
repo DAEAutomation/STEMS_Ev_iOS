@@ -283,47 +283,9 @@ struct HomeInfoView: View {
                     UserDefaults.EvInfo.save(value: currentSelectSpaceID, forKey: .E17)
                     hModel.mqttChangeSubscription(macAddress: currentSelectMacAddress, newDeviceCode: currentSelectDeviceCode, oldDeviceCode: oldSelectDeviceCode)
                     fetchSpaceData(deviceCode: currentSelectDeviceCode)
-                    Task {
-                        // 用量紀錄
-                        let summaryResult = await hyModel.fetchUseSummaryHistory(aDeviceCode: currentSelectDeviceCode)
-                        if summaryResult.isLogout {
-                            // true -> Refresh Token 過期 -> 重新登入
-                            let aRtoken = authManager.getRefreshToken() ?? ""
-                            let aEmail = authManager.getUserName() ?? ""
-                            _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
-                            showAlertView = true
-                            showAlertViewMsg = summaryResult.message
-                            // 1.5秒後自動關閉
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                withAnimation {
-                                    showAlertView = false
-                                    session.logout()
-                                }
-                            }
-                        }else{
-                            if summaryResult.isSuccess {
-                                todayValue = summaryResult.summaryData?.today?.total_kwh ?? ""
-                                todayAmount = summaryResult.summaryData?.today?.total_amount ?? ""
-                                yesterdayValue = summaryResult.summaryData?.yesterday?.total_kwh ?? ""
-                                yesterdayAmount = summaryResult.summaryData?.yesterday?.total_amount ?? ""
-                                currentMonthValue = summaryResult.summaryData?.current_month?.total_kwh ?? ""
-                                currentMonthAmount = summaryResult.summaryData?.current_month?.total_amount ?? ""
-                                lastMonthValue = summaryResult.summaryData?.last_month?.total_kwh ?? ""
-                                lastMonthAmount = summaryResult.summaryData?.last_month?.total_amount ?? ""
-                                totalValue = summaryResult.summaryData?.total?.total_kwh ?? ""
-                                totalAmount = summaryResult.summaryData?.total?.total_amount ?? ""
-                            }else{
-                                showAlertView = true
-                                showAlertViewMsg = summaryResult.message
-                                // 1.5秒後自動關閉
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                    withAnimation {
-                                        showAlertView = false
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    
+                    // 用量紀錄
+                    fetchSummaryHistory(deviceCode: currentSelectDeviceCode)
                     
                 })), onDismiss: {
                     showTabBar(true)
@@ -1964,7 +1926,12 @@ struct HomeInfoView: View {
                             .bold()
                         Spacer()
                             .frame(width: 10)
-                        noShowCountdownText()
+                        
+                        //免費供電時不顯示
+                        if hModel.mode != 5 {
+                            noShowCountdownText()
+                        }
+                        
                         Spacer()
                     }
                     .trackHomeStatusTitle("StatusWaitCharging")
@@ -2793,10 +2760,11 @@ struct HomeInfoView: View {
                         
                         for group in groupArrar {
                             let groupName = group.group_name ?? ""
+                            let siteName = group.site_name ?? ""
                             let spaces = group.spaces ?? []
                             
                             for space in spaces {
-                                groupedSpaceResult.append(GroupedSpace(groupName: groupName, space: space))
+                                groupedSpaceResult.append(GroupedSpace(groupName: groupName, siteName: siteName, space: space))
                             }
                         }
                         groupedSpaces = groupedSpaceResult

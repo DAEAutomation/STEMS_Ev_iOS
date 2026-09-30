@@ -76,7 +76,7 @@ struct ReservationDetailView: View {
                                 .foregroundStyle(Color.white)
                                 .frame(width: 105,alignment: .leading)
                             Spacer()
-                            Text(detail?.group_name ?? "")
+                            Text(detail?.site_name ?? "")
                                 .foregroundStyle(Color.white)
                                 .font(.title3)
                                 .frame(width: 125,alignment: .leading)

@@ -246,12 +246,13 @@ struct ReservationHistoryView: View {
                         }
                     }else{
                         if result.isSuccess {
-                            let count = result.multipleDeviceData?.chargers?.count ?? 0
-                            if count > 0 {
+                            let chargers:[MultipleChargerData] = result.multipleDeviceData?.chargers ?? []
+                            // 只顯示有開啟預約的車位；用過濾後的結果判斷，避免下方 devices[0] 越界
+                            let enabledDevices = chargers.filter { $0.reservation_enabled == true }
+                            if !enabledDevices.isEmpty {
                                 isHaveDevice = true
                                 isScroll = false
-                                let chargers:[MultipleChargerData] = result.multipleDeviceData?.chargers ?? []
-                                devices = chargers
+                                devices = enabledDevices
                                 //判斷是否選擇過裝置
                                 let isSelect = UserDefaults.EvInfo.boolValue(for: .E11) ?? false
                                 //
@@ -337,6 +338,12 @@ struct ReservationHistoryView: View {
                                         }
                                     }
                                 }
+                            }else if !chargers.isEmpty {
+                                // 有綁定車位，但都沒開啟預約 → 顯示無車位畫面
+                                // 不清 .E8：那是全 App 共用的目前裝置，MQTT 會讀取
+                                devices = []
+                                isScroll = true
+                                isHaveDevice = false
                             }else{
                                 isScroll = true
                                 isHaveDevice = false

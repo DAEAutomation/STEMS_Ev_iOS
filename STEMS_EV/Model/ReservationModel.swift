@@ -21,6 +21,8 @@ struct MyParkingSpaceData: Codable {
 struct GroupsData: Codable {
     var group_id: Int?
     var group_name: String?
+    var site_id: Int?
+    var site_name: String?
     var spaces: [Spaces]?
 }
 
@@ -36,6 +38,11 @@ struct Spaces: Codable {
     var today_capacity: Int?
     var available_count: Int?
     var next_slot: String?
+    var waitlist_enabled: Bool?
+    var reservation_enabled: Bool?
+    var can_reserve: Bool?
+    var suspend_reason: String?
+    
 }
 
 struct MyParkingSpaceResult {
@@ -45,6 +52,7 @@ struct MyParkingSpaceResult {
 
 struct GroupedSpace {
     let groupName: String
+    let siteName: String
     let space: Spaces
 }
 
@@ -68,9 +76,13 @@ struct ReservationListDetail: Codable, Identifiable {
     var space_id: Int?
     var space_name: String?
     var group_name: String?
+    var site_id: Int?
+    var site_name: String?
     var date: String?
+    var end_date: String?
     var start_time: String?
     var end_time: String?
+    var duration_minutes: Int?
     var status: Int?
     var status_name: String?
     var can_cancel: Bool?
@@ -128,8 +140,12 @@ struct AvailableTimeSlotData: Codable {
     var space_id: Int?
     var space_name: String?
     var group_name: String?
+    var site_id: Int?
+    var site_name: String?
     var device_code: String?
     var date: String?
+    var start_time: String?
+    var max_duration_minutes: Int?
     var time_slot_minutes: Int?
     var grid_minutes: Int?
     var dates: [String: Dates]
