@@ -326,3 +326,42 @@ struct InstantChargeResult {
     let status: RequestResult
     let data: InstantChargeData?
 }
+
+//取得預約資訊（下一筆／進行中的預約）
+
+struct EvNextEvent: Codable {
+    var result: Bool?
+    var message: String?
+    var data:NextEventData?
+}
+
+struct NextEventData: Codable {
+    var next_reservation: NextReservation?
+    // next_waitlist 結構待後端確認，先不解析
+    var error_code: Int?
+}
+
+struct NextReservation: Codable {
+    var reservation_id: Int?
+    var space_id: Int?
+    var space_name: String?
+    var device_code: String?
+    var site_id: Int?
+    var site_name: String?
+    var date: String?
+    var start_time: String?
+    var end_time: String?
+    var start_datetime: String?
+    var end_datetime: String?
+    var status: Int?
+    var status_name: String?
+    var is_active: Bool?
+    var actual_start_datetime: String?
+    var no_show_deadline: String?
+    var max_duration_minutes: Int?
+}
+
+struct NextEventResult {
+    let status: RequestResult
+    let data: NextEventData?
+}

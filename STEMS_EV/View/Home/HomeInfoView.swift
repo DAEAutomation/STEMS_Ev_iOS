@@ -77,11 +77,21 @@ struct HomeInfoView: View {
     @State private var switchingHUD: MBProgressHUD?
     @State private var switchTimeoutWork: DispatchWorkItem?
     
-    @State private var noShowWaitMinutes: Int = 0
-    // 未到場倒數的截止時間；進入 .wait_charging 時設定，離開時清空
-    @State private var noShowDeadline: Date? = nil
-    // 後端回傳的截止時間戳字串(待接欄位)，例如 "2026-07-21 14:05:00"
-    @State private var noShowDeadlineString: String = ""
+    // 目前車位的預約資訊（next-event），進入等待充電時取得
+    @State private var nextReservation: NextReservation? = nil
+
+    // 未到場倒數的截止時間：直接用後端的 no_show_deadline，例如 "2026-09-30 22:15:00"
+    // 由資料算出，離開頁面再回來也不會重新計時
+    private var noShowDeadline: Date? {
+        // 資料是其他車位的（切換車位、新資料還沒回來）就不顯示
+        guard let reservation = nextReservation,
+              reservation.device_code == currentSelectDeviceCode,
+              let deadlineString = reservation.no_show_deadline else { return nil }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        return formatter.date(from: deadlineString)
+    }
 
     @EnvironmentObject var session: SessionManager
     @EnvironmentObject var reservationFlag: ReservationFlagStore
@@ -2080,13 +2090,16 @@ struct HomeInfoView: View {
                     Spacer()
                         .frame(height: 80)
                 }
+                // MQTT 切成等待充電時這個區塊才會出現 → 此時取得這次預約的截止時間
+                // 並重抓我的預約：預約開始後該筆會從 my-list 移除，清單要跟著更新
                 .onAppear {
-                    fetchReservationRoleData()
-                    startNoShowCountdownIfNeeded()
+                    fetchNextEventData()
+                    fetchReservationData()
                 }
-                .onChange(of: noShowWaitMinutes) { _ in startNoShowCountdownIfNeeded() }
-                .onChange(of: noShowDeadlineString) { _ in startNoShowCountdownIfNeeded() }
-                .onDisappear { noShowDeadline = nil }
+                // 兩個車位都在等待充電時，切換車位不會重新 onAppear，要另外重抓
+                .onChange(of: currentSelectDeviceCode) { _ in
+                    fetchNextEventData()
+                }
             }
         }
     }
@@ -2109,31 +2122,12 @@ struct HomeInfoView: View {
         switchingHUD = nil
     }
     
-    // 進入 .wait_charging 時設定一次截止時間
-    // 有後端截止時間戳就用它；沒有才退回「現在 + noShowWaitMinutes」
-    fileprivate func startNoShowCountdownIfNeeded() {
-        guard noShowDeadline == nil else { return }
-
-        if !noShowDeadlineString.isEmpty {
-            let formatter = DateFormatter()
-            formatter.locale = Locale(identifier: "en_US_POSIX")
-            formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
-            if let deadline = formatter.date(from: noShowDeadlineString) {
-                noShowDeadline = deadline
-            }
-            return
-        }
-
-        if noShowWaitMinutes > 0 {
-            noShowDeadline = Date().addingTimeInterval(TimeInterval(noShowWaitMinutes * 60))
-        }
-    }
-
     // 未到場倒數顯示：每秒用「截止時間 − 現在」重算，歸零停在 00:00
     @ViewBuilder
     fileprivate func noShowCountdownText() -> some View {
         if let deadline = noShowDeadline {
-            TimelineView(.periodic(from: deadline, by: 1)) { context in
+            // 起點用現在：若用未來的 deadline 當起點，排程要到截止時才開始更新
+            TimelineView(.periodic(from: .now, by: 1)) { context in
                 Text(noShowRemainingString(deadline: deadline, now: context.date))
                     .foregroundStyle(.white)
                     .font(.subheadline)
@@ -2828,9 +2822,10 @@ struct HomeInfoView: View {
         }
     }
     
-    fileprivate func fetchReservationRoleData() {
+    // 取得目前車位的預約資訊（next-event），用 no_show_deadline 做未到場倒數
+    fileprivate func fetchNextEventData() {
         Task {
-            let result = await rModel.fetchAvailableDates(aSpaceID: currentSelectSpaceID)
+            let result = await rModel.fetchNextEvent(aDeviceCode: currentSelectDeviceCode)
             if result.isLogout {
                 // true -> Refresh Token 過期 -> 重新登入
                 let aRtoken = authManager.getRefreshToken() ?? ""
@@ -2847,11 +2842,7 @@ struct HomeInfoView: View {
                 }
             }else{
                 if result.isSuccess == true {
-                    //未到場等待時間
-                    noShowWaitMinutes = result.availableDatesData?.no_show_wait_minutes ?? 0
-                    // TODO: 後端截止時間戳欄位確定後接這裡，例如：
-                    // noShowDeadlineString = result.availableDatesData?.no_show_deadline ?? ""
-
+                    nextReservation = result.nextEventData?.next_reservation
                 }else{
                     showAlertView = true
                     showAlertViewMsg = result.message
