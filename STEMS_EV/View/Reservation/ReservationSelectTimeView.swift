@@ -30,11 +30,14 @@ struct ReservationSelectTimeView: View {
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
     
-    @State private var showTimeWarning: Bool = false
-
     // MARK: 選取狀態
     @State private var selectedStart: SlotIndex? = nil
     @State private var selectedEnd: SlotIndex? = nil
+
+    // 選完區間就即時驗證：由目前選取直接算出，取消或重選時自動更新
+    private var showTimeWarning: Bool {
+        isDurationOverMax(start: selectedStart, end: selectedEnd, maxMinutes: maxDurationMinutes)
+    }
 
     @Binding var path: [reservationPage]
     @Environment(\.dismiss) private var dismiss
@@ -340,12 +343,9 @@ struct ReservationSelectTimeView: View {
                     print("開始：\(start.dateKey) \(start.time)")
                     print("結束：\(end.dateKey) \(end.time)")
                     
-                    if isDurationOverMax(start: start, end: end, maxMinutes: maxDurationMinutes) {
-                        showTimeWarning = true
-                    } else {
-                        showTimeWarning = false
-                        path.append(.confirm(startDate: start.dateKey, startTime: start.time, endDate: end.dateKey, endTime: end.time, totalTime: calculateDuration(start: selectedStart, end: selectedEnd) ?? "", spaceID: spaceID, groupName: groupName))
-                    }
+                    // 超過最長時長：警告已在選取時顯示，這裡只擋住不進下一步
+                    guard !showTimeWarning else { return }
+                    path.append(.confirm(startDate: start.dateKey, startTime: start.time, endDate: end.dateKey, endTime: end.time, totalTime: calculateDuration(start: selectedStart, end: selectedEnd) ?? "", spaceID: spaceID, groupName: groupName))
                     
                     
                 }, label: {
