@@ -80,7 +80,7 @@ struct ReservationInfoView: View {
                 Spacer()
             }
             .onAppear {
-                fetchInstantChargeOptionsData()
+                
             }
             
             
@@ -265,7 +265,7 @@ struct ReservationInfoView: View {
                         }
                         .padding(.leading,20)
                         .onTapGesture {
-                            isChargeNowBottomSheet = true
+                            fetchInstantChargeOptionsData()
                         }
                         Spacer()
                             .frame(width: 25)
@@ -344,8 +344,7 @@ struct ReservationInfoView: View {
                         }
                         .padding(.leading,20)
                         .onTapGesture {
-                            isChargeNowBottomSheet = true
-                            
+                            fetchInstantChargeOptionsData()
                         }
                         Spacer()
                             .frame(width: 25)
@@ -407,6 +406,7 @@ struct ReservationInfoView: View {
                 }
             }else{
                 if instantChargeResult.isSuccess == true {
+                    isChargeNowBottomSheet = true
                     optionData = instantChargeResult.instantChargeOptionsData?.options
                 }else{
                     showAlertView = true
