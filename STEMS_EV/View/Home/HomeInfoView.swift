@@ -1307,8 +1307,19 @@ struct HomeInfoView: View {
                             .font(.system(size: 50, weight: .medium))
                             .bold()
                         Spacer()
+                            .frame(width: 10)
+                        //預約充電的結束時間
+                        chargingEndTimeText()
+                        Spacer()
                     }
                     .trackHomeStatusTitle("StatusCharging")
+                    // 掛在單一 view 上，不掛在 Group（Group 的 onAppear 會對每個子 view 各觸發一次）
+                    .onAppear {
+                        fetchNextEventData()
+                    }
+                    .onChange(of: currentSelectDeviceCode) { _ in
+                        fetchNextEventData()
+                    }
                     Spacer()
                         .frame(height: 20)
                     
@@ -1945,6 +1956,17 @@ struct HomeInfoView: View {
                         Spacer()
                     }
                     .trackHomeStatusTitle("StatusWaitCharging")
+                    // MQTT 切成等待充電時這個區塊才會出現 → 此時取得這次預約的截止時間
+                    // 並重抓我的預約：預約開始後該筆會從 my-list 移除，清單要跟著更新
+                    // 掛在單一 view 上，不掛在 Group（Group 的 onAppear 會對每個子 view 各觸發一次）
+                    .onAppear {
+                        fetchNextEventData()
+                        fetchReservationData()
+                    }
+                    // 兩個車位都在等待充電時，切換車位不會重新 onAppear，要另外重抓
+                    .onChange(of: currentSelectDeviceCode) { _ in
+                        fetchNextEventData()
+                    }
                     Spacer()
                         .frame(height: 20)
                     
@@ -2090,16 +2112,6 @@ struct HomeInfoView: View {
                     Spacer()
                         .frame(height: 80)
                 }
-                // MQTT 切成等待充電時這個區塊才會出現 → 此時取得這次預約的截止時間
-                // 並重抓我的預約：預約開始後該筆會從 my-list 移除，清單要跟著更新
-                .onAppear {
-                    fetchNextEventData()
-                    fetchReservationData()
-                }
-                // 兩個車位都在等待充電時，切換車位不會重新 onAppear，要另外重抓
-                .onChange(of: currentSelectDeviceCode) { _ in
-                    fetchNextEventData()
-                }
             }
         }
     }
@@ -2122,6 +2134,42 @@ struct HomeInfoView: View {
         switchingHUD = nil
     }
     
+    // 充電中旁的結束時間，例如「今日10:30結束」
+    // 只在預約時段進行中（開始 ≤ 現在 < 結束）才顯示，避免把下一筆未來預約的結束時間帶出來
+    fileprivate var chargingEndTimeString: String? {
+        guard let reservation = nextReservation,
+              reservation.device_code == currentSelectDeviceCode,
+              let startString = reservation.start_datetime,
+              let endString = reservation.end_datetime else { return nil }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        guard let start = formatter.date(from: startString),
+              let end = formatter.date(from: endString) else { return nil }
+        let now = Date()
+        guard start <= now, now < end else { return nil }
+
+        formatter.dateFormat = "HH:mm"
+        let time = formatter.string(from: end)
+        let calendar = Calendar.current
+        if calendar.isDateInToday(end) {
+            return "今日\(time)結束"
+        } else if calendar.isDateInTomorrow(end) {
+            return "明日\(time)結束"   // 跨日預約，例如 22:00 ~ 01:00
+        }
+        formatter.dateFormat = "M/d HH:mm"
+        return "\(formatter.string(from: end))結束"
+    }
+
+    @ViewBuilder
+    fileprivate func chargingEndTimeText() -> some View {
+        if let text = chargingEndTimeString {
+            Text(text)
+                .foregroundStyle(.white)
+                .font(.subheadline)
+        }
+    }
+
     // 未到場倒數顯示：每秒用「截止時間 − 現在」重算，歸零停在 00:00
     @ViewBuilder
     fileprivate func noShowCountdownText() -> some View {
