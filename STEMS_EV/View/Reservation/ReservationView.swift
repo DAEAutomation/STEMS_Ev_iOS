@@ -92,7 +92,7 @@ struct ReservationView: View {
                                         VStack (alignment: .leading){
                                             Spacer()
                                                 .frame(height: 15)
-                                            Text("\(groupedSpaces[index].groupName) \(groupedSpaces[index].space.space_name ?? "")")
+                                            Text("\(groupedSpaces[index].siteName) \(groupedSpaces[index].space.space_name ?? "")")
                                                 .font(.title3)
                                                 .foregroundStyle(Color.white)
                                             Spacer()
@@ -111,7 +111,7 @@ struct ReservationView: View {
                                 }
                                 .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                                 .onTapGesture {
-                                    if groupedSpaces[index].space.device_mode == 2 {
+                                    if groupedSpaces[index].space.device_mode == 2 || groupedSpaces[index].space.device_mode == 4 || groupedSpaces[index].space.device_mode == 5{
                                         showAlertView = true
                                         showAlertViewMsg = "\(groupedSpaces[index].space.device_mode_name ?? "")，無法進行預約"
                                         // 1.5秒後自動關閉
@@ -171,7 +171,7 @@ struct ReservationView: View {
                                                     Image("ChargingStation 1")
                                                         .foregroundStyle(Color.white)
                                                         .padding(.leading,20)
-                                                    Text("\(reservationList[index].group_name ?? "") \(reservationList[index].space_name ?? "")")
+                                                    Text("\(reservationList[index].site_name ?? "") \(reservationList[index].space_name ?? "")")
                                                         .foregroundStyle(.white)
                                                     Spacer()
                                                 }
@@ -406,10 +406,12 @@ struct ReservationView: View {
                         
                         for group in groupArrar {
                             let groupName = group.group_name ?? ""
-                            let spaces = group.spaces ?? []
-                            
+                            let siteName = group.site_name ?? ""
+                            // 只顯示有開啟預約的車位
+                            let spaces = (group.spaces ?? []).filter { $0.reservation_enabled == true }
+
                             for space in spaces {
-                                groupedSpaceResult.append(GroupedSpace(groupName: groupName, space: space))
+                                groupedSpaceResult.append(GroupedSpace(groupName: groupName, siteName: siteName, space: space))
                             }
                         }
                         groupedSpaces = groupedSpaceResult

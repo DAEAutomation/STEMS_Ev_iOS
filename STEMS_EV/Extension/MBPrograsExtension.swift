@@ -9,7 +9,10 @@ import MBProgressHUD
 
 extension MBProgressHUD {
     
-    class func showWait() {
+    // 回傳這次開出來的 HUD，需要「只關自己這一個」時可以用 hud.hide(animated:)
+    // （clearHUD 關的是畫面最上層那一個，多個 HUD 同時存在時可能關錯）
+    @discardableResult
+    class func showWait() -> MBProgressHUD {
         UIActivityIndicatorView.appearance(whenContainedInInstancesOf: [MBProgressHUD.self]).color = #colorLiteral(red: 1, green: 1, blue: 1, alpha: 1)
         
         let view = showToView()
@@ -18,6 +21,7 @@ extension MBProgressHUD {
         hud.bezelView.color = #colorLiteral(red: 0.137254902, green: 0.2549019608, blue: 0.368627451, alpha: 1)
         hud.bezelView.style = .solidColor
         hud.removeFromSuperViewOnHide = true
+        return hud
     }
     
     class func clearHUD() {

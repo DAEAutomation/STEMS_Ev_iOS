@@ -503,6 +503,53 @@ class ReservationViewModel: ObservableObject {
         }
     }
     
+    //黑名單檢查（是否被封鎖預約）
+    
+    func fetchBlacklistCheck() async -> (isSuccess: Bool, message: String, isLogout: Bool, blacklistData: BlacklistCheckData?) {
+        let rToken:String = authManager.getRefreshToken() ?? ""
+        // 檢查必要的認證資訊
+        guard let aToken = authManager.getAccessToken(),
+              let aEmail = authManager.getUserName() else {
+            return (false, "請重新登入", true, nil)
+        }
+        
+        MBProgressHUD.showWait()
+        defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+        
+        // 第一次嘗試請求
+        let firstResult = await performBlacklistCheckRequest(accessToken: aToken, email: aEmail)
+        
+        switch firstResult.status {
+        case .success:
+            return (true, "", false, firstResult.data)
+            
+        case .tokenExpired:
+            // Token 過期，嘗試刷新
+            let refreshSuccess = await TokenManager.shared.refreshTokenIfNeeded(aToken: aToken, rToken: rToken, aEmail: aEmail)
+            guard refreshSuccess else {
+                return (false, "請重新登入", true, nil)
+            }
+            
+            // 使用新的 token 重新請求
+            guard let newAccessToken = authManager.getAccessToken() else {
+                return (false, "請重新登入", true, nil)
+            }
+            
+            let retryResult = await performBlacklistCheckRequest(accessToken: newAccessToken, email: aEmail)
+            switch retryResult.status {
+            case .success:
+                return (true, "", false, retryResult.data)
+            case .tokenExpired:
+                return (false, "請重新登入", true, nil)
+            case .failure(let message):
+                return (false, message, false, nil)
+            }
+            
+        case .failure(let message):
+            return (false, message, false, nil)
+        }
+    }
+    
     //MARK: - Perform
     
     // My Parking Space
@@ -704,6 +751,93 @@ class ReservationViewModel: ObservableObject {
             
         } catch {
             return InstantChargeResult(status: .failure(error.localizedDescription), data: nil)
+        }
+    }
+    
+    
+    //黑名單檢查（是否被封鎖預約）
+    private func performBlacklistCheckRequest(accessToken: String, email: String) async -> BlacklistCheckResult {
+        do {
+            let success = try await NetworkController.shared.blacklistCheck(accessToken: accessToken, email: email)
+            if success.result == true {
+                return BlacklistCheckResult(status: .success, data: success.data)
+            } else {
+                // 檢查是否為 token 過期錯誤
+                if let errorCode = success.data?.error_code, errorCode == 440 {
+                    return BlacklistCheckResult(status: .tokenExpired, data: nil)
+                }
+                let errorMessage = success.message ?? "請求失敗"
+                return BlacklistCheckResult(status: .failure(errorMessage), data: nil)
+            }
+            
+        } catch {
+            return BlacklistCheckResult(status: .failure(error.localizedDescription), data: nil)
+        }
+    }
+    
+    //MARK: - 取得預約資訊（下一筆／進行中的預約）
+    
+    func fetchNextEvent(aDeviceCode:String) async -> (isSuccess: Bool, message: String, isLogout: Bool, nextEventData: NextEventData?) {
+        let rToken:String = authManager.getRefreshToken() ?? ""
+        // 檢查必要的認證資訊
+        guard let aToken = authManager.getAccessToken(),
+              let aEmail = authManager.getUserName() else {
+            return (false, "請重新登入", true, nil)
+        }
+        
+        MBProgressHUD.showWait()
+        defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+        
+        // 第一次嘗試請求
+        let firstResult = await performNextEventRequest(accessToken: aToken, email: aEmail, deviceCode: aDeviceCode)
+        
+        switch firstResult.status {
+        case .success:
+            return (true, "", false, firstResult.data)
+            
+        case .tokenExpired:
+            // Token 過期，嘗試刷新
+            let refreshSuccess = await TokenManager.shared.refreshTokenIfNeeded(aToken: aToken, rToken: rToken, aEmail: aEmail)
+            guard refreshSuccess else {
+                return (false, "請重新登入", true, nil)
+            }
+            
+            // 使用新的 token 重新請求
+            guard let newAccessToken = authManager.getAccessToken() else {
+                return (false, "請重新登入", true, nil)
+            }
+            
+            let retryResult = await performNextEventRequest(accessToken: newAccessToken, email: aEmail, deviceCode: aDeviceCode)
+            switch retryResult.status {
+            case .success:
+                return (true, "", false, retryResult.data)
+            case .tokenExpired:
+                return (false, "請重新登入", true, nil)
+            case .failure(let message):
+                return (false, message, false, nil)
+            }
+            
+        case .failure(let message):
+            return (false, message, false, nil)
+        }
+    }
+    
+    private func performNextEventRequest(accessToken: String, email: String, deviceCode: String) async -> NextEventResult {
+        do {
+            let success = try await NetworkController.shared.nextEvent(accessToken: accessToken, email: email, deviceCode: deviceCode)
+            if success.result == true {
+                return NextEventResult(status: .success, data: success.data)
+            } else {
+                // 檢查是否為 token 過期錯誤
+                if let errorCode = success.data?.error_code, errorCode == 440 {
+                    return NextEventResult(status: .tokenExpired, data: nil)
+                }
+                let errorMessage = success.message ?? "請求失敗"
+                return NextEventResult(status: .failure(errorMessage), data: nil)
+            }
+            
+        } catch {
+            return NextEventResult(status: .failure(error.localizedDescription), data: nil)
         }
     }
 }

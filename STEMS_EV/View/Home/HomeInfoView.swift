@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import MBProgressHUD
 
 struct HomeInfoView: View {
     @StateObject private var hModel = HomeInfoViewModel()
@@ -72,11 +73,25 @@ struct HomeInfoView: View {
     @State private var powerOnFlag: Bool = false
     @State private var powerOffFlag: Bool = false
     
-    @State private var noShowWaitMinutes: Int = 0
-    // 未到場倒數的截止時間；進入 .wait_charging 時設定，離開時清空
-    @State private var noShowDeadline: Date? = nil
-    // 後端回傳的截止時間戳字串(待接欄位)，例如 "2026-07-21 14:05:00"
-    @State private var noShowDeadlineString: String = ""
+    //切換車位 loading
+    @State private var switchingHUD: MBProgressHUD?
+    @State private var switchTimeoutWork: DispatchWorkItem?
+    
+    // 目前車位的預約資訊（next-event），進入等待充電時取得
+    @State private var nextReservation: NextReservation? = nil
+
+    // 未到場倒數的截止時間：直接用後端的 no_show_deadline，例如 "2026-09-30 22:15:00"
+    // 由資料算出，離開頁面再回來也不會重新計時
+    private var noShowDeadline: Date? {
+        // 資料是其他車位的（切換車位、新資料還沒回來）就不顯示
+        guard let reservation = nextReservation,
+              reservation.device_code == currentSelectDeviceCode,
+              let deadlineString = reservation.no_show_deadline else { return nil }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        return formatter.date(from: deadlineString)
+    }
 
     @EnvironmentObject var session: SessionManager
     @EnvironmentObject var reservationFlag: ReservationFlagStore
@@ -256,15 +271,19 @@ struct HomeInfoView: View {
                 BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(BindDeviceListBottomSheet(devices: devices,title: "MyParkingSpace".localized(),currentSelectDeviceCode: currentSelectDeviceCode, didSelect: { deviceCode,chargerName,macAddress,spaceID  in
                     
                     let oldSelectDeviceCode = currentSelectDeviceCode
+                    isShowingBottomSheet = false
+                    showTabBar(true)
+                    //選到同一台，不用重新載入
+                    guard deviceCode != oldSelectDeviceCode else { return }
+                    
+                    startSwitchingLoading()
                     //新選擇
                     currentSelectDeviceCode = deviceCode
                     currentSelectChargerName = chargerName
                     currentSelectMacAddress = macAddress
                     currentSelectSpaceID = spaceID
-                    isShowingBottomSheet = false
                     UserDefaults.EvInfo.save(value: true, forKey: .E11)
   
-                    showTabBar(true)
                     let encryptDeviceCode = EvAES.encryptText(value: currentSelectDeviceCode)
                     let encryptMacAddress = EvAES.encryptText(value: currentSelectMacAddress)
                     let encryptChargerName = EvAES.encryptText(value: currentSelectChargerName)
@@ -274,47 +293,9 @@ struct HomeInfoView: View {
                     UserDefaults.EvInfo.save(value: currentSelectSpaceID, forKey: .E17)
                     hModel.mqttChangeSubscription(macAddress: currentSelectMacAddress, newDeviceCode: currentSelectDeviceCode, oldDeviceCode: oldSelectDeviceCode)
                     fetchSpaceData(deviceCode: currentSelectDeviceCode)
-                    Task {
-                        // 用量紀錄
-                        let summaryResult = await hyModel.fetchUseSummaryHistory(aDeviceCode: currentSelectDeviceCode)
-                        if summaryResult.isLogout {
-                            // true -> Refresh Token 過期 -> 重新登入
-                            let aRtoken = authManager.getRefreshToken() ?? ""
-                            let aEmail = authManager.getUserName() ?? ""
-                            _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
-                            showAlertView = true
-                            showAlertViewMsg = summaryResult.message
-                            // 1.5秒後自動關閉
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                withAnimation {
-                                    showAlertView = false
-                                    session.logout()
-                                }
-                            }
-                        }else{
-                            if summaryResult.isSuccess {
-                                todayValue = summaryResult.summaryData?.today?.total_kwh ?? ""
-                                todayAmount = summaryResult.summaryData?.today?.total_amount ?? ""
-                                yesterdayValue = summaryResult.summaryData?.yesterday?.total_kwh ?? ""
-                                yesterdayAmount = summaryResult.summaryData?.yesterday?.total_amount ?? ""
-                                currentMonthValue = summaryResult.summaryData?.current_month?.total_kwh ?? ""
-                                currentMonthAmount = summaryResult.summaryData?.current_month?.total_amount ?? ""
-                                lastMonthValue = summaryResult.summaryData?.last_month?.total_kwh ?? ""
-                                lastMonthAmount = summaryResult.summaryData?.last_month?.total_amount ?? ""
-                                totalValue = summaryResult.summaryData?.total?.total_kwh ?? ""
-                                totalAmount = summaryResult.summaryData?.total?.total_amount ?? ""
-                            }else{
-                                showAlertView = true
-                                showAlertViewMsg = summaryResult.message
-                                // 1.5秒後自動關閉
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                    withAnimation {
-                                        showAlertView = false
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    
+                    // 用量紀錄
+                    fetchSummaryHistory(deviceCode: currentSelectDeviceCode)
                     
                 })), onDismiss: {
                     showTabBar(true)
@@ -1019,6 +1000,10 @@ struct HomeInfoView: View {
                     }
                 }
             }
+            //收到新車位的第一筆 MQTT 狀態（含失敗通知）就結束切換 loading
+            .onChange(of: hModel.modeUpdateID) { _ in
+                stopSwitchingLoading()
+            }
             // 用 overlay 蓋在最上層
             .overlay {
                 if showAlertView {
@@ -1179,7 +1164,7 @@ struct HomeInfoView: View {
                                     .frame(width: 25)
                                 Image("MainPiggyBank")
                                     .foregroundStyle(Color.white)
-                                Text("$\(processAmount(valueString: hModel.creditValue))")
+                                Text("$\(formatAmount(Double(hModel.creditValue) ?? 0.0))")
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                
@@ -1322,8 +1307,19 @@ struct HomeInfoView: View {
                             .font(.system(size: 50, weight: .medium))
                             .bold()
                         Spacer()
+                            .frame(width: 10)
+                        //預約充電的結束時間
+                        chargingEndTimeText()
+                        Spacer()
                     }
                     .trackHomeStatusTitle("StatusCharging")
+                    // 掛在單一 view 上，不掛在 Group（Group 的 onAppear 會對每個子 view 各觸發一次）
+                    .onAppear {
+                        fetchNextEventData()
+                    }
+                    .onChange(of: currentSelectDeviceCode) { _ in
+                        fetchNextEventData()
+                    }
                     Spacer()
                         .frame(height: 20)
                     
@@ -1951,10 +1947,26 @@ struct HomeInfoView: View {
                             .bold()
                         Spacer()
                             .frame(width: 10)
-                        noShowCountdownText()
+                        
+                        //免費供電時不顯示
+                        if hModel.mode != 5 {
+                            noShowCountdownText()
+                        }
+                        
                         Spacer()
                     }
                     .trackHomeStatusTitle("StatusWaitCharging")
+                    // MQTT 切成等待充電時這個區塊才會出現 → 此時取得這次預約的截止時間
+                    // 並重抓我的預約：預約開始後該筆會從 my-list 移除，清單要跟著更新
+                    // 掛在單一 view 上，不掛在 Group（Group 的 onAppear 會對每個子 view 各觸發一次）
+                    .onAppear {
+                        fetchNextEventData()
+                        fetchReservationData()
+                    }
+                    // 兩個車位都在等待充電時，切換車位不會重新 onAppear，要另外重抓
+                    .onChange(of: currentSelectDeviceCode) { _ in
+                        fetchNextEventData()
+                    }
                     Spacer()
                         .frame(height: 20)
                     
@@ -1971,7 +1983,7 @@ struct HomeInfoView: View {
                                     .frame(width: 25)
                                 Image("MainPiggyBank")
                                     .foregroundStyle(Color.white)
-                                Text("$\(processAmount(valueString: hModel.creditValue))")
+                                Text("$\(formatAmount(Double(hModel.creditValue) ?? 0.0))")
                                     .foregroundStyle(.white)
                                     .font(.title3)
                                
@@ -2100,34 +2112,61 @@ struct HomeInfoView: View {
                     Spacer()
                         .frame(height: 80)
                 }
-                .onAppear {
-                    fetchReservationRoleData()
-                    startNoShowCountdownIfNeeded()
-                }
-                .onChange(of: noShowWaitMinutes) { _ in startNoShowCountdownIfNeeded() }
-                .onChange(of: noShowDeadlineString) { _ in startNoShowCountdownIfNeeded() }
-                .onDisappear { noShowDeadline = nil }
             }
         }
     }
 
-    // 進入 .wait_charging 時設定一次截止時間
-    // 有後端截止時間戳就用它；沒有才退回「現在 + noShowWaitMinutes」
-    fileprivate func startNoShowCountdownIfNeeded() {
-        guard noShowDeadline == nil else { return }
+    // 切換車位：開 HUD，收到新車位的 MQTT 狀態後關閉
+    // 10 秒內沒收到（設備離線等）就自動關閉，避免卡住
+    fileprivate func startSwitchingLoading() {
+        stopSwitchingLoading()  // 連續切換時先收掉上一次的 HUD 與計時器
+        switchingHUD = MBProgressHUD.showWait()
+        let work = DispatchWorkItem { stopSwitchingLoading() }
+        switchTimeoutWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10, execute: work)
+    }
+    
+    // 只關這次切換開的 HUD，不用 clearHUD()，以免關到同時進行中的 API 的 HUD
+    fileprivate func stopSwitchingLoading() {
+        switchTimeoutWork?.cancel()
+        switchTimeoutWork = nil
+        switchingHUD?.hide(animated: true)
+        switchingHUD = nil
+    }
+    
+    // 充電中旁的結束時間，例如「今日10:30結束」
+    // 只在預約時段進行中（開始 ≤ 現在 < 結束）才顯示，避免把下一筆未來預約的結束時間帶出來
+    fileprivate var chargingEndTimeString: String? {
+        guard let reservation = nextReservation,
+              reservation.device_code == currentSelectDeviceCode,
+              let startString = reservation.start_datetime,
+              let endString = reservation.end_datetime else { return nil }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        guard let start = formatter.date(from: startString),
+              let end = formatter.date(from: endString) else { return nil }
+        let now = Date()
+        guard start <= now, now < end else { return nil }
 
-        if !noShowDeadlineString.isEmpty {
-            let formatter = DateFormatter()
-            formatter.locale = Locale(identifier: "en_US_POSIX")
-            formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
-            if let deadline = formatter.date(from: noShowDeadlineString) {
-                noShowDeadline = deadline
-            }
-            return
+        formatter.dateFormat = "HH:mm"
+        let time = formatter.string(from: end)
+        let calendar = Calendar.current
+        if calendar.isDateInToday(end) {
+            return "今日\(time)結束"
+        } else if calendar.isDateInTomorrow(end) {
+            return "明日\(time)結束"   // 跨日預約，例如 22:00 ~ 01:00
         }
+        formatter.dateFormat = "M/d HH:mm"
+        return "\(formatter.string(from: end))結束"
+    }
 
-        if noShowWaitMinutes > 0 {
-            noShowDeadline = Date().addingTimeInterval(TimeInterval(noShowWaitMinutes * 60))
+    @ViewBuilder
+    fileprivate func chargingEndTimeText() -> some View {
+        if let text = chargingEndTimeString {
+            Text(text)
+                .foregroundStyle(.white)
+                .font(.subheadline)
         }
     }
 
@@ -2135,7 +2174,8 @@ struct HomeInfoView: View {
     @ViewBuilder
     fileprivate func noShowCountdownText() -> some View {
         if let deadline = noShowDeadline {
-            TimelineView(.periodic(from: deadline, by: 1)) { context in
+            // 起點用現在：若用未來的 deadline 當起點，排程要到截止時才開始更新
+            TimelineView(.periodic(from: .now, by: 1)) { context in
                 Text(noShowRemainingString(deadline: deadline, now: context.date))
                     .foregroundStyle(.white)
                     .font(.subheadline)
@@ -2634,18 +2674,22 @@ struct HomeInfoView: View {
                 }
                 Spacer()
                     .frame(height: 30)
-                HStack (alignment: .lastTextBaseline){
+                HStack (alignment: .lastTextBaseline, spacing: 6){
+                    // 27 + spacing 6 = 33，和上方標題左緣（25 + 預設間距 8）對齊
                     Spacer()
-                        .frame(width: 25)
+                        .frame(width: 27)
+                    // 總累積等長數字：固定一行，放不下時自動縮小字級，避免換行撐破卡片
                     Text(item.value)
                         .foregroundStyle(item.valueColor)
                         .font(.largeTitle)
-                    Spacer()
-                        .frame(width: 25)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                        .layoutPriority(1)
                     Text(LocalizedStringKey(item.unitKey))
                         .foregroundStyle(.white)
                         .font(.callout)
-                    Spacer()
+                        .fixedSize()
+                    Spacer(minLength: 0)
                 }
             }
         }
@@ -2762,10 +2806,11 @@ struct HomeInfoView: View {
                         
                         for group in groupArrar {
                             let groupName = group.group_name ?? ""
+                            let siteName = group.site_name ?? ""
                             let spaces = group.spaces ?? []
                             
                             for space in spaces {
-                                groupedSpaceResult.append(GroupedSpace(groupName: groupName, space: space))
+                                groupedSpaceResult.append(GroupedSpace(groupName: groupName, siteName: siteName, space: space))
                             }
                         }
                         groupedSpaces = groupedSpaceResult
@@ -2829,9 +2874,10 @@ struct HomeInfoView: View {
         }
     }
     
-    fileprivate func fetchReservationRoleData() {
+    // 取得目前車位的預約資訊（next-event），用 no_show_deadline 做未到場倒數
+    fileprivate func fetchNextEventData() {
         Task {
-            let result = await rModel.fetchAvailableDates(aSpaceID: currentSelectSpaceID)
+            let result = await rModel.fetchNextEvent(aDeviceCode: currentSelectDeviceCode)
             if result.isLogout {
                 // true -> Refresh Token 過期 -> 重新登入
                 let aRtoken = authManager.getRefreshToken() ?? ""
@@ -2848,11 +2894,7 @@ struct HomeInfoView: View {
                 }
             }else{
                 if result.isSuccess == true {
-                    //未到場等待時間
-                    noShowWaitMinutes = result.availableDatesData?.no_show_wait_minutes ?? 0
-                    // TODO: 後端截止時間戳欄位確定後接這裡，例如：
-                    // noShowDeadlineString = result.availableDatesData?.no_show_deadline ?? ""
-
+                    nextReservation = result.nextEventData?.next_reservation
                 }else{
                     showAlertView = true
                     showAlertViewMsg = result.message

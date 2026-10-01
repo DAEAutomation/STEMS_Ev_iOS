@@ -12,6 +12,7 @@ import FirebaseMessaging
 class HomeInfoViewModel: ObservableObject {
     
     @Published var mode: Int = -1
+    @Published var modeUpdateID = UUID()   // 每收到一筆 MQTT 狀態就換一次，給切換車位判斷用（mode 值相同時 onChange 不會觸發）
     @Published var timestampValue: String = ""
     @Published var creditValue: String = ""
     @Published var meterPowerValue: String = ""
@@ -244,6 +245,7 @@ class HomeInfoViewModel: ObservableObject {
         complete_kWh = totalkwh
         complete_fee = chargingFee
         complete_avgPower = avgPowerKw
+        modeUpdateID = UUID()
     }
 
     

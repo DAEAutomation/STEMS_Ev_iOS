@@ -21,6 +21,8 @@ struct MyParkingSpaceData: Codable {
 struct GroupsData: Codable {
     var group_id: Int?
     var group_name: String?
+    var site_id: Int?
+    var site_name: String?
     var spaces: [Spaces]?
 }
 
@@ -36,6 +38,11 @@ struct Spaces: Codable {
     var today_capacity: Int?
     var available_count: Int?
     var next_slot: String?
+    var waitlist_enabled: Bool?
+    var reservation_enabled: Bool?
+    var can_reserve: Bool?
+    var suspend_reason: String?
+    
 }
 
 struct MyParkingSpaceResult {
@@ -45,6 +52,7 @@ struct MyParkingSpaceResult {
 
 struct GroupedSpace {
     let groupName: String
+    let siteName: String
     let space: Spaces
 }
 
@@ -68,9 +76,13 @@ struct ReservationListDetail: Codable, Identifiable {
     var space_id: Int?
     var space_name: String?
     var group_name: String?
+    var site_id: Int?
+    var site_name: String?
     var date: String?
+    var end_date: String?
     var start_time: String?
     var end_time: String?
+    var duration_minutes: Int?
     var status: Int?
     var status_name: String?
     var can_cancel: Bool?
@@ -128,8 +140,12 @@ struct AvailableTimeSlotData: Codable {
     var space_id: Int?
     var space_name: String?
     var group_name: String?
+    var site_id: Int?
+    var site_name: String?
     var device_code: String?
     var date: String?
+    var start_time: String?
+    var max_duration_minutes: Int?
     var time_slot_minutes: Int?
     var grid_minutes: Int?
     var dates: [String: Dates]
@@ -309,4 +325,70 @@ struct InstantChargeData: Codable {
 struct InstantChargeResult {
     let status: RequestResult
     let data: InstantChargeData?
+}
+
+//取得預約資訊（下一筆／進行中的預約）
+
+struct EvNextEvent: Codable {
+    var result: Bool?
+    var message: String?
+    var data:NextEventData?
+}
+
+struct NextEventData: Codable {
+    var next_reservation: NextReservation?
+    // next_waitlist 結構待後端確認，先不解析
+    var error_code: Int?
+}
+
+struct NextReservation: Codable {
+    var reservation_id: Int?
+    var space_id: Int?
+    var space_name: String?
+    var device_code: String?
+    var site_id: Int?
+    var site_name: String?
+    var date: String?
+    var start_time: String?
+    var end_time: String?
+    var start_datetime: String?
+    var end_datetime: String?
+    var status: Int?
+    var status_name: String?
+    var is_active: Bool?
+    var actual_start_datetime: String?
+    var no_show_deadline: String?
+    var max_duration_minutes: Int?
+}
+
+struct NextEventResult {
+    let status: RequestResult
+    let data: NextEventData?
+}
+
+//黑名單檢查（是否被封鎖預約）
+
+struct EvBlacklistCheck: Codable {
+    var result: Bool?
+    var message: String?
+    var data:BlacklistCheckData?
+}
+
+struct BlacklistCheckData: Codable {
+    var is_blocked: Bool?
+    var block_type: String?          // manual＝管理員封鎖、auto_no_show＝未到場過多自動封鎖
+    var block_type_name: String?     // 可直接顯示
+    var reason: String?              // 可直接顯示
+    // 管理員封鎖才有
+    var blocked_until: String?       // ISO 8601，例如 "2026-10-10T00:00:00+08:00"
+    var remaining_days: Int?
+    // 自動封鎖才有
+    var no_show_count: Int?
+    var max_no_show_count: Int?
+    var error_code: Int?
+}
+
+struct BlacklistCheckResult {
+    let status: RequestResult
+    let data: BlacklistCheckData?
 }
