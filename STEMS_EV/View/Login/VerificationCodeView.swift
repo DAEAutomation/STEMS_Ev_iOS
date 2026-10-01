@@ -114,6 +114,7 @@ struct VerificationCodeView: View {
                                         .focused($focusedField, equals: .field1)
                                         .foregroundColor(.white)
                                         .keyboardType(.numberPad) // 顯示數字鍵盤
+                                        .textContentType(.oneTimeCode) // 鍵盤上方建議驗證碼（自動帶入）
                                         .onChange(of: focusedField) { newFocus in
                                             // 當焦點移到 field1 時
                                             if newFocus == .field1 {
@@ -127,7 +128,12 @@ struct VerificationCodeView: View {
                                                 focusedField = .field2
                                                 
                                             }else if filtered.count > 1 {
-                                                suModel.oneNumberTf = String(filtered.prefix(1))
+                                                if filtered.count >= 4 {
+                                                    // 自動帶入（來自郵件）或貼上整組驗證碼 → 分配到四格
+                                                    fillVerificationCode(filtered)
+                                                } else {
+                                                    suModel.oneNumberTf = String(filtered.prefix(1))
+                                                }
                                             }else if filtered.isEmpty {
                                                 //清空 → 回到上一個 TextField
                                                 focusedField = .field1
@@ -182,7 +188,12 @@ struct VerificationCodeView: View {
                                                 focusedField = .field3
                                                 
                                             }else if filtered.count > 1 {
-                                                suModel.twoNumberTf = String(filtered.prefix(1))
+                                                if filtered.count >= 4 {
+                                                    // 自動帶入（來自郵件）或貼上整組驗證碼 → 分配到四格
+                                                    fillVerificationCode(filtered)
+                                                } else {
+                                                    suModel.twoNumberTf = String(filtered.prefix(1))
+                                                }
                                             }else if filtered.isEmpty {
                                                 focusedField = .field1
                                             }else {
@@ -238,7 +249,12 @@ struct VerificationCodeView: View {
                                                 focusedField = .field4
                                                 
                                             }else if filtered.count > 1 {
-                                                suModel.threeNumberTf = String(filtered.prefix(1))
+                                                if filtered.count >= 4 {
+                                                    // 自動帶入（來自郵件）或貼上整組驗證碼 → 分配到四格
+                                                    fillVerificationCode(filtered)
+                                                } else {
+                                                    suModel.threeNumberTf = String(filtered.prefix(1))
+                                                }
                                             }else if filtered.isEmpty {
                                                 focusedField = .field2
                                             }else {
@@ -291,7 +307,12 @@ struct VerificationCodeView: View {
                                             // 過濾非數字並限制一位數
                                             let filtered = newValue.filter { $0.isNumber }
                                             if filtered.count > 1 {
-                                                suModel.fourNumberTf = String(filtered.prefix(1))
+                                                if filtered.count >= 4 {
+                                                    // 自動帶入（來自郵件）或貼上整組驗證碼 → 分配到四格
+                                                    fillVerificationCode(filtered)
+                                                } else {
+                                                    suModel.fourNumberTf = String(filtered.prefix(1))
+                                                }
                                             }else if filtered.isEmpty {
                                                 focusedField = .field3
                                             }else {
@@ -547,6 +568,7 @@ struct VerificationCodeView: View {
                                         .focused($focusedField, equals: .field1)
                                         .foregroundColor(.white)
                                         .keyboardType(.numberPad) // 顯示數字鍵盤
+                                        .textContentType(.oneTimeCode) // 鍵盤上方建議驗證碼（自動帶入）
                                         .onChange(of: focusedField) { newFocus in
                                             // 當焦點移到 field1 時
                                             if newFocus == .field1 {
@@ -560,7 +582,12 @@ struct VerificationCodeView: View {
                                                 focusedField = .field2
                                                 
                                             }else if filtered.count > 1 {
-                                                suModel.oneNumberTf = String(filtered.prefix(1))
+                                                if filtered.count >= 4 {
+                                                    // 自動帶入（來自郵件）或貼上整組驗證碼 → 分配到四格
+                                                    fillVerificationCode(filtered)
+                                                } else {
+                                                    suModel.oneNumberTf = String(filtered.prefix(1))
+                                                }
                                             }else if filtered.isEmpty {
                                                 //清空 → 回到上一個 TextField
                                                 focusedField = .field1
@@ -615,7 +642,12 @@ struct VerificationCodeView: View {
                                                 focusedField = .field3
                                                 
                                             }else if filtered.count > 1 {
-                                                suModel.twoNumberTf = String(filtered.prefix(1))
+                                                if filtered.count >= 4 {
+                                                    // 自動帶入（來自郵件）或貼上整組驗證碼 → 分配到四格
+                                                    fillVerificationCode(filtered)
+                                                } else {
+                                                    suModel.twoNumberTf = String(filtered.prefix(1))
+                                                }
                                             }else if filtered.isEmpty {
                                                 focusedField = .field1
                                             }else {
@@ -671,7 +703,12 @@ struct VerificationCodeView: View {
                                                 focusedField = .field4
                                                 
                                             }else if filtered.count > 1 {
-                                                suModel.threeNumberTf = String(filtered.prefix(1))
+                                                if filtered.count >= 4 {
+                                                    // 自動帶入（來自郵件）或貼上整組驗證碼 → 分配到四格
+                                                    fillVerificationCode(filtered)
+                                                } else {
+                                                    suModel.threeNumberTf = String(filtered.prefix(1))
+                                                }
                                             }else if filtered.isEmpty {
                                                 focusedField = .field2
                                             }else {
@@ -724,7 +761,12 @@ struct VerificationCodeView: View {
                                             // 過濾非數字並限制一位數
                                             let filtered = newValue.filter { $0.isNumber }
                                             if filtered.count > 1 {
-                                                suModel.fourNumberTf = String(filtered.prefix(1))
+                                                if filtered.count >= 4 {
+                                                    // 自動帶入（來自郵件）或貼上整組驗證碼 → 分配到四格
+                                                    fillVerificationCode(filtered)
+                                                } else {
+                                                    suModel.fourNumberTf = String(filtered.prefix(1))
+                                                }
                                             }else if filtered.isEmpty {
                                                 focusedField = .field3
                                             }else {
@@ -906,6 +948,16 @@ struct VerificationCodeView: View {
     }
     
     // MARK: -
+    
+    // 自動帶入或貼上整組驗證碼時，依序分配到四格
+    private func fillVerificationCode(_ digits: String) {
+        let code = Array(digits.prefix(4)).map(String.init)
+        suModel.oneNumberTf = code[0]
+        suModel.twoNumberTf = code[1]
+        suModel.threeNumberTf = code[2]
+        suModel.fourNumberTf = code[3]
+        focusedField = .field4
+    }
     
     private func startCountdown() {
         task?.cancel()

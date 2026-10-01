@@ -70,7 +70,7 @@ struct ForgotPasswordView: View {
                         .frame(height: 150)
                     HStack {
                         Spacer()
-                            .frame(width: 180)
+                            .frame(width: 60)
                         Text("ForgotPassword")
                             .font(.title)
                             .bold()
