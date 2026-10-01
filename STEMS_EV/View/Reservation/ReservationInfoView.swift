@@ -11,8 +11,12 @@ struct ReservationInfoView: View {
     @StateObject private var rModel = ReservationViewModel()
     @State var spaceDetail:Spaces?
     @State private var optionData:[OptionsData]?
+    //黑名單檢查結果（is_blocked == true 表示被封鎖預約）
+    @State private var blacklistData: BlacklistCheckData?
     @State private var isChargeNowBottomSheet = false
     @State private var isSelectChargeEndTimeBottomSheet = false
+    @State private var isBlackCheckInfoByAdminBottomSheet = false
+    @State private var isBlackCheckInfoByAutoBottomSheet = false
     
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
@@ -80,7 +84,7 @@ struct ReservationInfoView: View {
                 Spacer()
             }
             .onAppear {
-                
+                fetchBlacklistCheckData()
             }
             
             
@@ -97,6 +101,16 @@ struct ReservationInfoView: View {
                 isSelectChargeEndTimeBottomSheet = false
             }, optionsData: optionData)), onDismiss: {
                 isSelectChargeEndTimeBottomSheet = false
+            })
+            
+            //黑名單警告:管理員
+            BottomSheet(isShowing: $isBlackCheckInfoByAdminBottomSheet, content: AnyView(BlacklistCheckInfoBottomSheet(contentText: formatISODate(blacklistData?.blocked_until ?? ""), contentType: "manual")), onDismiss: {
+                isBlackCheckInfoByAdminBottomSheet = false
+            })
+            
+            //黑名單警告:自動
+            BottomSheet(isShowing: $isBlackCheckInfoByAutoBottomSheet, content: AnyView(BlacklistCheckInfoBottomSheet(contentText: blacklistData?.reason, contentType: "auto_no_show")), onDismiss: {
+                isBlackCheckInfoByAutoBottomSheet = false
             })
         }
         // 用 overlay 蓋在最上層
@@ -157,29 +171,62 @@ struct ReservationInfoView: View {
                     Spacer()
                         .frame(height: 50)
                     HStack {
-//                        ZStack {
-//                            RoundedRectangle(cornerRadius: 11)
-//                                .fill(Color.clear)
-//                                .overlay(
-//                                    RoundedRectangle(cornerRadius: 11)
-//                                        .stroke(LinearGradient(
-//                                            gradient: Gradient(colors: [Color(red: 96/255, green: 188/255, blue: 229/255), Color(red: 114/255, green: 83/255, blue: 199/255)]),
-//                                            startPoint: .top,
-//                                            endPoint: .bottom
-//                                        ), lineWidth: 2)
-//                                )
-//                                .frame(height: 60)
-//                            
-//                            HStack {
-//                                Text("WaitlistNow")
-//                                    .foregroundStyle(Color(red: 114/255, green: 198/255, blue: 235/255))
-//                                    .font(.title3)
+                        //黑名單檢查
+                        if blacklistData?.is_blocked == false {
+//                            ZStack {
+//                                RoundedRectangle(cornerRadius: 11)
+//                                    .fill(Color.clear)
+//                                    .overlay(
+//                                        RoundedRectangle(cornerRadius: 11)
+//                                            .stroke(LinearGradient(
+//                                                gradient: Gradient(colors: [Color(red: 96/255, green: 188/255, blue: 229/255), Color(red: 114/255, green: 83/255, blue: 199/255)]),
+//                                                startPoint: .top,
+//                                                endPoint: .bottom
+//                                            ), lineWidth: 2)
+//                                    )
+//                                    .frame(height: 60)
+//                                
+//                                HStack {
+//                                    Text("WaitlistNow")
+//                                        .foregroundStyle(Color(red: 114/255, green: 198/255, blue: 235/255))
+//                                        .font(.title3)
+//                                }
 //                            }
-//                        }
-//                        .padding(.leading,20)
-//                        .onTapGesture {
-//                            
-//                        }
+//                            .padding(.leading,20)
+//                            .onTapGesture {
+//                                
+//                            }
+                        }else{
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 11)
+                                    .fill(Color.clear)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 11)
+                                            .stroke(LinearGradient(
+                                                gradient: Gradient(colors: [Color(red:  170/255, green: 170/255, blue: 170/255),
+                                                                            Color(red: 170/255, green: 170/255, blue: 170/255)]),
+                                                startPoint: .top,
+                                                endPoint: .bottom
+                                            ), lineWidth: 2)
+                                    )
+                                    .frame(height: 60)
+                                
+                                HStack {
+                                    Text("WaitlistNow")
+                                        .foregroundStyle(Color(red:  65/255, green: 65/255, blue: 65/255))
+                                        .font(.title3)
+                                }
+                            }
+                            .padding(.leading,20)
+                            .onTapGesture {
+                                if blacklistData?.block_type == "manual" {
+                                    isBlackCheckInfoByAdminBottomSheet = true
+                                }else if blacklistData?.block_type == "auto_no_show" {
+                                    isBlackCheckInfoByAutoBottomSheet = true
+                                }
+                            }
+                        }
+                        
                         Spacer()
                             .frame(width: 25)
                         ZStack {
@@ -245,28 +292,59 @@ struct ReservationInfoView: View {
                     Spacer()
                         .frame(height: 50)
                     HStack {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 11)
-                                .fill(LinearGradient(
-                                    gradient: Gradient(colors: [
-                                        Color(red:  96/255, green: 188/255, blue: 229/255),
-                                        Color(red: 114/255, green: 83/255, blue: 199/255)
-                                    ]),
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                ))
-                                .frame(height: 60)
-                            
-                            HStack {
-                                Text("ChargeNow")
-                                    .foregroundStyle(Color.white)
-                                    .font(.title3)
+                        //黑名單檢查
+                        if blacklistData?.is_blocked == false {
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 11)
+                                    .fill(LinearGradient(
+                                        gradient: Gradient(colors: [
+                                            Color(red:  96/255, green: 188/255, blue: 229/255),
+                                            Color(red: 114/255, green: 83/255, blue: 199/255)
+                                        ]),
+                                        startPoint: .top,
+                                        endPoint: .bottom
+                                    ))
+                                    .frame(height: 60)
+                                
+                                HStack {
+                                    Text("ChargeNow")
+                                        .foregroundStyle(Color.white)
+                                        .font(.title3)
+                                }
+                            }
+                            .padding(.leading,20)
+                            .onTapGesture {
+                                fetchInstantChargeOptionsData()
+                            }
+                        }else{
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 11)
+                                    .fill(LinearGradient(
+                                        gradient: Gradient(colors: [
+                                            Color(red:  170/255, green: 170/255, blue: 170/255),
+                                            Color(red: 170/255, green: 170/255, blue: 170/255)
+                                        ]),
+                                        startPoint: .top,
+                                        endPoint: .bottom
+                                    ))
+                                    .frame(height: 60)
+                                
+                                HStack {
+                                    Text("ChargeNow")
+                                        .foregroundStyle(Color(red:  65/255, green: 65/255, blue: 65/255))
+                                        .font(.title3)
+                                }
+                            }
+                            .padding(.leading,20)
+                            .onTapGesture {
+                                if blacklistData?.block_type == "manual" {
+                                    isBlackCheckInfoByAdminBottomSheet = true
+                                }else if blacklistData?.block_type == "auto_no_show" {
+                                    isBlackCheckInfoByAutoBottomSheet = true
+                                }
                             }
                         }
-                        .padding(.leading,20)
-                        .onTapGesture {
-                            fetchInstantChargeOptionsData()
-                        }
+                        
                         Spacer()
                             .frame(width: 25)
                         ZStack {
@@ -324,28 +402,59 @@ struct ReservationInfoView: View {
                     Spacer()
                         .frame(height: 50)
                     HStack {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 11)
-                                .fill(LinearGradient(
-                                    gradient: Gradient(colors: [
-                                        Color(red:  96/255, green: 188/255, blue: 229/255),
-                                        Color(red: 114/255, green: 83/255, blue: 199/255)
-                                    ]),
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                ))
-                                .frame(height: 60)
-                            
-                            HStack {
-                                Text("ChargeNow")
-                                    .foregroundStyle(Color.white)
-                                    .font(.title3)
+                        //黑名單檢查
+                        if blacklistData?.is_blocked == false {
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 11)
+                                    .fill(LinearGradient(
+                                        gradient: Gradient(colors: [
+                                            Color(red:  96/255, green: 188/255, blue: 229/255),
+                                            Color(red: 114/255, green: 83/255, blue: 199/255)
+                                        ]),
+                                        startPoint: .top,
+                                        endPoint: .bottom
+                                    ))
+                                    .frame(height: 60)
+                                
+                                HStack {
+                                    Text("ChargeNow")
+                                        .foregroundStyle(Color.white)
+                                        .font(.title3)
+                                }
+                            }
+                            .padding(.leading,20)
+                            .onTapGesture {
+                                fetchInstantChargeOptionsData()
+                            }
+                        }else{
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 11)
+                                    .fill(LinearGradient(
+                                        gradient: Gradient(colors: [
+                                            Color(red:  170/255, green: 170/255, blue: 170/255),
+                                            Color(red: 170/255, green: 170/255, blue: 170/255)
+                                        ]),
+                                        startPoint: .top,
+                                        endPoint: .bottom
+                                    ))
+                                    .frame(height: 60)
+                                
+                                HStack {
+                                    Text("ChargeNow")
+                                        .foregroundStyle(Color(red:  65/255, green: 65/255, blue: 65/255))
+                                        .font(.title3)
+                                }
+                            }
+                            .padding(.leading,20)
+                            .onTapGesture {
+                                if blacklistData?.block_type == "manual" {
+                                    isBlackCheckInfoByAdminBottomSheet = true
+                                }else if blacklistData?.block_type == "auto_no_show" {
+                                    isBlackCheckInfoByAutoBottomSheet = true
+                                }
                             }
                         }
-                        .padding(.leading,20)
-                        .onTapGesture {
-                            fetchInstantChargeOptionsData()
-                        }
+                        
                         Spacer()
                             .frame(width: 25)
                         ZStack {
@@ -385,7 +494,42 @@ struct ReservationInfoView: View {
     }
     
     //MARK: - Assistant Methods
-    
+
+    fileprivate func fetchBlacklistCheckData() {
+        Task {
+            // <-----黑名單檢查----->
+            let blacklistResult = await rModel.fetchBlacklistCheck()
+            if blacklistResult.isLogout {
+                // true -> Refresh Token 過期 -> 重新登入
+                let aRtoken = authManager.getRefreshToken() ?? ""
+                let aEmail = authManager.getUserName() ?? ""
+                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                showAlertView = true
+                showAlertViewMsg = blacklistResult.message
+                // 1.5秒後自動關閉
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    withAnimation {
+                        showAlertView = false
+                        session.logout()
+                    }
+                }
+            }else{
+                if blacklistResult.isSuccess == true {
+                    blacklistData = blacklistResult.blacklistData
+                }else{
+                    showAlertView = true
+                    showAlertViewMsg = blacklistResult.message
+                    // 1.5秒後自動關閉
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        withAnimation {
+                            showAlertView = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     fileprivate func fetchInstantChargeOptionsData() {
         Task {
             // <-----立即充電 - 取得結束時間----->
@@ -465,6 +609,22 @@ struct ReservationInfoView: View {
                 }
             }
         }
+    }
+    
+    //處理日期顯示
+    fileprivate func formatISODate(_ isoString: String) -> String {
+        let isoFormatter = ISO8601DateFormatter()
+        isoFormatter.formatOptions = [.withInternetDateTime]
+        
+        guard let date = isoFormatter.date(from: isoString) else {
+            return ""
+        }
+        
+        let dateFormatter = DateFormatter()
+        dateFormatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        dateFormatter.timeZone = .current
+        
+        return dateFormatter.string(from: date)
     }
 }
 

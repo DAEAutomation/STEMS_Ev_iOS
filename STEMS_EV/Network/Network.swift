@@ -950,6 +950,29 @@ struct NetworkController {
         }
     }
 
+    //黑名單檢查（是否被封鎖預約）
+
+    func blacklistCheck(accessToken:String, email:String) async throws -> EvBlacklistCheck {
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.setValue(accessToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = formBody(["d": "charging-reservation", "m": "blacklist-check", "email": email])
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvBlacklistCheck.self, from: data)
+
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+    }
+
     //費用預估
     
     func feeEstimate(accessToken:String, email:String, spaceID:Int, startDate:String, startTime:String, endTime:String) async throws -> EvFeeEstimate {

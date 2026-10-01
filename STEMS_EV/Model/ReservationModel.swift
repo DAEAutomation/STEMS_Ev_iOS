@@ -365,3 +365,30 @@ struct NextEventResult {
     let status: RequestResult
     let data: NextEventData?
 }
+
+//黑名單檢查（是否被封鎖預約）
+
+struct EvBlacklistCheck: Codable {
+    var result: Bool?
+    var message: String?
+    var data:BlacklistCheckData?
+}
+
+struct BlacklistCheckData: Codable {
+    var is_blocked: Bool?
+    var block_type: String?          // manual＝管理員封鎖、auto_no_show＝未到場過多自動封鎖
+    var block_type_name: String?     // 可直接顯示
+    var reason: String?              // 可直接顯示
+    // 管理員封鎖才有
+    var blocked_until: String?       // ISO 8601，例如 "2026-10-10T00:00:00+08:00"
+    var remaining_days: Int?
+    // 自動封鎖才有
+    var no_show_count: Int?
+    var max_no_show_count: Int?
+    var error_code: Int?
+}
+
+struct BlacklistCheckResult {
+    let status: RequestResult
+    let data: BlacklistCheckData?
+}
