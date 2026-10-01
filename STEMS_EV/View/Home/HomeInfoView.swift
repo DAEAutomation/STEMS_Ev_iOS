@@ -2626,18 +2626,22 @@ struct HomeInfoView: View {
                 }
                 Spacer()
                     .frame(height: 30)
-                HStack (alignment: .lastTextBaseline){
+                HStack (alignment: .lastTextBaseline, spacing: 6){
+                    // 27 + spacing 6 = 33，和上方標題左緣（25 + 預設間距 8）對齊
                     Spacer()
-                        .frame(width: 25)
+                        .frame(width: 27)
+                    // 總累積等長數字：固定一行，放不下時自動縮小字級，避免換行撐破卡片
                     Text(item.value)
                         .foregroundStyle(item.valueColor)
                         .font(.largeTitle)
-                    Spacer()
-                        .frame(width: 25)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                        .layoutPriority(1)
                     Text(LocalizedStringKey(item.unitKey))
                         .foregroundStyle(.white)
                         .font(.callout)
-                    Spacer()
+                        .fixedSize()
+                    Spacer(minLength: 0)
                 }
             }
         }
