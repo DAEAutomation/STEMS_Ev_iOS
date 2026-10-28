@@ -98,7 +98,7 @@ struct ReservationView: View {
                                             Spacer()
                                                 .frame(height: 10)
                                             Text("\(groupedSpaces[index].space.device_mode_name ?? "")|\(groupedSpaces[index].space.next_slot ?? "")")
-                                                .foregroundStyle(groupedSpaces[index].space.device_mode == 2 ? Color(red: 245/255, green: 84/255, blue: 84/255) : Color(red: 196/255, green: 196/255, blue: 196/255))
+                                                .foregroundStyle(groupedSpaces[index].space.device_mode == 2 || groupedSpaces[index].space.device_mode == 4 ? Color(red: 245/255, green: 84/255, blue: 84/255) : Color(red: 196/255, green: 196/255, blue: 196/255))
                                                 .font(.callout)
                                             Spacer()
                                                 .frame(height: 15)

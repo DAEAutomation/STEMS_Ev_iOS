@@ -84,8 +84,8 @@ struct ReservationSelectTimeView: View {
 
     // MARK: - 點擊處理
     func handleTap(dateKey: String, time: String, status: String) {
-        // full / past 不可點擊
-        if status == "full" || status == "past" { return }
+        // full / past / reserved 不可點擊
+        if status == "full" || status == "past" || status == "reserved" { return }
 
         if selectedStart == nil {
             // 第一次點擊 → 設起點
@@ -117,9 +117,9 @@ struct ReservationSelectTimeView: View {
         let lo = min(si, ti), hi = max(si, ti)
         let rangeSlots = flat[lo...hi]
 
-        // 範圍內有 full / past → 不允許，靜默忽略
+        // 範圍內有 full / past / reserved → 不允許，靜默忽略
         let hasBlocked = rangeSlots.contains {
-            $0.slot.status == "full" || $0.slot.status == "past"
+            $0.slot.status == "full" || $0.slot.status == "past" || $0.slot.status == "reserved"
         }
         if hasBlocked { return }
 
@@ -457,7 +457,7 @@ struct ReservationSelectTimeView: View {
             return Color(red: 44/255, green: 44/255, blue: 44/255).opacity(0.5)
         case "full":
             return Color(red: 245/255, green: 84/255, blue: 84/255).opacity(0.2)
-        case "past":
+        case "past", "reserved":
             return Color(red: 44/255, green: 44/255, blue: 44/255).opacity(0.3)
         default:
             return Color(red: 44/255, green: 44/255, blue: 44/255).opacity(0.5)
@@ -471,7 +471,7 @@ struct ReservationSelectTimeView: View {
             return Color.white
         case "full":
             return Color(red: 245/255, green: 84/255, blue: 84/255)
-        case "past":
+        case "past", "reserved":
             return Color.white.opacity(0.3)
         default:
             return Color(red: 44/255, green: 44/255, blue: 44/255).opacity(0.5)
