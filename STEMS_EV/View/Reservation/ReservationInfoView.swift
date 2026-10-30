@@ -17,6 +17,10 @@ struct ReservationInfoView: View {
     @State private var isSelectChargeEndTimeBottomSheet = false
     @State private var isBlackCheckInfoByAdminBottomSheet = false
     @State private var isBlackCheckInfoByAutoBottomSheet = false
+    @State private var isWaitNowBottomSheet = false
+    @State private var isSelectWaitEndTimeBottomSheet = false
+    @State private var goNextWaitingListPage = false
+    @State private var waitlistJoinData: WaitlistJoinData?
     
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
@@ -88,6 +92,7 @@ struct ReservationInfoView: View {
             }
             
             
+            // 立即充電
             BottomSheet(isShowing: $isChargeNowBottomSheet, content: AnyView(ConnectorPluggedInBottomSheet(oneBtnAction: {
                 isChargeNowBottomSheet = false
                 isSelectChargeEndTimeBottomSheet = true
@@ -112,6 +117,25 @@ struct ReservationInfoView: View {
             BottomSheet(isShowing: $isBlackCheckInfoByAutoBottomSheet, content: AnyView(BlacklistCheckInfoBottomSheet(contentText: blacklistData?.reason, contentType: "auto_no_show")), onDismiss: {
                 isBlackCheckInfoByAutoBottomSheet = false
             })
+            
+            // 立即候補
+            BottomSheet(isShowing: $isWaitNowBottomSheet, content: AnyView(ConnectorPluggedInBottomSheet(oneBtnAction: {
+                isWaitNowBottomSheet = false
+                isSelectWaitEndTimeBottomSheet = true
+            })), onDismiss: {
+                isWaitNowBottomSheet = false
+            })
+            
+            BottomSheet(isShowing: $isSelectWaitEndTimeBottomSheet, content: AnyView(TimeBottomSheet(bottomTitle: "請選擇候補結束時間", contenTilte: "", oneBtnText: "確定後補", oneBtnAction: { selectedEndDatetime in
+                print("selected end_datetime: \(selectedEndDatetime)")
+                waitlistJoin(endTime: selectedEndDatetime)
+                isSelectWaitEndTimeBottomSheet = false
+            }, optionsData: optionData)), onDismiss: {
+                isSelectWaitEndTimeBottomSheet = false
+            })
+        }
+        .navigationDestination(isPresented: $goNextWaitingListPage) {
+            WaitingListView(waitlistData: waitlistJoinData)
         }
         // 用 overlay 蓋在最上層
         .overlay {
@@ -173,29 +197,29 @@ struct ReservationInfoView: View {
                     HStack {
                         //黑名單檢查
                         if blacklistData?.is_blocked == false {
-//                            ZStack {
-//                                RoundedRectangle(cornerRadius: 11)
-//                                    .fill(Color.clear)
-//                                    .overlay(
-//                                        RoundedRectangle(cornerRadius: 11)
-//                                            .stroke(LinearGradient(
-//                                                gradient: Gradient(colors: [Color(red: 96/255, green: 188/255, blue: 229/255), Color(red: 114/255, green: 83/255, blue: 199/255)]),
-//                                                startPoint: .top,
-//                                                endPoint: .bottom
-//                                            ), lineWidth: 2)
-//                                    )
-//                                    .frame(height: 60)
-//                                
-//                                HStack {
-//                                    Text("WaitlistNow")
-//                                        .foregroundStyle(Color(red: 114/255, green: 198/255, blue: 235/255))
-//                                        .font(.title3)
-//                                }
-//                            }
-//                            .padding(.leading,20)
-//                            .onTapGesture {
-//                                
-//                            }
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 11)
+                                    .fill(Color.clear)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 11)
+                                            .stroke(LinearGradient(
+                                                gradient: Gradient(colors: [Color(red: 96/255, green: 188/255, blue: 229/255), Color(red: 114/255, green: 83/255, blue: 199/255)]),
+                                                startPoint: .top,
+                                                endPoint: .bottom
+                                            ), lineWidth: 2)
+                                    )
+                                    .frame(height: 60)
+                                
+                                HStack {
+                                    Text("WaitlistNow")
+                                        .foregroundStyle(Color(red: 114/255, green: 198/255, blue: 235/255))
+                                        .font(.title3)
+                                }
+                            }
+                            .padding(.leading,20)
+                            .onTapGesture {
+                                fetchWaitNowEndTimeData()
+                            }
                         }else{
                             ZStack {
                                 RoundedRectangle(cornerRadius: 11)
@@ -600,6 +624,95 @@ struct ReservationInfoView: View {
                 }else{
                     showAlertView = true
                     showAlertViewMsg = instantChargeResult.message
+                    // 1.5秒後自動關閉
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        withAnimation {
+                            showAlertView = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    ///TODO 待補上正確結束時間API
+    fileprivate func fetchWaitNowEndTimeData() {
+        Task {
+            // <-----立即候補 - 取得結束時間----->
+            let instantChargeResult = await rModel.fetchInstantChargeOptions(aSpaceID: spaceDetail?.space_id ?? 0)
+            if instantChargeResult.isLogout {
+                // true -> Refresh Token 過期 -> 重新登入
+                let aRtoken = authManager.getRefreshToken() ?? ""
+                let aEmail = authManager.getUserName() ?? ""
+                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                showAlertView = true
+                showAlertViewMsg = instantChargeResult.message
+                // 1.5秒後自動關閉
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    withAnimation {
+                        showAlertView = false
+                        session.logout()
+                    }
+                }
+            }else{
+                if instantChargeResult.isSuccess == true {
+                    isWaitNowBottomSheet = true
+                    optionData = instantChargeResult.instantChargeOptionsData?.options
+                }else{
+                    showAlertView = true
+                    showAlertViewMsg = instantChargeResult.message
+                    // 1.5秒後自動關閉
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        withAnimation {
+                            showAlertView = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    fileprivate func waitlistJoin(endTime: String) {
+        Task {
+            // <-----加入候補----->
+            
+            let now = Date()
+            let formatter = DateFormatter()
+            formatter.dateFormat = "yyyy-MM-dd"
+            
+            let formatterStartTime = DateFormatter()
+            formatterStartTime.dateFormat = "HH:mm"
+            
+            let waitlistJoinResult = await rModel.fetchWaitlistJoin(aSpaceID: spaceDetail?.space_id ?? 0, aDate: formatter.string(from: now), aStartTime: "10:30", aEndTime: endTime)
+            if waitlistJoinResult.isLogout {
+                // true -> Refresh Token 過期 -> 重新登入
+                let aRtoken = authManager.getRefreshToken() ?? ""
+                let aEmail = authManager.getUserName() ?? ""
+                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                showAlertView = true
+                showAlertViewMsg = waitlistJoinResult.message
+                // 1.5秒後自動關閉
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    withAnimation {
+                        showAlertView = false
+                        session.logout()
+                    }
+                }
+            }else{
+                if waitlistJoinResult.isSuccess == true {
+                    waitlistJoinData = waitlistJoinResult.waitlistJoinData
+                    showAlertView = true
+                    showAlertViewMsg = waitlistJoinResult.waitlistJoinData?.message ?? ""
+                    // 1.5秒後自動關閉
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        withAnimation {
+                            showAlertView = false
+                            goNextWaitingListPage = true
+                        }
+                    }
+                }else{
+                    showAlertView = true
+                    showAlertViewMsg = waitlistJoinResult.message
                     // 1.5秒後自動關閉
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                         withAnimation {

@@ -840,4 +840,204 @@ class ReservationViewModel: ObservableObject {
             return NextEventResult(status: .failure(error.localizedDescription), data: nil)
         }
     }
+    
+    // MARK: - 候補
+    
+    //加入候補（end-time 必須帶非空值，但伺服器不採用，實際結束時間以回應的 end_time 為準）
+    @MainActor
+    func fetchWaitlistJoin(aSpaceID:Int, aDate:String, aStartTime:String, aEndTime:String) async -> (isSuccess: Bool, message: String, isLogout: Bool, waitlistJoinData: WaitlistJoinData?) {
+        let rToken:String = authManager.getRefreshToken() ?? ""
+        // 檢查必要的認證資訊
+        guard let aToken = authManager.getAccessToken(),
+              let aEmail = authManager.getUserName() else {
+            return (false, "請重新登入", true, nil)
+        }
+        
+        MBProgressHUD.showWait()
+        defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+        
+        // 第一次嘗試請求
+        let firstResult = await performWaitlistJoinRequest(accessToken: aToken, email: aEmail, spaceID: aSpaceID, date: aDate, startTime: aStartTime, endTime: aEndTime)
+        
+        switch firstResult.status {
+        case .success:
+            return (true, "", false, firstResult.data)
+            
+        case .tokenExpired:
+            // Token 過期，嘗試刷新
+            let refreshSuccess = await TokenManager.shared.refreshTokenIfNeeded(aToken: aToken, rToken: rToken, aEmail: aEmail)
+            guard refreshSuccess else {
+                return (false, "請重新登入", true, nil)
+            }
+            
+            // 使用新的 token 重新請求
+            guard let newAccessToken = authManager.getAccessToken() else {
+                return (false, "請重新登入", true, nil)
+            }
+            
+            let retryResult = await performWaitlistJoinRequest(accessToken: newAccessToken, email: aEmail, spaceID: aSpaceID, date: aDate, startTime: aStartTime, endTime: aEndTime)
+            switch retryResult.status {
+            case .success:
+                return (true, "", false, retryResult.data)
+            case .tokenExpired:
+                return (false, "請重新登入", true, nil)
+            case .failure(let message):
+                return (false, message, false, nil)
+            }
+            
+        case .failure(let message):
+            return (false, message, false, nil)
+        }
+    }
+    
+    //查我的候補（近 7 天起含未來，依日期、時刻排序；沒有候補時 waitlist_entries 為空陣列）
+    @MainActor
+    func fetchWaitlistStatus() async -> (isSuccess: Bool, message: String, isLogout: Bool, waitlistStatusData: WaitlistStatusData?) {
+        let rToken:String = authManager.getRefreshToken() ?? ""
+        // 檢查必要的認證資訊
+        guard let aToken = authManager.getAccessToken(),
+              let aEmail = authManager.getUserName() else {
+            return (false, "請重新登入", true, nil)
+        }
+        
+        MBProgressHUD.showWait()
+        defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+        
+        // 第一次嘗試請求
+        let firstResult = await performWaitlistStatusRequest(accessToken: aToken, email: aEmail)
+        
+        switch firstResult.status {
+        case .success:
+            return (true, "", false, firstResult.data)
+            
+        case .tokenExpired:
+            // Token 過期，嘗試刷新
+            let refreshSuccess = await TokenManager.shared.refreshTokenIfNeeded(aToken: aToken, rToken: rToken, aEmail: aEmail)
+            guard refreshSuccess else {
+                return (false, "請重新登入", true, nil)
+            }
+            
+            // 使用新的 token 重新請求
+            guard let newAccessToken = authManager.getAccessToken() else {
+                return (false, "請重新登入", true, nil)
+            }
+            
+            let retryResult = await performWaitlistStatusRequest(accessToken: newAccessToken, email: aEmail)
+            switch retryResult.status {
+            case .success:
+                return (true, "", false, retryResult.data)
+            case .tokenExpired:
+                return (false, "請重新登入", true, nil)
+            case .failure(let message):
+                return (false, message, false, nil)
+            }
+            
+        case .failure(let message):
+            return (false, message, false, nil)
+        }
+    }
+    
+    //取消候補（只能取消 status 0 候補中；已輪到 status 1 會回「查無此候補」，要改用 fetchCancelReservation 帶 reservation_id）
+    @MainActor
+    func fetchWaitlistCancel(aWaitlistId:Int) async -> (isSuccess: Bool, message: String, isLogout: Bool, waitlistCancelData: WaitlistCancelData?) {
+        let rToken:String = authManager.getRefreshToken() ?? ""
+        // 檢查必要的認證資訊
+        guard let aToken = authManager.getAccessToken(),
+              let aEmail = authManager.getUserName() else {
+            return (false, "請重新登入", true, nil)
+        }
+        
+        MBProgressHUD.showWait()
+        defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+        
+        // 第一次嘗試請求
+        let firstResult = await performWaitlistCancelRequest(accessToken: aToken, email: aEmail, waitlistId: aWaitlistId)
+        
+        switch firstResult.status {
+        case .success:
+            return (true, "", false, firstResult.data)
+            
+        case .tokenExpired:
+            // Token 過期，嘗試刷新
+            let refreshSuccess = await TokenManager.shared.refreshTokenIfNeeded(aToken: aToken, rToken: rToken, aEmail: aEmail)
+            guard refreshSuccess else {
+                return (false, "請重新登入", true, nil)
+            }
+            
+            // 使用新的 token 重新請求
+            guard let newAccessToken = authManager.getAccessToken() else {
+                return (false, "請重新登入", true, nil)
+            }
+            
+            let retryResult = await performWaitlistCancelRequest(accessToken: newAccessToken, email: aEmail, waitlistId: aWaitlistId)
+            switch retryResult.status {
+            case .success:
+                return (true, "", false, retryResult.data)
+            case .tokenExpired:
+                return (false, "請重新登入", true, nil)
+            case .failure(let message):
+                return (false, message, false, nil)
+            }
+            
+        case .failure(let message):
+            return (false, message, false, nil)
+        }
+    }
+    
+    private func performWaitlistJoinRequest(accessToken: String, email: String, spaceID: Int, date: String, startTime: String, endTime: String) async -> WaitlistJoinResult {
+        do {
+            let success = try await NetworkController.shared.waitlistJoin(accessToken: accessToken, email: email, spaceID: spaceID, date: date, startTime: startTime, endTime: endTime)
+            if success.result == true {
+                return WaitlistJoinResult(status: .success, data: success.data)
+            } else {
+                // 檢查是否為 token 過期錯誤
+                if let errorCode = success.data?.error_code, errorCode == 440 {
+                    return WaitlistJoinResult(status: .tokenExpired, data: nil)
+                }
+                let errorMessage = success.message ?? "請求失敗"
+                return WaitlistJoinResult(status: .failure(errorMessage), data: nil)
+            }
+            
+        } catch {
+            return WaitlistJoinResult(status: .failure(error.localizedDescription), data: nil)
+        }
+    }
+    
+    private func performWaitlistStatusRequest(accessToken: String, email: String) async -> WaitlistStatusResult {
+        do {
+            let success = try await NetworkController.shared.waitlistStatus(accessToken: accessToken, email: email)
+            if success.result == true {
+                return WaitlistStatusResult(status: .success, data: success.data)
+            } else {
+                // 檢查是否為 token 過期錯誤
+                if let errorCode = success.data?.error_code, errorCode == 440 {
+                    return WaitlistStatusResult(status: .tokenExpired, data: nil)
+                }
+                let errorMessage = success.message ?? "請求失敗"
+                return WaitlistStatusResult(status: .failure(errorMessage), data: nil)
+            }
+            
+        } catch {
+            return WaitlistStatusResult(status: .failure(error.localizedDescription), data: nil)
+        }
+    }
+    
+    private func performWaitlistCancelRequest(accessToken: String, email: String, waitlistId: Int) async -> WaitlistCancelResult {
+        do {
+            let success = try await NetworkController.shared.waitlistCancel(accessToken: accessToken, email: email, waitlistId: waitlistId)
+            if success.result == true {
+                return WaitlistCancelResult(status: .success, data: success.data)
+            } else {
+                // 檢查是否為 token 過期錯誤
+                if let errorCode = success.data?.error_code, errorCode == 440 {
+                    return WaitlistCancelResult(status: .tokenExpired, data: nil)
+                }
+                let errorMessage = success.message ?? "請求失敗"
+                return WaitlistCancelResult(status: .failure(errorMessage), data: nil)
+            }
+            
+        } catch {
+            return WaitlistCancelResult(status: .failure(error.localizedDescription), data: nil)
+        }
+    }
 }

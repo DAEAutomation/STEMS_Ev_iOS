@@ -8,7 +8,18 @@
 import SwiftUI
 
 struct WaitingListView: View {
+    @StateObject private var rModel = ReservationViewModel()
+    @State private var isWaitCancelBottomSheet = false
+    
+    @State private var showAlertView: Bool = false
+    @State private var showAlertViewMsg: String = ""
+    
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject var session: SessionManager
+    private let authManager = AuthenticationManager.shared
+    
+    var waitlistData: WaitlistJoinData?
+    
     var body: some View {
         ZStack {
             LinearGradient(
@@ -35,7 +46,7 @@ struct WaitingListView: View {
                     .frame(height: 10)
                 
                 ZStack {
-                    Text("ConfirmReservationDetails")
+                    Text("候補隊伍")
                         .foregroundStyle(.white)
                         .font(.title3)
                         .bold()
@@ -58,16 +69,16 @@ struct WaitingListView: View {
                         .fill(grayColorHalfOpacity)
                         .frame(height: 150)
                     VStack {
-                        Text("2025-12-13")
+                        Text(waitlistData?.date ?? "")
                             .foregroundStyle(Color.white)
                         Spacer()
                             .frame(height: 15)
-                        Text("10:03 開始候補")
+                        Text("\(waitlistData?.start_time ?? "") 開始候補")
                             .font(.title)
                             .foregroundStyle(Color.white)
                         Spacer()
                             .frame(height: 15)
-                        Text("2小時20分鐘")
+                        Text("候補結束時間：\(waitlistData?.end_time ?? "")")
                             .font(.callout)
                             .foregroundStyle(Color(red: 114/255, green: 198/255, blue: 235/255))
                     }
@@ -94,7 +105,7 @@ struct WaitingListView: View {
                         .padding(.top,5)
                         .padding(.leading,20)
                         HStack {
-                            Text("2025-12-13")
+                            Text(waitlistData?.space_name ?? "")
                                 .font(.title3)
                                 .foregroundStyle(Color.white)
                             Spacer()
@@ -115,7 +126,7 @@ struct WaitingListView: View {
                         .padding(.top,5)
                         .padding(.leading,20)
                         HStack (alignment: .lastTextBaseline){
-                            Text("5")
+                            Text(String(waitlistData?.ahead_count ?? 0))
                                 .font(.largeTitle)
                                 .foregroundStyle(Color.white)
                             Text("人")
@@ -172,15 +183,15 @@ struct WaitingListView: View {
                 .padding(.leading,20)
                 
                 Button(action: {
-                    
+                    isWaitCancelBottomSheet = true
                 }, label: {
-                    Text("SubmitReservation")
+                    Text("取消候補")
                         .frame(maxWidth: .infinity)
                         .frame(height: 40)
                         .foregroundStyle(Color.white)
                     
                         .background(
-                            Gradient(colors: [Color(red: 96/255, green: 188/255, blue: 229/255), Color(red: 114/255, green: 83/255, blue: 199/255)]),
+                            Gradient(colors: [Color(red: 238/255, green: 103/255, blue: 103/255), Color(red: 228/255, green: 83/255, blue: 83/255)]),
                             in: RoundedRectangle(
                                 cornerRadius: 7,
                                 style: .continuous
@@ -192,19 +203,73 @@ struct WaitingListView: View {
                 })
                 .padding(.top,25)
                 
-                Button(action: {
-                    
-                }, label: {
-                    Text("取消候補")
-                        .frame(maxWidth: 100, maxHeight: 40)
-                        .foregroundStyle(Color(red: 245/255, green: 84/255, blue: 84/255))
-                        .underline()
-                        
-                })
                 Spacer()
             }
+            
+            //取消後補
+            BottomSheet(isShowing: $isWaitCancelBottomSheet, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "確認取消以下車位候補？\n\(waitlistData?.space_name ?? "")\n\(waitlistData?.date ?? "") \(waitlistData?.start_time ?? "")-\(waitlistData?.end_time ?? "")", oneBtnText: "取消後補", twoBtnText: "Back", oneBtnColor: Color(red: 245/255, green: 84/255, blue: 84/255), oneBtnAction: {
+                waitlistCancelData(waitlistId: waitlistData?.waitlist_id ?? 0)
+            }, twoBtnAction: {
+                isWaitCancelBottomSheet.toggle()
+            })), onDismiss: {})
         }
+        // 用 overlay 蓋在最上層
+        .overlay {
+            if showAlertView {
+                // Alert 本體
+                AlertView(alertMessage: showAlertViewMsg)
+                    .transition(.opacity) // 動畫效果
+                    .zIndex(1) // 確保在最上層
+            }
+        }
+        .animation(.easeInOut, value: showAlertView)
         .toolbar(.hidden, for: .navigationBar) // 隱藏 NavigationBar
+    }
+    
+    //MARK: - Assistant Methods
+
+    fileprivate func waitlistCancelData(waitlistId: Int) {
+        Task {
+            // <-----候補取消----->
+            let waitlistCancelResult = await rModel.fetchWaitlistCancel(aWaitlistId: waitlistId)
+            if waitlistCancelResult.isLogout {
+                // true -> Refresh Token 過期 -> 重新登入
+                let aRtoken = authManager.getRefreshToken() ?? ""
+                let aEmail = authManager.getUserName() ?? ""
+                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                showAlertView = true
+                showAlertViewMsg = waitlistCancelResult.message
+                // 1.5秒後自動關閉
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    withAnimation {
+                        showAlertView = false
+                        session.logout()
+                    }
+                }
+            }else{
+                if waitlistCancelResult.isSuccess == true {
+                    showAlertView = true
+                    showAlertViewMsg = waitlistCancelResult.waitlistCancelData?.message ?? ""
+                    // 1.5秒後自動關閉
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        withAnimation {
+                            isWaitCancelBottomSheet = false
+                            showAlertView = false
+                            dismiss()
+                        }
+                    }
+                }else{
+                    showAlertView = true
+                    showAlertViewMsg = waitlistCancelResult.message
+                    // 1.5秒後自動關閉
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        withAnimation {
+                            showAlertView = false
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
