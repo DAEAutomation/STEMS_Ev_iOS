@@ -27,6 +27,8 @@ struct HomeInfoView: View {
     @State private var isBiometricsPowerOnShowingBottomSheet = false
     @State private var isChargingPowerOffShowingBottomSheet = false
     @State private var isChargingBiometricsPowerOffShowingBottomSheet = false
+    @State private var isChargingPowerOffShowingBottomSheetByReservation = false
+    @State private var isChargingBiometricsPowerOffShowingBottomSheetByReservation = false
     @State private var isHaveDevice = false
     @State private var isLoading = true
     @State private var isScroll = false
@@ -770,6 +772,173 @@ struct HomeInfoView: View {
                 }, twoBtnAction: {
                     hModel.mqttConnect()
                     isChargingPowerOffShowingBottomSheet = false
+                    showTabBar(true)
+                })), onDismiss: {
+                    hModel.mqttConnect()
+                    showTabBar(true)
+                })
+                
+                //(有預約功能)充電中，進行關機(取消預約單) (生物辨識)
+                BottomSheet(isShowing: $isChargingBiometricsPowerOffShowingBottomSheetByReservation, content: AnyView(TextAndTwoBtnBottomSheet(titleContent: "ChargingShutdownWarning".localized(), oneBtnText: "InterruptAndShutdown", twoBtnText: "Cancel", oneBtnColor: Color(red: 245/255, green: 84/255, blue: 84/255), oneBtnAction: {
+                    Task {
+                        let biometricsAuthenticationResult = await lModel.performBiometricsAuthentication()
+                        if biometricsAuthenticationResult.isOK {
+                            let authenticationResult = await sModel.pwAuthenticationByBiometrics()
+                            if authenticationResult.isSuccess {
+                                let cancelResult = await rModel.fetchCancelReservation(aReservationId: nextReservation?.reservation_id ?? 0)
+                                if cancelResult.isLogout {
+                                    // true -> Refresh Token 過期 -> 重新登入
+                                    let aRtoken = authManager.getRefreshToken() ?? ""
+                                    let aEmail = authManager.getUserName() ?? ""
+                                    _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                                    showAlertView = true
+                                    showAlertViewMsg = cancelResult.message
+                                    // 1.5秒後自動關閉
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                        withAnimation {
+                                            showAlertView = false
+                                            session.logout()
+                                        }
+                                    }
+                                }else{
+                                    if cancelResult.isSuccess == true {
+                                        showAlertView = true
+                                        showAlertViewMsg = cancelResult.cancelReservationData?.message ?? ""
+                                        // 1.5秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                            withAnimation {
+                                                showAlertView = false
+                                                isChargingBiometricsPowerOffShowingBottomSheetByReservation = false
+                                                finishChargerFlag = true
+                                                showTabBar(true)
+                                            }
+                                        }
+                                        
+                                    }else{
+                                        showAlertView = true
+                                        showAlertViewMsg = cancelResult.message
+                                        // 1.5秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                            withAnimation {
+                                                showAlertView = false
+                                            }
+                                        }
+                                    }
+                                }
+                                
+                                
+                            }else{
+                                showAlertView = true
+                                showAlertViewMsg = authenticationResult.message
+                                // 1.5秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                    withAnimation {
+                                        showAlertView = false
+                                    }
+                                }
+                            }
+                        }else{
+                            showAlertView = true
+                            showAlertViewMsg = biometricsAuthenticationResult.message
+                            // 1.5秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                withAnimation {
+                                    showAlertView = false
+                                    isChargingBiometricsPowerOffShowingBottomSheetByReservation = false
+                                    showTabBar(true)
+                                }
+                            }
+                        }
+                    }
+                    
+                }, twoBtnAction: {
+                    isChargingBiometricsPowerOffShowingBottomSheetByReservation = false
+                    showTabBar(true)
+                })), onDismiss: {
+                    isChargingBiometricsPowerOffShowingBottomSheetByReservation = false
+                    showTabBar(true)
+                })
+                
+                
+                //(有預約功能)充電中，進行關機(取消預約單) (無啟用生物辨識，輸入密碼樣式)
+                BottomSheet(isShowing: $isChargingPowerOffShowingBottomSheetByReservation, content: AnyView(oneTextFieldBottomSheetContentView(titleContent: "ChargingShutdownWarning".localized(), oneBtnText: "InterruptAndShutdown".localized(), twoBtnText: "Cancel".localized(), placeholder: "EnterPassword".localized(), isPassword: true, oneBtnColor: Color(red: 245/255, green: 84/255, blue: 84/255), oneBtnAction: { input, setError, setErrorMsg in
+                    if input.isEmpty {
+                        setError(true)  // 設置錯誤狀態為 true
+                        setErrorMsg("PasswordNotEntered".localized())
+                    }else{
+                        sModel.checkPwTf = input
+                        Task {
+                            //密碼驗證
+                            let result = await sModel.pwAuthentication()
+                            if result.isLogout {
+                                // true -> Refresh Token 過期 -> 重新登入
+                                let aRtoken = authManager.getRefreshToken() ?? ""
+                                let aEmail = authManager.getUserName() ?? ""
+                                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                                showAlertView = true
+                                showAlertViewMsg = result.message
+                                // 1.5秒後自動關閉
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                    withAnimation {
+                                        showAlertView = false
+                                        session.logout()
+                                    }
+                                }
+                            }else{
+                                if result.isSuccess {
+                                    let cancelResult = await rModel.fetchCancelReservation(aReservationId: nextReservation?.reservation_id ?? 0)
+                                    if cancelResult.isLogout {
+                                        // true -> Refresh Token 過期 -> 重新登入
+                                        let aRtoken = authManager.getRefreshToken() ?? ""
+                                        let aEmail = authManager.getUserName() ?? ""
+                                        _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                                        showAlertView = true
+                                        showAlertViewMsg = cancelResult.message
+                                        // 1.5秒後自動關閉
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                            withAnimation {
+                                                showAlertView = false
+                                                session.logout()
+                                            }
+                                        }
+                                    }else{
+                                        if cancelResult.isSuccess == true {
+                                            showAlertView = true
+                                            showAlertViewMsg = cancelResult.cancelReservationData?.message ?? ""
+                                            // 1.5秒後自動關閉
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                                withAnimation {
+                                                    showAlertView = false
+                                                    hModel.mqttConnect()
+                                                    isChargingPowerOffShowingBottomSheetByReservation = false
+                                                    finishChargerFlag = true
+                                                    showTabBar(true)
+                                                }
+                                            }
+                                            
+                                        }else{
+                                            showAlertView = true
+                                            showAlertViewMsg = cancelResult.message
+                                            // 1.5秒後自動關閉
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                                withAnimation {
+                                                    showAlertView = false
+                                                }
+                                            }
+                                        }
+                                    }
+                                    
+                                    
+                                }else{
+                                    setError(true)  // 設置錯誤狀態為 true
+                                    setErrorMsg(result.message)
+                                }
+                            }
+                        }
+                    }
+                }, twoBtnAction: {
+                    hModel.mqttConnect()
+                    isChargingPowerOffShowingBottomSheetByReservation = false
                     showTabBar(true)
                 })), onDismiss: {
                     hModel.mqttConnect()
@@ -2546,23 +2715,43 @@ struct HomeInfoView: View {
                 
             }else if executeMode == 1 {
                 
-                Button(action: {
-                    Task {
-                        //判斷生物辨識登入是否使用
-                        let result = await lModel.checkBiometrics()
-                        if result.isOK {
-                            isChargingBiometricsPowerOffShowingBottomSheet = true
-                            showTabBar(false)
-                        }else{
-                            hModel.mqttDisconnect()
-                            isChargingPowerOffShowingBottomSheet = true
-                            showTabBar(false)
+                if hModel.reservationEnabled == "1" {
+                    Button(action: {
+                        Task {
+                            //判斷生物辨識登入是否使用
+                            let result = await lModel.checkBiometrics()
+                            if result.isOK {
+                                isChargingBiometricsPowerOffShowingBottomSheetByReservation = true
+                                showTabBar(false)
+                            }else{
+                                hModel.mqttDisconnect()
+                                isChargingPowerOffShowingBottomSheetByReservation = true
+                                showTabBar(false)
+                            }
                         }
+                    }) {
+                        Image("Power")
                     }
-                }) {
-                    Image("Power")
-                    
+                }else if hModel.reservationEnabled == "0" {
+                    //沒有預約功能
+                    Button(action: {
+                        Task {
+                            //判斷生物辨識登入是否使用
+                            let result = await lModel.checkBiometrics()
+                            if result.isOK {
+                                isChargingBiometricsPowerOffShowingBottomSheet = true
+                                showTabBar(false)
+                            }else{
+                                hModel.mqttDisconnect()
+                                isChargingPowerOffShowingBottomSheet = true
+                                showTabBar(false)
+                            }
+                        }
+                    }) {
+                        Image("Power")
+                    }
                 }
+                
             }else if executeMode == -1 {
                 //因為增設預載頁面，所以為了畫面一致性添加此按鈕
                 Button(action: {
@@ -2908,7 +3097,6 @@ struct HomeInfoView: View {
             }
         }
     }
-
     
     fileprivate func computeElapsedTime(at currentDate: Date) -> TimeInterval {
         if let startTime = hModel.chagerStartTime, hModel.isRunning {
