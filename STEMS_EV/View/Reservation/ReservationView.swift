@@ -111,16 +111,13 @@ struct ReservationView: View {
                                 }
                                 .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                                 .onTapGesture {
-                                    if groupedSpaces[index].space.device_mode == 2 || groupedSpaces[index].space.device_mode == 4 || groupedSpaces[index].space.device_mode == 5{
-                                        showAlertView = true
-                                        showAlertViewMsg = "\(groupedSpaces[index].space.device_mode_name ?? "")，無法進行預約"
-                                        // 1.5秒後自動關閉
-                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                            withAnimation {
-                                                showAlertView = false
-                                            }
-                                        }
-                                    }else{
+                                    if groupedSpaces[index].space.device_mode == 2 {
+                                        showWarningAlert(msg: "異常中，暫停預約")
+                                    } else if groupedSpaces[index].space.device_mode == 4 {
+                                        showWarningAlert(msg: "維護中，暫停預約")
+                                    } else if groupedSpaces[index].space.device_mode == 5 || groupedSpaces[index].space.device_mode == 6 {
+                                        showWarningAlert(msg: "當前為免費模式，預約已停用")
+                                    } else{
                                         path.append(.info)
                                         groupClickIndex = index
                                         showTabBar(false)
@@ -486,6 +483,18 @@ struct ReservationView: View {
                 }
             }
 
+        }
+    }
+    
+    //警告Alert
+    fileprivate func showWarningAlert(msg: String) {
+        showAlertView = true
+        showAlertViewMsg = msg
+        // 1.5秒後自動關閉
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            withAnimation {
+                showAlertView = false
+            }
         }
     }
 
