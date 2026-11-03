@@ -420,20 +420,25 @@ struct WaitlistJoinResult {
 
 //候補查詢
 
-struct EvWaitlistStatus: Codable {
+struct EvWaitlistDetail: Codable {
     var result: Bool?
     var message: String?
-    var data:WaitlistStatusData?
+    var data:WaitlistDetailData?
 }
 
-struct WaitlistStatusData: Codable {
-    var waitlist_entries: [WaitlistEntriesData]?
+struct WaitlistDetailData: Codable {
+    var waitlist: WaitlistData?
+    var space_waitlist: SpaceWaitlist?
     var error_code: Int?
 }
 
-struct WaitlistEntriesData: Codable {
+struct WaitlistData: Codable {
     var waitlist_id: Int?
+    var space_id: Int?
     var space_name: String?
+    var device_code: String?
+    var site_id: Int?
+    var site_name: String?
     var date: String?
     var start_time: String?
     var end_time: String?
@@ -446,9 +451,20 @@ struct WaitlistEntriesData: Codable {
     var created_at: String?
 }
 
-struct WaitlistStatusResult {
+struct SpaceWaitlist: Codable {
+    var space_id: Int?
+    var space_name: String?
+    var device_code: String?
+    var site_id: Int?
+    var site_name: String?
+    var allow_waiting_list: Int?
+    var waiting_count: Int?
+    var my_position: Int?
+}
+
+struct WaitlistDetailResult {
     let status: RequestResult
-    let data: WaitlistStatusData?
+    let data: WaitlistDetailData?
 }
 
 

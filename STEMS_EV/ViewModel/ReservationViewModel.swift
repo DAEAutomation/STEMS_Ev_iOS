@@ -890,9 +890,9 @@ class ReservationViewModel: ObservableObject {
         }
     }
     
-    //查我的候補（近 7 天起含未來，依日期、時刻排序；沒有候補時 waitlist_entries 為空陣列）
+    //查我的候補（近 7 天起含未來，依日期、時刻排序；）
     @MainActor
-    func fetchWaitlistStatus() async -> (isSuccess: Bool, message: String, isLogout: Bool, waitlistStatusData: WaitlistStatusData?) {
+    func fetchWaitlistDetail(aSpaceID:Int) async -> (isSuccess: Bool, message: String, isLogout: Bool, waitlistDetailData: WaitlistDetailData?) {
         let rToken:String = authManager.getRefreshToken() ?? ""
         // 檢查必要的認證資訊
         guard let aToken = authManager.getAccessToken(),
@@ -904,7 +904,7 @@ class ReservationViewModel: ObservableObject {
         defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
         
         // 第一次嘗試請求
-        let firstResult = await performWaitlistStatusRequest(accessToken: aToken, email: aEmail)
+        let firstResult = await performWaitlistDetailRequest(accessToken: aToken, email: aEmail, spaceID: aSpaceID)
         
         switch firstResult.status {
         case .success:
@@ -922,7 +922,7 @@ class ReservationViewModel: ObservableObject {
                 return (false, "請重新登入", true, nil)
             }
             
-            let retryResult = await performWaitlistStatusRequest(accessToken: newAccessToken, email: aEmail)
+            let retryResult = await performWaitlistDetailRequest(accessToken: newAccessToken, email: aEmail, spaceID: aSpaceID)
             switch retryResult.status {
             case .success:
                 return (true, "", false, retryResult.data)
@@ -1003,22 +1003,22 @@ class ReservationViewModel: ObservableObject {
         }
     }
     
-    private func performWaitlistStatusRequest(accessToken: String, email: String) async -> WaitlistStatusResult {
+    private func performWaitlistDetailRequest(accessToken: String, email: String, spaceID: Int) async -> WaitlistDetailResult {
         do {
-            let success = try await NetworkController.shared.waitlistStatus(accessToken: accessToken, email: email)
+            let success = try await NetworkController.shared.waitlistDetail(accessToken: accessToken, email: email, spaceID: spaceID)
             if success.result == true {
-                return WaitlistStatusResult(status: .success, data: success.data)
+                return WaitlistDetailResult(status: .success, data: success.data)
             } else {
                 // 檢查是否為 token 過期錯誤
                 if let errorCode = success.data?.error_code, errorCode == 440 {
-                    return WaitlistStatusResult(status: .tokenExpired, data: nil)
+                    return WaitlistDetailResult(status: .tokenExpired, data: nil)
                 }
                 let errorMessage = success.message ?? "請求失敗"
-                return WaitlistStatusResult(status: .failure(errorMessage), data: nil)
+                return WaitlistDetailResult(status: .failure(errorMessage), data: nil)
             }
             
         } catch {
-            return WaitlistStatusResult(status: .failure(error.localizedDescription), data: nil)
+            return WaitlistDetailResult(status: .failure(error.localizedDescription), data: nil)
         }
     }
     

@@ -20,7 +20,8 @@ struct ReservationInfoView: View {
     @State private var isWaitNowBottomSheet = false
     @State private var isSelectWaitEndTimeBottomSheet = false
     @State private var goNextWaitingListPage = false
-    @State private var waitlistJoinData: WaitlistJoinData?
+    //候補隊伍頁資料（加入候補後也統一透過 waitlist-detail 取得）
+    @State private var waitlistData: WaitlistData?
     
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
@@ -135,7 +136,7 @@ struct ReservationInfoView: View {
             })
         }
         .navigationDestination(isPresented: $goNextWaitingListPage) {
-            WaitingListView(waitlistData: waitlistJoinData)
+            WaitingListView(waitlistData: waitlistData)
         }
         // 用 overlay 蓋在最上層
         .overlay {
@@ -218,7 +219,8 @@ struct ReservationInfoView: View {
                             }
                             .padding(.leading,20)
                             .onTapGesture {
-                                fetchWaitNowEndTimeData()
+                                
+                                waitlistDetail()
                             }
                         }else{
                             ZStack {
@@ -683,7 +685,7 @@ struct ReservationInfoView: View {
             let formatterStartTime = DateFormatter()
             formatterStartTime.dateFormat = "HH:mm"
             
-            let waitlistJoinResult = await rModel.fetchWaitlistJoin(aSpaceID: spaceDetail?.space_id ?? 0, aDate: formatter.string(from: now), aStartTime: "10:30", aEndTime: endTime)
+            let waitlistJoinResult = await rModel.fetchWaitlistJoin(aSpaceID: spaceDetail?.space_id ?? 0, aDate: formatter.string(from: now), aStartTime: formatterStartTime.string(from: now), aEndTime: endTime)
             if waitlistJoinResult.isLogout {
                 // true -> Refresh Token 過期 -> 重新登入
                 let aRtoken = authManager.getRefreshToken() ?? ""
@@ -700,19 +702,73 @@ struct ReservationInfoView: View {
                 }
             }else{
                 if waitlistJoinResult.isSuccess == true {
-                    waitlistJoinData = waitlistJoinResult.waitlistJoinData
                     showAlertView = true
                     showAlertViewMsg = waitlistJoinResult.waitlistJoinData?.message ?? ""
-                    // 1.5秒後自動關閉
+                    // 1.5秒後自動關閉，再透過候補查詢取得完整資料後進候補隊伍頁
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                         withAnimation {
                             showAlertView = false
-                            goNextWaitingListPage = true
                         }
+                        waitlistDetail(isAfterJoin: true)
                     }
                 }else{
                     showAlertView = true
                     showAlertViewMsg = waitlistJoinResult.message
+                    // 1.5秒後自動關閉
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        withAnimation {
+                            showAlertView = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    //候補查詢
+    // isAfterJoin = true：剛加入候補後呼叫，查無候補時只提示，不再重新開啟加入候補流程
+    fileprivate func waitlistDetail(isAfterJoin: Bool = false) {
+        Task {
+            let waitlistDetailResult = await rModel.fetchWaitlistDetail(aSpaceID: spaceDetail?.space_id ?? 0)
+            if waitlistDetailResult.isLogout {
+                // true -> Refresh Token 過期 -> 重新登入
+                let aRtoken = authManager.getRefreshToken() ?? ""
+                let aEmail = authManager.getUserName() ?? ""
+                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                showAlertView = true
+                showAlertViewMsg = waitlistDetailResult.message
+                // 1.5秒後自動關閉
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    withAnimation {
+                        showAlertView = false
+                        session.logout()
+                    }
+                }
+            }else{
+                if waitlistDetailResult.isSuccess == true {
+                    // 判斷依據是 waitlist（沒候補時後端回 null）；space_waitlist 不論有無候補都會有值
+                    if let waitlist = waitlistDetailResult.waitlistDetailData?.waitlist {
+                        // 有候補 → 直接進候補隊伍頁
+                        waitlistData = waitlist
+                        goNextWaitingListPage = true
+                    } else if isAfterJoin {
+                        // 剛加入卻查無候補（理論上不會發生）→ 只提示
+                        showAlertView = true
+                        showAlertViewMsg = "查無候補資料，請稍後再試"
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                            withAnimation {
+                                showAlertView = false
+                            }
+                        }
+                    } else {
+                        // 沒有候補 → 走加入候補流程
+                        fetchWaitNowEndTimeData()
+                    }
+
+                    
+                }else{
+                    showAlertView = true
+                    showAlertViewMsg = waitlistDetailResult.message
                     // 1.5秒後自動關閉
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                         withAnimation {

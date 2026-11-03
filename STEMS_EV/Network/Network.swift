@@ -1079,16 +1079,16 @@ struct NetworkController {
     
     //候補查詢
     
-    func waitlistStatus(accessToken:String, email:String) async throws -> EvWaitlistStatus {
+    func waitlistDetail(accessToken:String, email:String, spaceID:Int) async throws -> EvWaitlistDetail {
         let langCode = "zh-Hant"
         var request = createBaseRequest()
         request.httpMethod = "POST"
         request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
         request.setValue(accessToken, forHTTPHeaderField: "Authorization")
-        request.httpBody = formBody(["d": "charging-reservation", "m": "waitlist-status", "email": email])
+        request.httpBody = formBody(["d": "charging-reservation", "m": "waitlist-detail", "email": email, "space-id":spaceID])
         do {
             let (data, _) = try await session.data(for: request)
-            let parseData = try JSONDecoder().decode(EvWaitlistStatus.self, from: data)
+            let parseData = try JSONDecoder().decode(EvWaitlistDetail.self, from: data)
             
             return parseData
         }catch let error as DecodingError {

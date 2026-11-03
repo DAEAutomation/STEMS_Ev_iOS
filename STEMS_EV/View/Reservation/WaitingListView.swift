@@ -18,7 +18,7 @@ struct WaitingListView: View {
     @EnvironmentObject var session: SessionManager
     private let authManager = AuthenticationManager.shared
     
-    var waitlistData: WaitlistJoinData?
+    var waitlistData: WaitlistData?
     
     var body: some View {
         ZStack {
@@ -105,7 +105,7 @@ struct WaitingListView: View {
                         .padding(.top,5)
                         .padding(.leading,20)
                         HStack {
-                            Text(waitlistData?.space_name ?? "")
+                            Text("\(waitlistData?.site_name ?? "") \(waitlistData?.space_name ?? "")")
                                 .font(.title3)
                                 .foregroundStyle(Color.white)
                             Spacer()
