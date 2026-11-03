@@ -81,6 +81,9 @@ struct HomeInfoView: View {
     
     // 目前車位的預約資訊（next-event），進入等待充電時取得
     @State private var nextReservation: NextReservation? = nil
+    
+    @State private var goNextWaitlistDetailPage = false
+    @State private var waitlistData: WaitlistData? = nil
 
     // 未到場倒數的截止時間：直接用後端的 no_show_deadline，例如 "2026-09-30 22:15:00"
     // 由資料算出，離開頁面再回來也不會重新計時
@@ -252,6 +255,13 @@ struct HomeInfoView: View {
                         })
                     }
                 }
+                .navigationDestination(isPresented: $goNextWaitlistDetailPage) {
+                    if goNextWaitlistDetailPage {
+                        WaitingListView(waitlistData: waitlistData ,dismissAction: {
+                            showTabBar(true) //顯示TabBar
+                        })
+                    }
+                }
                 .navigationDestination(for: reservationPage.self) { page in
                     switch page {
                     case .info:
@@ -298,6 +308,12 @@ struct HomeInfoView: View {
                     
                     // 用量紀錄
                     fetchSummaryHistory(deviceCode: currentSelectDeviceCode)
+                    fetchSpaceData(deviceCode: currentSelectDeviceCode)
+                    
+                    //預約資訊
+                    fetchReservationData()
+                    //候補資訊
+                    waitlistDetail()
                     
                 })), onDismiss: {
                     showTabBar(true)
@@ -1055,6 +1071,11 @@ struct HomeInfoView: View {
                                 fetchSummaryHistory(deviceCode: currentSelectDeviceCode)
                                 fetchSpaceData(deviceCode: currentSelectDeviceCode)
                                 
+                                //預約資訊
+                                fetchReservationData()
+                                //候補資訊
+                                waitlistDetail()
+                                
                             }else{
                                 isScroll = true
                                 isHaveDevice = false
@@ -1091,7 +1112,7 @@ struct HomeInfoView: View {
                         print("FCM Token 寫入失敗 => \(fcmTokenResult.message)")
                     }
                 }
-                fetchReservationData()
+                
             }
             .onChange(of: hModel.mode) { newValue in
                 print("newValue = \(newValue)")
@@ -1370,26 +1391,28 @@ struct HomeInfoView: View {
                     Spacer()
                         .frame(height: 50)
                     
-                    // <-----預約資訊(判斷是否有預約)----->
+                    // <-----預約資訊(判斷是否有預約) / 候補資訊(判斷是否有候補) 候補優先顯示----->
                     if hModel.reservationEnabled == "1" {
-                        if reservationList.count != 0 {
+                        //候補資訊
+                        if waitlistData != nil {
                             HStack {
                                 Spacer()
                                     .frame(width: 20)
-                                Text("下一個預約時間")
+                                Text("當前候補")
                                     .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                                 Spacer()
                             }
                             ZStack {
                                 RoundedRectangle(cornerRadius: 20)
-                                    .fill(LinearGradient(
-                                        gradient: Gradient(colors: [
-                                            Color(red: 98/255, green: 86/255, blue: 228/255).opacity(0.5),Color(red:  62/255, green: 162/255, blue: 192/255).opacity(0.5)
-                                            
-                                        ]),
-                                        startPoint: .leading,
-                                        endPoint: .trailing
-                                    ))
+                                    .fill(Color.clear)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 20)
+                                            .stroke(LinearGradient(
+                                                gradient: Gradient(colors: [Color(red: 96/255, green: 188/255, blue: 229/255), Color(red: 114/255, green: 83/255, blue: 199/255)]),
+                                                startPoint: .top,
+                                                endPoint: .bottom
+                                            ), lineWidth: 2)
+                                    )
                                     .frame(height: 90)
                                 HStack {
                                     Spacer()
@@ -1397,12 +1420,12 @@ struct HomeInfoView: View {
                                     VStack (alignment: .leading){
                                         Spacer()
                                             .frame(height: 15)
-                                        Text("\(reservationList[0].date ?? "") \(reservationList[0].start_time ?? "")")
+                                        Text("\(waitlistData?.date ?? "") \(waitlistData?.end_time ?? "") 停止候補")
                                             .font(.body)
                                             .foregroundStyle(Color.white)
                                         Spacer()
                                             .frame(height: 10)
-                                        Text("預約時長：\(calculateDuration(start: reservationList[0].start_time ?? "", end: reservationList[0].end_time ?? "") ?? "")")
+                                        Text("前方等待人數：\(String(waitlistData?.ahead_count ?? 0))人")
                                             .foregroundStyle(Color.white)
                                             .font(.body)
                                         Spacer()
@@ -1414,13 +1437,67 @@ struct HomeInfoView: View {
                                         .frame(width : 20)
                                 }
                             }
+                            // 背景是 Color.clear 不吃點擊，需指定整塊圓角矩形為點擊範圍
+                            .contentShape(RoundedRectangle(cornerRadius: 20))
                             .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                             .onTapGesture {
-                                goNextReservationDetailPage = true
+                                goNextWaitlistDetailPage = true
                                 showTabBar(false)
                             }
                             Spacer()
                                 .frame(height: 30)
+                        }else{
+                            //預約資訊
+                            if reservationList.count != 0 {
+                                HStack {
+                                    Spacer()
+                                        .frame(width: 20)
+                                    Text("下一個預約時間")
+                                        .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
+                                    Spacer()
+                                }
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 20)
+                                        .fill(LinearGradient(
+                                            gradient: Gradient(colors: [
+                                                Color(red: 98/255, green: 86/255, blue: 228/255).opacity(0.5),Color(red:  62/255, green: 162/255, blue: 192/255).opacity(0.5)
+                                                
+                                            ]),
+                                            startPoint: .leading,
+                                            endPoint: .trailing
+                                        ))
+                                        .frame(height: 90)
+                                    HStack {
+                                        Spacer()
+                                            .frame(width: 30)
+                                        VStack (alignment: .leading){
+                                            Spacer()
+                                                .frame(height: 15)
+                                            Text("\(reservationList[0].date ?? "") \(reservationList[0].start_time ?? "")")
+                                                .font(.body)
+                                                .foregroundStyle(Color.white)
+                                            Spacer()
+                                                .frame(height: 10)
+                                            Text("預約時長：\(calculateDuration(start: reservationList[0].start_time ?? "", end: reservationList[0].end_time ?? "") ?? "")")
+                                                .foregroundStyle(Color.white)
+                                                .font(.body)
+                                            Spacer()
+                                                .frame(height: 15)
+                                        }
+                                        Spacer()
+                                        Image("CaretRight")
+                                        Spacer()
+                                            .frame(width : 20)
+                                    }
+                                }
+                                .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
+                                .onTapGesture {
+                                    goNextReservationDetailPage = true
+                                    showTabBar(false)
+                                }
+                                Spacer()
+                                    .frame(height: 30)
+                            }
                         }
                     }
 
@@ -1545,26 +1622,28 @@ struct HomeInfoView: View {
                     Spacer()
                         .frame(height: 50)
                     
-                    // <-----預約資訊(判斷是否有預約)----->
+                    // <-----預約資訊(判斷是否有預約) / 候補資訊(判斷是否有候補) 候補優先顯示----->
                     if hModel.reservationEnabled == "1" {
-                        if reservationList.count != 0 {
+                        //候補資訊
+                        if waitlistData != nil {
                             HStack {
                                 Spacer()
                                     .frame(width: 20)
-                                Text("下一個預約時間")
+                                Text("當前候補")
                                     .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                                 Spacer()
                             }
                             ZStack {
                                 RoundedRectangle(cornerRadius: 20)
-                                    .fill(LinearGradient(
-                                        gradient: Gradient(colors: [
-                                            Color(red: 98/255, green: 86/255, blue: 228/255).opacity(0.5),Color(red:  62/255, green: 162/255, blue: 192/255).opacity(0.5)
-                                            
-                                        ]),
-                                        startPoint: .leading,
-                                        endPoint: .trailing
-                                    ))
+                                    .fill(Color.clear)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 20)
+                                            .stroke(LinearGradient(
+                                                gradient: Gradient(colors: [Color(red: 96/255, green: 188/255, blue: 229/255), Color(red: 114/255, green: 83/255, blue: 199/255)]),
+                                                startPoint: .top,
+                                                endPoint: .bottom
+                                            ), lineWidth: 2)
+                                    )
                                     .frame(height: 90)
                                 HStack {
                                     Spacer()
@@ -1572,12 +1651,12 @@ struct HomeInfoView: View {
                                     VStack (alignment: .leading){
                                         Spacer()
                                             .frame(height: 15)
-                                        Text("\(reservationList[0].date ?? "") \(reservationList[0].start_time ?? "")")
+                                        Text("\(waitlistData?.date ?? "") \(waitlistData?.end_time ?? "") 停止候補")
                                             .font(.body)
                                             .foregroundStyle(Color.white)
                                         Spacer()
                                             .frame(height: 10)
-                                        Text("預約時長：\(calculateDuration(start: reservationList[0].start_time ?? "", end: reservationList[0].end_time ?? "") ?? "")")
+                                        Text("前方等待人數：\(String(waitlistData?.ahead_count ?? 0))人")
                                             .foregroundStyle(Color.white)
                                             .font(.body)
                                         Spacer()
@@ -1589,13 +1668,67 @@ struct HomeInfoView: View {
                                         .frame(width : 20)
                                 }
                             }
+                            // 背景是 Color.clear 不吃點擊，需指定整塊圓角矩形為點擊範圍
+                            .contentShape(RoundedRectangle(cornerRadius: 20))
                             .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                             .onTapGesture {
-                                goNextReservationDetailPage = true
+                                goNextWaitlistDetailPage = true
                                 showTabBar(false)
                             }
                             Spacer()
                                 .frame(height: 30)
+                        }else{
+                            //預約資訊
+                            if reservationList.count != 0 {
+                                HStack {
+                                    Spacer()
+                                        .frame(width: 20)
+                                    Text("下一個預約時間")
+                                        .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
+                                    Spacer()
+                                }
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 20)
+                                        .fill(LinearGradient(
+                                            gradient: Gradient(colors: [
+                                                Color(red: 98/255, green: 86/255, blue: 228/255).opacity(0.5),Color(red:  62/255, green: 162/255, blue: 192/255).opacity(0.5)
+                                                
+                                            ]),
+                                            startPoint: .leading,
+                                            endPoint: .trailing
+                                        ))
+                                        .frame(height: 90)
+                                    HStack {
+                                        Spacer()
+                                            .frame(width: 30)
+                                        VStack (alignment: .leading){
+                                            Spacer()
+                                                .frame(height: 15)
+                                            Text("\(reservationList[0].date ?? "") \(reservationList[0].start_time ?? "")")
+                                                .font(.body)
+                                                .foregroundStyle(Color.white)
+                                            Spacer()
+                                                .frame(height: 10)
+                                            Text("預約時長：\(calculateDuration(start: reservationList[0].start_time ?? "", end: reservationList[0].end_time ?? "") ?? "")")
+                                                .foregroundStyle(Color.white)
+                                                .font(.body)
+                                            Spacer()
+                                                .frame(height: 15)
+                                        }
+                                        Spacer()
+                                        Image("CaretRight")
+                                        Spacer()
+                                            .frame(width : 20)
+                                    }
+                                }
+                                .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
+                                .onTapGesture {
+                                    goNextReservationDetailPage = true
+                                    showTabBar(false)
+                                }
+                                Spacer()
+                                    .frame(height: 30)
+                            }
                         }
                     }
                     
@@ -2001,7 +2134,7 @@ struct HomeInfoView: View {
                 
             case .charging_free:
                 Group {
-                    //充電中
+                    //充電中-免費模式
                     // <-----充電狀態----->
                     HStack (alignment: .lastTextBaseline){
                         Spacer()
@@ -2131,6 +2264,7 @@ struct HomeInfoView: View {
                     .onAppear {
                         fetchNextEventData()
                         fetchReservationData()
+                        waitlistDetail()
                     }
                     // 兩個車位都在等待充電時，切換車位不會重新 onAppear，要另外重抓
                     .onChange(of: currentSelectDeviceCode) { _ in
@@ -2189,26 +2323,28 @@ struct HomeInfoView: View {
                     Spacer()
                         .frame(height: 50)
                     
-                    // <-----預約資訊(判斷是否有預約)----->
+                    // <-----預約資訊(判斷是否有預約) / 候補資訊(判斷是否有候補) 候補優先顯示----->
                     if hModel.reservationEnabled == "1" {
-                        if reservationList.count != 0 {
+                        //候補資訊
+                        if waitlistData != nil {
                             HStack {
                                 Spacer()
                                     .frame(width: 20)
-                                Text("下一個預約時間")
+                                Text("當前候補")
                                     .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
                                 Spacer()
                             }
                             ZStack {
                                 RoundedRectangle(cornerRadius: 20)
-                                    .fill(LinearGradient(
-                                        gradient: Gradient(colors: [
-                                            Color(red: 98/255, green: 86/255, blue: 228/255).opacity(0.5),Color(red:  62/255, green: 162/255, blue: 192/255).opacity(0.5)
-                                            
-                                        ]),
-                                        startPoint: .leading,
-                                        endPoint: .trailing
-                                    ))
+                                    .fill(Color.clear)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 20)
+                                            .stroke(LinearGradient(
+                                                gradient: Gradient(colors: [Color(red: 96/255, green: 188/255, blue: 229/255), Color(red: 114/255, green: 83/255, blue: 199/255)]),
+                                                startPoint: .top,
+                                                endPoint: .bottom
+                                            ), lineWidth: 2)
+                                    )
                                     .frame(height: 90)
                                 HStack {
                                     Spacer()
@@ -2216,12 +2352,12 @@ struct HomeInfoView: View {
                                     VStack (alignment: .leading){
                                         Spacer()
                                             .frame(height: 15)
-                                        Text("\(reservationList[0].date ?? "") \(reservationList[0].start_time ?? "")")
+                                        Text("\(waitlistData?.date ?? "") \(waitlistData?.end_time ?? "") 停止候補")
                                             .font(.body)
                                             .foregroundStyle(Color.white)
                                         Spacer()
                                             .frame(height: 10)
-                                        Text("預約時長：\(calculateDuration(start: reservationList[0].start_time ?? "", end: reservationList[0].end_time ?? "") ?? "")")
+                                        Text("前方等待人數：\(String(waitlistData?.ahead_count ?? 0))人")
                                             .foregroundStyle(Color.white)
                                             .font(.body)
                                         Spacer()
@@ -2233,13 +2369,67 @@ struct HomeInfoView: View {
                                         .frame(width : 20)
                                 }
                             }
+                            // 背景是 Color.clear 不吃點擊，需指定整塊圓角矩形為點擊範圍
+                            .contentShape(RoundedRectangle(cornerRadius: 20))
                             .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                             .onTapGesture {
-                                goNextReservationDetailPage = true
+                                goNextWaitlistDetailPage = true
                                 showTabBar(false)
                             }
                             Spacer()
                                 .frame(height: 30)
+                        }else{
+                            //預約資訊
+                            if reservationList.count != 0 {
+                                HStack {
+                                    Spacer()
+                                        .frame(width: 20)
+                                    Text("下一個預約時間")
+                                        .foregroundStyle(Color(red: 170/255, green: 170/255, blue: 170/255))
+                                    Spacer()
+                                }
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 20)
+                                        .fill(LinearGradient(
+                                            gradient: Gradient(colors: [
+                                                Color(red: 98/255, green: 86/255, blue: 228/255).opacity(0.5),Color(red:  62/255, green: 162/255, blue: 192/255).opacity(0.5)
+                                                
+                                            ]),
+                                            startPoint: .leading,
+                                            endPoint: .trailing
+                                        ))
+                                        .frame(height: 90)
+                                    HStack {
+                                        Spacer()
+                                            .frame(width: 30)
+                                        VStack (alignment: .leading){
+                                            Spacer()
+                                                .frame(height: 15)
+                                            Text("\(reservationList[0].date ?? "") \(reservationList[0].start_time ?? "")")
+                                                .font(.body)
+                                                .foregroundStyle(Color.white)
+                                            Spacer()
+                                                .frame(height: 10)
+                                            Text("預約時長：\(calculateDuration(start: reservationList[0].start_time ?? "", end: reservationList[0].end_time ?? "") ?? "")")
+                                                .foregroundStyle(Color.white)
+                                                .font(.body)
+                                            Spacer()
+                                                .frame(height: 15)
+                                        }
+                                        Spacer()
+                                        Image("CaretRight")
+                                        Spacer()
+                                            .frame(width : 20)
+                                    }
+                                }
+                                .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
+                                .onTapGesture {
+                                    goNextReservationDetailPage = true
+                                    showTabBar(false)
+                                }
+                                Spacer()
+                                    .frame(height: 30)
+                            }
                         }
                     }
 
@@ -2936,7 +3126,7 @@ struct HomeInfoView: View {
     fileprivate func fetchReservationData() {
         Task {
             // <-----我的預約----->
-            let result = await rModel.fetchMyReservationList()
+            let result = await rModel.fetchMyReservationList(aSpaceID: currentSelectSpaceID)
             if result.isLogout {
                 // true -> Refresh Token 過期 -> 重新登入
                 let aRtoken = authManager.getRefreshToken() ?? ""
@@ -3087,6 +3277,50 @@ struct HomeInfoView: View {
                 }else{
                     showAlertView = true
                     showAlertViewMsg = result.message
+                    // 1.5秒後自動關閉
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        withAnimation {
+                            showAlertView = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    //候補查詢
+    fileprivate func waitlistDetail() {
+        Task {
+            print("++++++++++++++\(currentSelectSpaceID)")
+            let waitlistDetailResult = await rModel.fetchWaitlistDetail(aSpaceID: currentSelectSpaceID)
+            if waitlistDetailResult.isLogout {
+                // true -> Refresh Token 過期 -> 重新登入
+                let aRtoken = authManager.getRefreshToken() ?? ""
+                let aEmail = authManager.getUserName() ?? ""
+                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                showAlertView = true
+                showAlertViewMsg = waitlistDetailResult.message
+                // 1.5秒後自動關閉
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    withAnimation {
+                        showAlertView = false
+                        session.logout()
+                    }
+                }
+            }else{
+                if waitlistDetailResult.isSuccess == true {
+                    // 判斷依據是 waitlist（沒候補時後端回 null）；space_waitlist 不論有無候補都會有值
+                    if let waitlist = waitlistDetailResult.waitlistDetailData?.waitlist {
+                        // 有候補
+                        waitlistData = waitlist
+
+                    } else {
+                        // 沒有候補 → 走加入候補流程
+                        waitlistData = nil
+                    }
+                }else{
+                    showAlertView = true
+                    showAlertViewMsg = waitlistDetailResult.message
                     // 1.5秒後自動關閉
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                         withAnimation {

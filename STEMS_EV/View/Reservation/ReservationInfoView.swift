@@ -136,7 +136,7 @@ struct ReservationInfoView: View {
             })
         }
         .navigationDestination(isPresented: $goNextWaitingListPage) {
-            WaitingListView(waitlistData: waitlistData)
+            WaitingListView(waitlistData: waitlistData, dismissAction: {})
         }
         // 用 overlay 蓋在最上層
         .overlay {

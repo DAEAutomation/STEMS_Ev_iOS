@@ -17,8 +17,8 @@ struct WaitingListView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject var session: SessionManager
     private let authManager = AuthenticationManager.shared
-    
     var waitlistData: WaitlistData?
+    var dismissAction: () -> Void
     
     var body: some View {
         ZStack {
@@ -53,6 +53,7 @@ struct WaitingListView: View {
                     HStack {
                         Button(action: {
                             dismiss()
+                            dismissAction()
                         },
                                label: {
                             Image("ArrowBendUpLeft")
@@ -274,5 +275,5 @@ struct WaitingListView: View {
 }
 
 #Preview {
-    WaitingListView()
+    WaitingListView(dismissAction: {})
 }
