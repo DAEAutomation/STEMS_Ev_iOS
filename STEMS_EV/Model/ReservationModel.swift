@@ -120,6 +120,9 @@ struct AvailableDatesData: Codable {
     var operating_start_min: Int?
     var operating_end_hour: Int?
     var operating_end_min: Int?
+    var waitlist_max_hours: Int?
+    var waitlist_latest_end: String?
+    var waitlist_latest_end_time: String?
     var error_code: Int?
 }
 
