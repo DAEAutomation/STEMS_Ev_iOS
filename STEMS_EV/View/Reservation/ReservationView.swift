@@ -111,16 +111,13 @@ struct ReservationView: View {
                                 }
                                 .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                                 .onTapGesture {
-                                    if groupedSpaces[index].space.device_mode == 2 || groupedSpaces[index].space.device_mode == 4 || groupedSpaces[index].space.device_mode == 5{
-                                        showAlertView = true
-                                        showAlertViewMsg = "\(groupedSpaces[index].space.device_mode_name ?? "")，無法進行預約"
-                                        // 1.5秒後自動關閉
-                                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                            withAnimation {
-                                                showAlertView = false
-                                            }
-                                        }
-                                    }else{
+                                    if groupedSpaces[index].space.device_mode == 2 {
+                                        showWarningAlert(msg: "異常中，暫停預約")
+                                    } else if groupedSpaces[index].space.device_mode == 4 {
+                                        showWarningAlert(msg: "維護中，暫停預約")
+                                    } else if groupedSpaces[index].space.device_mode == 5 || groupedSpaces[index].space.device_mode == 6 {
+                                        showWarningAlert(msg: "當前為免費模式，預約已停用")
+                                    } else{
                                         path.append(.info)
                                         groupClickIndex = index
                                         showTabBar(false)
@@ -252,70 +249,63 @@ struct ReservationView: View {
                         .padding(.leading,20)
                         .padding(.top,30)
                         .padding(.bottom,15)
-                        let displayCount = min(5, reservationHistory.count)
-                        ForEach (0..<displayCount, id: \.self) { index in
-                            if displayCount - 1 == index {
-                                //為了達到最後一則訊息不會被tab bar擋住，製作一筆空白資料，用黑色底
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 20)
-                                        .fill(Color.clear)
-                                        .frame(height: 80)
-                                }
-                                .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
-                                
-                            }else{
+                        //最多顯示五筆歷史資料
+                        ForEach (0..<min(5, reservationHistory.count), id: \.self) { index in
+                            HStack {
+                                Spacer()
+                                    .frame(width: 20)
+                                Text("\(reservationHistory[index].date ?? "") \(reservationHistory[index].start_time ?? "")")
+                                    .foregroundStyle(.white)
+                                    .font(.callout)
+                                Spacer()
+                            }
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 6)
+                                    .fill(grayColorHalfOpacity)
+                                    .frame(height: 80)
                                 HStack {
                                     Spacer()
-                                        .frame(width: 20)
-                                    Text("\(reservationHistory[index].date ?? "") \(reservationHistory[index].start_time ?? "")")
-                                        .foregroundStyle(.white)
-                                        .font(.callout)
-                                    Spacer()
-                                }
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 6)
-                                        .fill(grayColorHalfOpacity)
-                                        .frame(height: 80)
-                                    HStack {
-                                        Spacer()
-                                            .frame(width: 30)
-                                        
-                                        switch reservationHistory[index].status ?? 0 {
-                                        case 2:
-                                            Image("XCircle")
-                                        case 3:
-                                            Image("MinusCircle")
-                                        case 4:
-                                            Image("CheckCircle")
-                                        default:
-                                            Image("CheckCircle")
-                                        }
-                                        Spacer()
-                                            .frame(width : 10)
-                                        Text(reservationHistory[index].status_name ?? "")
-                                            .foregroundStyle(reservationHistory[index].status == 2 ? Color(red: 245/255, green: 84/255, blue: 84/255) : Color(red: 196/255, green: 196/255, blue: 196/255))
-                                            .font(.title3)
-                                        Spacer()
-                                            
-                                        Text("\(calculateDuration(start: reservationHistory[index].start_time ?? "", end: reservationHistory[index].end_time ?? "") ?? "")")
-                                            .foregroundStyle(reservationHistory[index].status == 2 ? Color(red: 245/255, green: 84/255, blue: 84/255) : Color(red: 196/255, green: 196/255, blue: 196/255))
-                                            .font(.title3)
-                                        
-                                        Spacer()
-                                            .frame(width : 10)
-                                        Image("CaretRight")
-                                        Spacer()
-                                            .frame(width : 20)
+                                        .frame(width: 30)
+                                    
+                                    switch reservationHistory[index].status ?? 0 {
+                                    case 2:
+                                        Image("XCircle")
+                                    case 3:
+                                        Image("MinusCircle")
+                                    case 4:
+                                        Image("CheckCircle")
+                                    default:
+                                        Image("CheckCircle")
                                     }
-                                }
-                                .padding(EdgeInsets(top: 0, leading: 20, bottom: 5, trailing: 20))
-                                .onTapGesture {
-                                    goNextReservationHistoryDetailPage = true
-                                    historyClickIndex = index
-                                    showTabBar(false)
+                                    Spacer()
+                                        .frame(width : 10)
+                                    Text(reservationHistory[index].status_name ?? "")
+                                        .foregroundStyle(reservationHistory[index].status == 2 ? Color(red: 245/255, green: 84/255, blue: 84/255) : Color(red: 196/255, green: 196/255, blue: 196/255))
+                                        .font(.title3)
+                                    Spacer()
+                                        
+                                    Text("\(calculateDuration(start: reservationHistory[index].start_time ?? "", end: reservationHistory[index].end_time ?? "") ?? "")")
+                                        .foregroundStyle(reservationHistory[index].status == 2 ? Color(red: 245/255, green: 84/255, blue: 84/255) : Color(red: 196/255, green: 196/255, blue: 196/255))
+                                        .font(.title3)
+                                    
+                                    Spacer()
+                                        .frame(width : 10)
+                                    Image("CaretRight")
+                                    Spacer()
+                                        .frame(width : 20)
                                 }
                             }
+                            .padding(EdgeInsets(top: 0, leading: 20, bottom: 5, trailing: 20))
+                            .onTapGesture {
+                                goNextReservationHistoryDetailPage = true
+                                historyClickIndex = index
+                                showTabBar(false)
+                            }
                         }
+                        //底部留白，讓最後一筆不會被 tab bar 擋住
+                        Color.clear
+                            .frame(height: 80)
+                            .padding(EdgeInsets(top: 0, leading: 5, bottom: 5, trailing: 5))
                     }
                 }
                 .onChange(of: path) { newValue in
@@ -481,8 +471,6 @@ struct ReservationView: View {
             }else{
                 if historyResult.isSuccess == true {
                     reservationHistory = historyResult.reservationHistoryData?.reservations ?? []
-                    //為了達到最後一則訊息不會被tab bar擋住，製作一筆空白資料
-                    reservationHistory.append(ReservationsData(reservation_id: -1,space_id: 0,space_name: "",group_name: "",date:  "",start_time: "", end_time: "", status: -1,status_name: "",rate_period: "",rate_period_name: "" ))
                 }else{
                     showAlertView = true
                     showAlertViewMsg = historyResult.message
@@ -495,6 +483,18 @@ struct ReservationView: View {
                 }
             }
 
+        }
+    }
+    
+    //警告Alert
+    fileprivate func showWarningAlert(msg: String) {
+        showAlertView = true
+        showAlertViewMsg = msg
+        // 1.5秒後自動關閉
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            withAnimation {
+                showAlertView = false
+            }
         }
     }
 

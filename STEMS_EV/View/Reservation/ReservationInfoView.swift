@@ -17,6 +17,12 @@ struct ReservationInfoView: View {
     @State private var isSelectChargeEndTimeBottomSheet = false
     @State private var isBlackCheckInfoByAdminBottomSheet = false
     @State private var isBlackCheckInfoByAutoBottomSheet = false
+    @State private var isWaitNowBottomSheet = false
+    @State private var isSelectWaitEndTimeBottomSheet = false
+    @State private var goNextWaitingListPage = false
+    //候補隊伍頁資料（加入候補後也統一透過 waitlist-detail 取得）
+    @State private var waitlistData: WaitlistData?
+    
     
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
@@ -88,6 +94,7 @@ struct ReservationInfoView: View {
             }
             
             
+            // 立即充電
             BottomSheet(isShowing: $isChargeNowBottomSheet, content: AnyView(ConnectorPluggedInBottomSheet(oneBtnAction: {
                 isChargeNowBottomSheet = false
                 isSelectChargeEndTimeBottomSheet = true
@@ -112,6 +119,27 @@ struct ReservationInfoView: View {
             BottomSheet(isShowing: $isBlackCheckInfoByAutoBottomSheet, content: AnyView(BlacklistCheckInfoBottomSheet(contentText: blacklistData?.reason, contentType: "auto_no_show")), onDismiss: {
                 isBlackCheckInfoByAutoBottomSheet = false
             })
+            
+            // 立即候補
+            BottomSheet(isShowing: $isWaitNowBottomSheet, content: AnyView(ConnectorPluggedInBottomSheet(oneBtnAction: {
+                isWaitNowBottomSheet = false
+                isSelectWaitEndTimeBottomSheet = true
+            })), onDismiss: {
+                isWaitNowBottomSheet = false
+            })
+            
+            BottomSheet(isShowing: $isSelectWaitEndTimeBottomSheet, content: AnyView(TimeBottomSheet(bottomTitle: "請選擇候補結束時間", contenTilte: "", oneBtnText: "確定後補", oneBtnAction: { selectedEndDatetime in
+                // 候補 join 的 end-time 要 HH:mm（當天結束為 "24:00"），由 tag 反查選項的 end_time
+                let endTime = optionData?.first(where: { $0.end_datetime == selectedEndDatetime })?.end_time ?? ""
+                print("selected waitlist end_time: \(endTime)")
+                waitlistJoin(endTime: endTime)
+                isSelectWaitEndTimeBottomSheet = false
+            }, optionsData: optionData)), onDismiss: {
+                isSelectWaitEndTimeBottomSheet = false
+            })
+        }
+        .navigationDestination(isPresented: $goNextWaitingListPage) {
+            WaitingListView(waitlistData: waitlistData, dismissAction: {})
         }
         // 用 overlay 蓋在最上層
         .overlay {
@@ -173,29 +201,30 @@ struct ReservationInfoView: View {
                     HStack {
                         //黑名單檢查
                         if blacklistData?.is_blocked == false {
-//                            ZStack {
-//                                RoundedRectangle(cornerRadius: 11)
-//                                    .fill(Color.clear)
-//                                    .overlay(
-//                                        RoundedRectangle(cornerRadius: 11)
-//                                            .stroke(LinearGradient(
-//                                                gradient: Gradient(colors: [Color(red: 96/255, green: 188/255, blue: 229/255), Color(red: 114/255, green: 83/255, blue: 199/255)]),
-//                                                startPoint: .top,
-//                                                endPoint: .bottom
-//                                            ), lineWidth: 2)
-//                                    )
-//                                    .frame(height: 60)
-//                                
-//                                HStack {
-//                                    Text("WaitlistNow")
-//                                        .foregroundStyle(Color(red: 114/255, green: 198/255, blue: 235/255))
-//                                        .font(.title3)
-//                                }
-//                            }
-//                            .padding(.leading,20)
-//                            .onTapGesture {
-//                                
-//                            }
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 11)
+                                    .fill(Color.clear)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 11)
+                                            .stroke(LinearGradient(
+                                                gradient: Gradient(colors: [Color(red: 96/255, green: 188/255, blue: 229/255), Color(red: 114/255, green: 83/255, blue: 199/255)]),
+                                                startPoint: .top,
+                                                endPoint: .bottom
+                                            ), lineWidth: 2)
+                                    )
+                                    .frame(height: 60)
+                                
+                                HStack {
+                                    Text("WaitlistNow")
+                                        .foregroundStyle(Color(red: 114/255, green: 198/255, blue: 235/255))
+                                        .font(.title3)
+                                }
+                            }
+                            .padding(.leading,20)
+                            .onTapGesture {
+                                
+                                waitlistDetail()
+                            }
                         }else{
                             ZStack {
                                 RoundedRectangle(cornerRadius: 11)
@@ -600,6 +629,207 @@ struct ReservationInfoView: View {
                 }else{
                     showAlertView = true
                     showAlertViewMsg = instantChargeResult.message
+                    // 1.5秒後自動關閉
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        withAnimation {
+                            showAlertView = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    /// 依 m=settings 回傳的最晚結束時間，產生候補結束時間選項（每 15 分鐘一格）
+    /// - 最晚時間由後端算好（現在+上限時數 / 下一筆預約-15分 / 當天24:00 取最早，已對齊 15 分格）
+    /// - 起點：現在之後的第一個 15 分格，終點：waitlist_latest_end_time（含）
+    /// - end_time 送後端（HH:mm，當天結束為 "24:00"）；end_datetime 僅供滾輪 tag 與標題日期顯示
+    fileprivate func makeWaitlistEndOptions(settings: AvailableDatesData?, now: Date = Date()) -> [OptionsData] {
+        guard let latestTime = settings?.waitlist_latest_end_time else { return [] }
+        let parts = latestTime.split(separator: ":").compactMap { Int($0) }
+        guard parts.count == 2 else { return [] }
+
+        let calendar = Calendar(identifier: .gregorian)
+        // 沒帶 date 給 m=settings，候補日 = 今天；候補不跨日，時刻 "24:00" = 今天 00:00 + 1440 分
+        let dayStart = calendar.startOfDay(for: now)
+        let latestMinutes = min(parts[0] * 60 + parts[1], 24 * 60)
+        guard let latestEnd = calendar.date(byAdding: .minute, value: latestMinutes, to: dayStart) else { return [] }
+
+        let grid = 15
+        let minutesSinceDayStart = Int(now.timeIntervalSince(dayStart) / 60)
+        let firstSlotMinutes = (minutesSinceDayStart / grid + 1) * grid
+        guard var slot = calendar.date(byAdding: .minute, value: firstSlotMinutes, to: dayStart) else { return [] }
+
+        let datetimeFormatter = DateFormatter()
+        datetimeFormatter.locale = Locale(identifier: "en_US_POSIX")
+        datetimeFormatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        let timeFormatter = DateFormatter()
+        timeFormatter.locale = Locale(identifier: "en_US_POSIX")
+        timeFormatter.dateFormat = "HH:mm"
+
+        var options: [OptionsData] = []
+        while slot <= latestEnd {
+            let isDayEnd = !calendar.isDate(slot, inSameDayAs: dayStart)
+            // 24:00 用當天 23:59:59 當 tag，讓 TimeBottomSheet 標題日期維持在候補日
+            let datetimeText = isDayEnd
+                ? datetimeFormatter.string(from: slot.addingTimeInterval(-1))
+                : datetimeFormatter.string(from: slot)
+            let duration = Int(ceil(slot.timeIntervalSince(now) / 60))
+            options.append(OptionsData(end_datetime: datetimeText,
+                                       end_time: isDayEnd ? "24:00" : timeFormatter.string(from: slot),
+                                       duration_minutes: duration,
+                                       label: "\(duration) 分鐘"))
+            guard let next = calendar.date(byAdding: .minute, value: grid, to: slot) else { break }
+            slot = next
+        }
+        return options
+    }
+
+    fileprivate func fetchWaitNowEndTimeData() {
+        Task {
+            // <-----立即候補 - 取得結束時間----->
+            let waitNowEndDateResult = await rModel.fetchAvailableDates(aSpaceID: spaceDetail?.space_id ?? 0)
+            if waitNowEndDateResult.isLogout {
+                // true -> Refresh Token 過期 -> 重新登入
+                let aRtoken = authManager.getRefreshToken() ?? ""
+                let aEmail = authManager.getUserName() ?? ""
+                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                showAlertView = true
+                showAlertViewMsg = waitNowEndDateResult.message
+                // 1.5秒後自動關閉
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    withAnimation {
+                        showAlertView = false
+                        session.logout()
+                    }
+                }
+            }else{
+                if waitNowEndDateResult.isSuccess == true {
+                    let settings = waitNowEndDateResult.availableDatesData
+                    let options = makeWaitlistEndOptions(settings: settings)
+                    print("[waitlist] now=\(Date()) max_hours=\(settings?.waitlist_max_hours ?? -1) latest_end=\(settings?.waitlist_latest_end ?? "nil") latest_end_time=\(settings?.waitlist_latest_end_time ?? "nil") options=\(options.compactMap { $0.end_time })")
+                    if options.isEmpty {
+                        // waitlist_latest_end_time 為 null（今天整天不能候補）或已無可選時段
+                        showAlertView = true
+                        showAlertViewMsg = "目前無可候補的時段"
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                            withAnimation {
+                                showAlertView = false
+                            }
+                        }
+                    } else {
+                        optionData = options
+                        isWaitNowBottomSheet = true
+                    }
+                }else{
+                    showAlertView = true
+                    showAlertViewMsg = waitNowEndDateResult.message
+                    // 1.5秒後自動關閉
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        withAnimation {
+                            showAlertView = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    fileprivate func waitlistJoin(endTime: String) {
+        Task {
+            // <-----加入候補----->
+            
+            let now = Date()
+            let formatter = DateFormatter()
+            formatter.dateFormat = "yyyy-MM-dd"
+            
+            let formatterStartTime = DateFormatter()
+            formatterStartTime.dateFormat = "HH:mm"
+            
+            let waitlistJoinResult = await rModel.fetchWaitlistJoin(aSpaceID: spaceDetail?.space_id ?? 0, aDate: formatter.string(from: now), aStartTime: formatterStartTime.string(from: now), aEndTime: endTime)
+            if waitlistJoinResult.isLogout {
+                // true -> Refresh Token 過期 -> 重新登入
+                let aRtoken = authManager.getRefreshToken() ?? ""
+                let aEmail = authManager.getUserName() ?? ""
+                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                showAlertView = true
+                showAlertViewMsg = waitlistJoinResult.message
+                // 1.5秒後自動關閉
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    withAnimation {
+                        showAlertView = false
+                        session.logout()
+                    }
+                }
+            }else{
+                if waitlistJoinResult.isSuccess == true {
+                    showAlertView = true
+                    showAlertViewMsg = waitlistJoinResult.waitlistJoinData?.message ?? ""
+                    // 1.5秒後自動關閉，再透過候補查詢取得完整資料後進候補隊伍頁
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        withAnimation {
+                            showAlertView = false
+                        }
+                        waitlistDetail(isAfterJoin: true)
+                    }
+                }else{
+                    showAlertView = true
+                    showAlertViewMsg = waitlistJoinResult.message
+                    // 1.5秒後自動關閉
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        withAnimation {
+                            showAlertView = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    //候補查詢
+    // isAfterJoin = true：剛加入候補後呼叫，查無候補時只提示，不再重新開啟加入候補流程
+    fileprivate func waitlistDetail(isAfterJoin: Bool = false) {
+        Task {
+            let waitlistDetailResult = await rModel.fetchWaitlistDetail(aSpaceID: spaceDetail?.space_id ?? 0)
+            if waitlistDetailResult.isLogout {
+                // true -> Refresh Token 過期 -> 重新登入
+                let aRtoken = authManager.getRefreshToken() ?? ""
+                let aEmail = authManager.getUserName() ?? ""
+                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                showAlertView = true
+                showAlertViewMsg = waitlistDetailResult.message
+                // 1.5秒後自動關閉
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    withAnimation {
+                        showAlertView = false
+                        session.logout()
+                    }
+                }
+            }else{
+                if waitlistDetailResult.isSuccess == true {
+                    // 判斷依據是 waitlist（沒候補時後端回 null）；space_waitlist 不論有無候補都會有值
+                    if let waitlist = waitlistDetailResult.waitlistDetailData?.waitlist {
+                        // 有候補 → 直接進候補隊伍頁
+                        waitlistData = waitlist
+                        goNextWaitingListPage = true
+                    } else if isAfterJoin {
+                        // 剛加入卻查無候補（理論上不會發生）→ 只提示
+                        showAlertView = true
+                        showAlertViewMsg = "查無候補資料，請稍後再試"
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                            withAnimation {
+                                showAlertView = false
+                            }
+                        }
+                    } else {
+                        // 沒有候補 → 走加入候補流程
+                        fetchWaitNowEndTimeData()
+                    }
+
+                    
+                }else{
+                    showAlertView = true
+                    showAlertViewMsg = waitlistDetailResult.message
                     // 1.5秒後自動關閉
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                         withAnimation {

@@ -835,6 +835,27 @@ struct NetworkController {
         }
     }
     
+    func myReservationList(accessToken:String, email:String, spaceID:Int) async throws -> EvReservationList {
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.setValue(accessToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = formBody(["d": "charging-reservation", "m": "my-list", "email": email, "space-id": spaceID])
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvReservationList.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+    }
+    
     //可用日期
     
     func availableDates(accessToken:String, email:String, spaceID:Int) async throws -> EvAvailableDates {
@@ -1049,4 +1070,81 @@ struct NetworkController {
     }
     
     
+    //MARK: - 候補
+    
+    //加入候補
+    
+    func waitlistJoin(accessToken:String, email:String, spaceID:Int, date:String, startTime:String, endTime:String) async throws -> EvWaitlistJoin {
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.setValue(accessToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = formBody(["d": "charging-reservation", "m": "waitlist-join", "email": email, "space-id": spaceID, "date": date, "start-time": startTime, "end-time": endTime])
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvWaitlistJoin.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            print("=====\(error.localizedDescription)")
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+    }
+    
+    
+    //候補查詢
+    
+    func waitlistDetail(accessToken:String, email:String, spaceID:Int) async throws -> EvWaitlistDetail {
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.setValue(accessToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = formBody(["d": "charging-reservation", "m": "waitlist-detail", "email": email, "space-id":spaceID])
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvWaitlistDetail.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            print("=====\(error.localizedDescription)")
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+    }
+    
+    //取消候補
+    
+    func waitlistCancel(accessToken:String, email:String, waitlistId:Int) async throws -> EvWaitlistCancel {
+        let langCode = "zh-Hant"
+        var request = createBaseRequest()
+        request.httpMethod = "POST"
+        request.setValue(langCode, forHTTPHeaderField: "Accept-Language")
+        request.setValue(accessToken, forHTTPHeaderField: "Authorization")
+        request.httpBody = formBody(["d": "charging-reservation", "m": "waitlist-cancel", "email": email, "waitlist-id": waitlistId])
+        do {
+            let (data, _) = try await session.data(for: request)
+            let parseData = try JSONDecoder().decode(EvWaitlistCancel.self, from: data)
+            
+            return parseData
+        }catch let error as DecodingError {
+            // 處理 JSON 錯誤
+            print("=====\(error.localizedDescription)")
+            throw NetworkError.decodingError("\("error_in_receiving_data_from_server".localized())\n解碼失敗: \(error.localizedDescription)")
+        } catch {
+            
+            // 處理網路錯誤
+            throw NetworkError.networkError(error)
+        }
+    }
 }

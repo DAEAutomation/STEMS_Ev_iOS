@@ -120,6 +120,9 @@ struct AvailableDatesData: Codable {
     var operating_start_min: Int?
     var operating_end_hour: Int?
     var operating_end_min: Int?
+    var waitlist_max_hours: Int?
+    var waitlist_latest_end: String?
+    var waitlist_latest_end_time: String?
     var error_code: Int?
 }
 
@@ -391,4 +394,98 @@ struct BlacklistCheckData: Codable {
 struct BlacklistCheckResult {
     let status: RequestResult
     let data: BlacklistCheckData?
+}
+
+//加入候補
+
+struct EvWaitlistJoin: Codable {
+    var result: Bool?
+    var message: String?
+    var data:WaitlistJoinData?
+}
+
+struct WaitlistJoinData: Codable {
+    var waitlist_id: Int?
+    var position: Int?
+    var ahead_count: Int?
+    var space_name: String?
+    var date: String?
+    var start_time: String?
+    var end_time: String?
+    var message: String?
+    var error_code: Int?
+}
+
+struct WaitlistJoinResult {
+    let status: RequestResult
+    let data: WaitlistJoinData?
+}
+
+//候補查詢
+
+struct EvWaitlistDetail: Codable {
+    var result: Bool?
+    var message: String?
+    var data:WaitlistDetailData?
+}
+
+struct WaitlistDetailData: Codable {
+    var waitlist: WaitlistData?
+    var space_waitlist: SpaceWaitlist?
+    var error_code: Int?
+}
+
+struct WaitlistData: Codable {
+    var waitlist_id: Int?
+    var space_id: Int?
+    var space_name: String?
+    var device_code: String?
+    var site_id: Int?
+    var site_name: String?
+    var date: String?
+    var start_time: String?
+    var end_time: String?
+    var position: Int?
+    var ahead_count: Int?
+    var status: Int?
+    var status_name: String?
+    var reservation_id: Int?
+    var notified_at: String?
+    var created_at: String?
+}
+
+struct SpaceWaitlist: Codable {
+    var space_id: Int?
+    var space_name: String?
+    var device_code: String?
+    var site_id: Int?
+    var site_name: String?
+    var allow_waiting_list: Int?
+    var waiting_count: Int?
+    var my_position: Int?
+}
+
+struct WaitlistDetailResult {
+    let status: RequestResult
+    let data: WaitlistDetailData?
+}
+
+
+//取消後補
+
+struct EvWaitlistCancel: Codable {
+    var result: Bool?
+    var message: String?
+    var data:WaitlistCancelData?
+}
+
+struct WaitlistCancelData: Codable {
+    var waitlist_id: Int?
+    var message: String?
+    var error_code: Int?
+}
+
+struct WaitlistCancelResult {
+    let status: RequestResult
+    let data: WaitlistCancelData?
 }
