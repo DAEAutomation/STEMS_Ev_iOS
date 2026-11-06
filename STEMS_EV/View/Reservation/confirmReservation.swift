@@ -382,7 +382,14 @@ struct ConfirmReservation: View {
         }
     }
     
-    //處理金額顯示 (四捨五入，但小於1時無需四捨五入直接小數點兩位顯示即可)
+    /// 將金額字串格式化為顯示用字串（en 地區格式，千分位 ","、小數點 "."）
+    ///
+    /// 捨入方式為 NumberFormatter 預設的 halfEven（銀行家捨入，剛好 .5 時取偶數）。
+    ///
+    /// - value >= 1：捨入到整數，帶千分位（52.5 → "52"、53.5 → "54"、1234.6 → "1,235"）
+    /// - 0 < value < 1：最多保留兩位小數，去除尾端 0（0.5 → "0.5"、0.125 → "0.12"、0.004 → "0"）
+    /// - value <= 0（含負數）：回傳 "0"
+    /// - 無法轉成數字：回傳 ""
     fileprivate func processAmount(valueString:String) -> String {
         guard let value = Double(valueString) else {
             return ""
