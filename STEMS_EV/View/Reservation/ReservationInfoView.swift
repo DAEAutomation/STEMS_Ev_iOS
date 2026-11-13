@@ -618,7 +618,7 @@ struct ReservationInfoView: View {
                     let endDate:String = instantChargeResult.instantChargeData?.end_datetime ?? ""
                     let encryptEndDate = EvAES.encryptText(value: endDate)
                     showAlertView = true
-                    showAlertViewMsg = "預約成功即將啟動電源"
+                    showAlertViewMsg = "送出成功即將啟動電源"
                     // 1.5秒後自動關閉
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                         withAnimation {
