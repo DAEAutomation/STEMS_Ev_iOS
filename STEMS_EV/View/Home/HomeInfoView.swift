@@ -40,6 +40,8 @@ struct HomeInfoView: View {
     @State private var currentSelectSpaceID: Int = 0
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
+    // 30 秒靜默刷新進行中，避免重疊
+    @State private var isSilentRefreshing = false
     // 點開車位清單時的背景更新進行中，避免連點重複打 API
     @State private var isRefreshingDeviceList = false
     // token 過期登出處理中，避免多支 API 同時過期時重複登出、重複跳 Alert
@@ -114,6 +116,7 @@ struct HomeInfoView: View {
 
     @EnvironmentObject var session: SessionManager
     @EnvironmentObject var reservationFlag: ReservationFlagStore
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
     private let authManager = AuthenticationManager.shared
     let showTabBar: (Bool) -> Void
@@ -1173,6 +1176,17 @@ struct HomeInfoView: View {
             //收到新車位的第一筆 MQTT 狀態（含失敗通知）就結束切換 loading
             .onChange(of: hModel.modeUpdateID) { _ in
                 stopSwitchingLoading()
+            }
+            // 30 秒靜默刷新預約 / 候補 / next-event
+            // 車位、畫面狀態、前景與否任一改變都會重新計時；切到其他 tab 時 HomeInfoView 被移除，Task 自動取消
+            .task(id: silentRefreshKey) {
+                await runSilentRefreshLoop()
+            }
+            // 回到前景先立即刷新一次
+            .onChange(of: scenePhase) { phase in
+                if phase == .active {
+                    Task { await silentRefresh() }
+                }
             }
             // 用 overlay 蓋在最上層
             .overlay {
@@ -3129,6 +3143,65 @@ struct HomeInfoView: View {
         persistSelectedDevice()
     }
 
+    // MARK: - 30 秒靜默刷新
+
+    fileprivate var silentRefreshKey: String {
+        "\(currentSelectDeviceCode)#\(executeMode)#\(scenePhase == .active)"
+    }
+
+    // 暫停條件：不在前景、沒有裝置、已進入其他頁、有 BottomSheet 開著
+    // isPresented 方式 push 的頁面不在 path 上，要個別列出
+    fileprivate var isSilentRefreshPaused: Bool {
+        if scenePhase != .active || !isHaveDevice { return true }
+        if !path.isEmpty || goNextReservationDetailPage || goNextWaitlistDetailPage
+            || goNextCreditPage || goNextBindingPage { return true }
+        return isShowingBottomSheet
+            || isPasswordPowerOnShowingBottomSheet || isPasswordPowerOffShowingBottomSheet
+            || isBiometricsPowerOnShowingBottomSheet || isBiometricsPowerOffShowingBottomSheet
+            || isChargingPowerOffShowingBottomSheet || isChargingBiometricsPowerOffShowingBottomSheet
+            || isChargingPowerOffShowingBottomSheetByReservation
+            || isChargingBiometricsPowerOffShowingBottomSheetByReservation
+    }
+
+    fileprivate func runSilentRefreshLoop() async {
+        while !Task.isCancelled {
+            try? await Task.sleep(nanoseconds: 30 * 1_000_000_000)
+            guard !Task.isCancelled else { return }
+            await silentRefresh()
+        }
+    }
+
+    // 依畫面狀態刷新有顯示的卡片；不開 HUD、依序執行、失敗不提示保留舊值、token 過期才處理
+    //   未供電：我的預約、候補
+    //   充電中 / 等待充電：next-event、我的預約、候補
+    fileprivate func silentRefresh() async {
+        guard !isSilentRefreshing, !isSilentRefreshPaused else { return }
+        let includeNextEvent: Bool
+        switch DeviceMode(rawValue: executeMode) {
+        case .standby:
+            includeNextEvent = false
+        case .charging, .wait_charging:
+            includeNextEvent = true
+        default:
+            return
+        }
+        isSilentRefreshing = true
+        defer { isSilentRefreshing = false }
+
+        if includeNextEvent, case .logout(let message) = await loadNextEvent(showHUD: false) {
+            handleSessionExpired(message: message)
+            return
+        }
+        if case .logout(let message) = await loadReservationList(showHUD: false) {
+            handleSessionExpired(message: message)
+            return
+        }
+        if case .logout(let message) = await loadWaitlistDetail(showHUD: false) {
+            handleSessionExpired(message: message)
+            return
+        }
+    }
+
     // 點開車位清單時背景抓最新清單（不開 HUD、失敗不提示，沿用舊清單）
     fileprivate func refreshDeviceList() {
         guard !isRefreshingDeviceList else { return }
@@ -3216,9 +3289,9 @@ struct HomeInfoView: View {
     }
 
     // 我的預約（依 space_id）
-    fileprivate func loadReservationList() async -> HomeFetchOutcome {
+    fileprivate func loadReservationList(showHUD: Bool = true) async -> HomeFetchOutcome {
         let spaceID = currentSelectSpaceID
-        let result = await rModel.fetchMyReservationList(aSpaceID: spaceID)
+        let result = await rModel.fetchMyReservationList(aSpaceID: spaceID, showHUD: showHUD)
         if result.isLogout { return .logout(result.message) }
         guard spaceID == currentSelectSpaceID else { return .discarded }
         guard result.isSuccess else { return .failed(result.message) }
@@ -3227,9 +3300,9 @@ struct HomeInfoView: View {
     }
 
     // next-event（依 device_code），用 no_show_deadline 做未到場倒數、充電結束時間
-    fileprivate func loadNextEvent() async -> HomeFetchOutcome {
+    fileprivate func loadNextEvent(showHUD: Bool = true) async -> HomeFetchOutcome {
         let deviceCode = currentSelectDeviceCode
-        let result = await rModel.fetchNextEvent(aDeviceCode: deviceCode)
+        let result = await rModel.fetchNextEvent(aDeviceCode: deviceCode, showHUD: showHUD)
         if result.isLogout { return .logout(result.message) }
         guard deviceCode == currentSelectDeviceCode else { return .discarded }
         guard result.isSuccess else { return .failed(result.message) }
@@ -3239,9 +3312,9 @@ struct HomeInfoView: View {
 
     // 候補（依 space_id）
     // 判斷依據是 waitlist（沒候補時後端回 null）；space_waitlist 不論有無候補都會有值
-    fileprivate func loadWaitlistDetail() async -> HomeFetchOutcome {
+    fileprivate func loadWaitlistDetail(showHUD: Bool = true) async -> HomeFetchOutcome {
         let spaceID = currentSelectSpaceID
-        let result = await rModel.fetchWaitlistDetail(aSpaceID: spaceID)
+        let result = await rModel.fetchWaitlistDetail(aSpaceID: spaceID, showHUD: showHUD)
         if result.isLogout { return .logout(result.message) }
         guard spaceID == currentSelectSpaceID else { return .discarded }
         guard result.isSuccess else { return .failed(result.message) }
