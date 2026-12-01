@@ -92,6 +92,8 @@ struct HomeInfoView: View {
     
     @State private var goNextWaitlistDetailPage = false
     @State private var waitlistData: WaitlistData? = nil
+    // 點進候補詳細頁時鎖定的那一筆；waitlistData 之後被刷新（甚至變 nil）也不影響已開啟的詳細頁
+    @State private var selectedWaitlistData: WaitlistData? = nil
 
     // 取消預約用的 reservation_id：只認目前車位的資料，避免切換車位後舊請求晚回、取消到別台的預約
     // 不符時回 0，與原本 nextReservation 為 nil 時的行為一致（交由後端回錯誤）
@@ -276,7 +278,7 @@ struct HomeInfoView: View {
                 }
                 .navigationDestination(isPresented: $goNextWaitlistDetailPage) {
                     if goNextWaitlistDetailPage {
-                        WaitingListView(waitlistData: waitlistData ,dismissAction: {
+                        WaitingListView(waitlistData: selectedWaitlistData ,dismissAction: {
                             showTabBar(true) //顯示TabBar
                         })
                     }
@@ -1435,6 +1437,7 @@ struct HomeInfoView: View {
                             .contentShape(RoundedRectangle(cornerRadius: 20))
                             .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                             .onTapGesture {
+                                selectedWaitlistData = waitlistData
                                 goNextWaitlistDetailPage = true
                                 showTabBar(false)
                             }
@@ -1667,6 +1670,7 @@ struct HomeInfoView: View {
                             .contentShape(RoundedRectangle(cornerRadius: 20))
                             .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                             .onTapGesture {
+                                selectedWaitlistData = waitlistData
                                 goNextWaitlistDetailPage = true
                                 showTabBar(false)
                             }
@@ -2369,6 +2373,7 @@ struct HomeInfoView: View {
                             .contentShape(RoundedRectangle(cornerRadius: 20))
                             .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                             .onTapGesture {
+                                selectedWaitlistData = waitlistData
                                 goNextWaitlistDetailPage = true
                                 showTabBar(false)
                             }
@@ -3176,6 +3181,8 @@ struct HomeInfoView: View {
     //   充電中 / 等待充電：next-event、我的預約、候補
     fileprivate func silentRefresh() async {
         guard !isSilentRefreshing, !isSilentRefreshPaused else { return }
+        // 預約 / 候補卡片只在有開預約功能時顯示
+        guard hModel.reservationEnabled == "1" else { return }
         let includeNextEvent: Bool
         switch DeviceMode(rawValue: executeMode) {
         case .standby:
@@ -3226,6 +3233,11 @@ struct HomeInfoView: View {
     fileprivate func applyLatestDevices(_ chargers: [MultipleChargerData]) {
         devices = chargers
         reservationFlag.isEnabled = chargers.contains { $0.reservation_enabled == true }
+
+        // 目前車位已不在清單（被移除或清單為空）時會關清單、切車位或切畫面，
+        // 只在清單還開著時做；使用者已關閉清單（可能已進入其他頁）就先不動，留到下次點開清單或 onAppear 處理
+        let isCurrentDeviceRemoved = !chargers.contains { $0.device_code == currentSelectDeviceCode }
+        if isCurrentDeviceRemoved && !isShowingBottomSheet { return }
 
         // 清單為空 → 切到無裝置畫面
         guard let first = chargers.first else {

@@ -844,6 +844,7 @@ class ReservationViewModel: ObservableObject {
     
     //MARK: - 取得預約資訊（下一筆／進行中的預約）
     
+    @MainActor
     func fetchNextEvent(aDeviceCode:String, showHUD: Bool = true) async -> (isSuccess: Bool, message: String, isLogout: Bool, nextEventData: NextEventData?) {
         let rToken:String = authManager.getRefreshToken() ?? ""
         // 檢查必要的認證資訊
