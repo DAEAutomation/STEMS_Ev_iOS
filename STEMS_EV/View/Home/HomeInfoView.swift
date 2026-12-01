@@ -40,10 +40,18 @@ struct HomeInfoView: View {
     @State private var currentSelectSpaceID: Int = 0
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
+    // 30 秒靜默刷新進行中，避免重疊
+    @State private var isSilentRefreshing = false
+    // 點開車位清單時的背景更新進行中，避免連點重複打 API
+    @State private var isRefreshingDeviceList = false
+    // token 過期登出處理中，避免多支 API 同時過期時重複登出、重複跳 Alert
+    @State private var isHandlingSessionExpired = false
     @State private var showChargerFinishAlertView: Bool = false
     
     @State private var reservationList:[ReservationListDetail] = []
     @State private var goNextReservationDetailPage = false
+    // 點進預約詳細頁時鎖定的那一筆；reservationList 之後被刷新（甚至變空）也不影響已開啟的詳細頁
+    @State private var selectedReservationDetail: ReservationListDetail? = nil
     @State private var path: [reservationPage] = []
     @State private var groupedSpaces: [GroupedSpace] = []
 
@@ -84,6 +92,16 @@ struct HomeInfoView: View {
     
     @State private var goNextWaitlistDetailPage = false
     @State private var waitlistData: WaitlistData? = nil
+    // 點進候補詳細頁時鎖定的那一筆；waitlistData 之後被刷新（甚至變 nil）也不影響已開啟的詳細頁
+    @State private var selectedWaitlistData: WaitlistData? = nil
+
+    // 取消預約用的 reservation_id：只認目前車位的資料，避免切換車位後舊請求晚回、取消到別台的預約
+    // 不符時回 0，與原本 nextReservation 為 nil 時的行為一致（交由後端回錯誤）
+    private var currentNextReservationId: Int {
+        guard let reservation = nextReservation,
+              reservation.device_code == currentSelectDeviceCode else { return 0 }
+        return reservation.reservation_id ?? 0
+    }
 
     // 未到場倒數的截止時間：直接用後端的 no_show_deadline，例如 "2026-09-30 22:15:00"
     // 由資料算出，離開頁面再回來也不會重新計時
@@ -100,6 +118,7 @@ struct HomeInfoView: View {
 
     @EnvironmentObject var session: SessionManager
     @EnvironmentObject var reservationFlag: ReservationFlagStore
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
     private let authManager = AuthenticationManager.shared
     let showTabBar: (Bool) -> Void
@@ -199,6 +218,8 @@ struct HomeInfoView: View {
                                 .onTapGesture {
                                     showTabBar(false)
                                     isShowingBottomSheet = true
+                                    // 先用目前的清單開啟，背景抓最新清單後再更新
+                                    refreshDeviceList()
                                     
                                 }
                                 Spacer()
@@ -249,15 +270,15 @@ struct HomeInfoView: View {
                     })
                 }
                 .navigationDestination(isPresented: $goNextReservationDetailPage) {
-                    if goNextReservationDetailPage {
-                        ReservationDetailView(detail: reservationList[0] ,dismissAction: {
+                    if goNextReservationDetailPage, let detail = selectedReservationDetail {
+                        ReservationDetailView(detail: detail ,dismissAction: {
                             showTabBar(true) //顯示TabBar
                         })
                     }
                 }
                 .navigationDestination(isPresented: $goNextWaitlistDetailPage) {
                     if goNextWaitlistDetailPage {
-                        WaitingListView(waitlistData: waitlistData ,dismissAction: {
+                        WaitingListView(waitlistData: selectedWaitlistData ,dismissAction: {
                             showTabBar(true) //顯示TabBar
                         })
                     }
@@ -282,38 +303,15 @@ struct HomeInfoView: View {
                 //選擇綁定裝置
                 BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(BindDeviceListBottomSheet(devices: devices,title: "MyParkingSpace".localized(),currentSelectDeviceCode: currentSelectDeviceCode, didSelect: { deviceCode,chargerName,macAddress,spaceID  in
                     
-                    let oldSelectDeviceCode = currentSelectDeviceCode
                     isShowingBottomSheet = false
                     showTabBar(true)
                     //選到同一台，不用重新載入
-                    guard deviceCode != oldSelectDeviceCode else { return }
+                    guard deviceCode != currentSelectDeviceCode else { return }
                     
                     startSwitchingLoading()
-                    //新選擇
-                    currentSelectDeviceCode = deviceCode
-                    currentSelectChargerName = chargerName
-                    currentSelectMacAddress = macAddress
-                    currentSelectSpaceID = spaceID
                     UserDefaults.EvInfo.save(value: true, forKey: .E11)
-  
-                    let encryptDeviceCode = EvAES.encryptText(value: currentSelectDeviceCode)
-                    let encryptMacAddress = EvAES.encryptText(value: currentSelectMacAddress)
-                    let encryptChargerName = EvAES.encryptText(value: currentSelectChargerName)
-                    UserDefaults.EvInfo.save(value: encryptMacAddress, forKey: .E7)
-                    UserDefaults.EvInfo.save(value: encryptChargerName, forKey: .E12)
-                    UserDefaults.EvInfo.save(value: encryptDeviceCode, forKey: .E8)
-                    UserDefaults.EvInfo.save(value: currentSelectSpaceID, forKey: .E17)
-                    hModel.mqttChangeSubscription(macAddress: currentSelectMacAddress, newDeviceCode: currentSelectDeviceCode, oldDeviceCode: oldSelectDeviceCode)
-                    fetchSpaceData(deviceCode: currentSelectDeviceCode)
-                    
-                    // 用量紀錄
-                    fetchSummaryHistory(deviceCode: currentSelectDeviceCode)
-                    fetchSpaceData(deviceCode: currentSelectDeviceCode)
-                    
-                    //預約資訊
-                    fetchReservationData()
-                    //候補資訊
-                    waitlistDetail()
+                    switchSelectedDevice(deviceCode: deviceCode, chargerName: chargerName, macAddress: macAddress, spaceID: spaceID)
+                    reloadSelectedDeviceData()
                     
                 })), onDismiss: {
                     showTabBar(true)
@@ -801,7 +799,7 @@ struct HomeInfoView: View {
                         if biometricsAuthenticationResult.isOK {
                             let authenticationResult = await sModel.pwAuthenticationByBiometrics()
                             if authenticationResult.isSuccess {
-                                let cancelResult = await rModel.fetchCancelReservation(aReservationId: nextReservation?.reservation_id ?? 0)
+                                let cancelResult = await rModel.fetchCancelReservation(aReservationId: currentNextReservationId)
                                 if cancelResult.isLogout {
                                     // true -> Refresh Token 過期 -> 重新登入
                                     let aRtoken = authManager.getRefreshToken() ?? ""
@@ -902,7 +900,7 @@ struct HomeInfoView: View {
                                 }
                             }else{
                                 if result.isSuccess {
-                                    let cancelResult = await rModel.fetchCancelReservation(aReservationId: nextReservation?.reservation_id ?? 0)
+                                    let cancelResult = await rModel.fetchCancelReservation(aReservationId: currentNextReservationId)
                                     if cancelResult.isLogout {
                                         // true -> Refresh Token 過期 -> 重新登入
                                         let aRtoken = authManager.getRefreshToken() ?? ""
@@ -1032,25 +1030,18 @@ struct HomeInfoView: View {
                                         currentSelectMacAddress = decryptMacAddress
                                         currentSelectSpaceID = spaceID
                                     } else {
-                                        // 沒有吻合
-                                        currentSelectDeviceCode = devices[0].device_code ?? ""
-                                        currentSelectChargerName = devices[0].charger_name ?? ""
-                                        currentSelectMacAddress = devices[0].mac_address ?? ""
-                                        currentSelectSpaceID = devices[0].space_id ?? 0
-                                        hModel.mqttChangeSubscription(macAddress: currentSelectMacAddress, newDeviceCode: currentSelectDeviceCode, oldDeviceCode: decryptDeviceCode)
+                                        // 沒有吻合 → 改選第一台
+                                        switchSelectedDevice(deviceCode: devices[0].device_code ?? "",
+                                                             chargerName: devices[0].charger_name ?? "",
+                                                             macAddress: devices[0].mac_address ?? "",
+                                                             spaceID: devices[0].space_id ?? 0)
                                     }
                                 }
                                 print("c_deviceCode = \(currentSelectDeviceCode)")
                                 print("c_ChargerName = \(currentSelectChargerName)")
                                 print("c_MacAddress = \(currentSelectMacAddress)")
                                 print("c_SpaceID = \(currentSelectSpaceID)")
-                                let encryptDeviceCode = EvAES.encryptText(value: currentSelectDeviceCode)
-                                let encryptMacAddress = EvAES.encryptText(value: currentSelectMacAddress)
-                                let encryptChargerName = EvAES.encryptText(value: currentSelectChargerName)
-                                UserDefaults.EvInfo.save(value: encryptMacAddress, forKey: .E7)
-                                UserDefaults.EvInfo.save(value: encryptDeviceCode, forKey: .E8)
-                                UserDefaults.EvInfo.save(value: encryptChargerName, forKey: .E12)
-                                UserDefaults.EvInfo.save(value: currentSelectSpaceID, forKey: .E17)
+                                persistSelectedDevice()
                                 hModel.mqttConnect()
                                 MqttManager.shared.onSuccessReceiveMqttMsg = {
                                     currentStartChagerTime = hModel.chagerStartTimeStr
@@ -1067,14 +1058,8 @@ struct HomeInfoView: View {
                                     }
                                 }
                                 
-                                // 用量紀錄
-                                fetchSummaryHistory(deviceCode: currentSelectDeviceCode)
-                                fetchSpaceData(deviceCode: currentSelectDeviceCode)
-                                
-                                //預約資訊
-                                fetchReservationData()
-                                //候補資訊
-                                waitlistDetail()
+                                // 用量紀錄、車位、預約、候補
+                                reloadSelectedDeviceData()
                                 
                             }else{
                                 isScroll = true
@@ -1193,6 +1178,17 @@ struct HomeInfoView: View {
             //收到新車位的第一筆 MQTT 狀態（含失敗通知）就結束切換 loading
             .onChange(of: hModel.modeUpdateID) { _ in
                 stopSwitchingLoading()
+            }
+            // 30 秒靜默刷新預約 / 候補 / next-event
+            // 車位、畫面狀態、前景與否任一改變都會重新計時；切到其他 tab 時 HomeInfoView 被移除，Task 自動取消
+            .task(id: silentRefreshKey) {
+                await runSilentRefreshLoop()
+            }
+            // 回到前景先立即刷新一次
+            .onChange(of: scenePhase) { phase in
+                if phase == .active {
+                    Task { await silentRefresh() }
+                }
             }
             // 用 overlay 蓋在最上層
             .overlay {
@@ -1441,6 +1437,7 @@ struct HomeInfoView: View {
                             .contentShape(RoundedRectangle(cornerRadius: 20))
                             .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                             .onTapGesture {
+                                selectedWaitlistData = waitlistData
                                 goNextWaitlistDetailPage = true
                                 showTabBar(false)
                             }
@@ -1492,6 +1489,7 @@ struct HomeInfoView: View {
                                 }
                                 .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                                 .onTapGesture {
+                                    selectedReservationDetail = reservationList.first
                                     goNextReservationDetailPage = true
                                     showTabBar(false)
                                 }
@@ -1672,6 +1670,7 @@ struct HomeInfoView: View {
                             .contentShape(RoundedRectangle(cornerRadius: 20))
                             .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                             .onTapGesture {
+                                selectedWaitlistData = waitlistData
                                 goNextWaitlistDetailPage = true
                                 showTabBar(false)
                             }
@@ -1723,6 +1722,7 @@ struct HomeInfoView: View {
                                 }
                                 .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                                 .onTapGesture {
+                                    selectedReservationDetail = reservationList.first
                                     goNextReservationDetailPage = true
                                     showTabBar(false)
                                 }
@@ -2373,6 +2373,7 @@ struct HomeInfoView: View {
                             .contentShape(RoundedRectangle(cornerRadius: 20))
                             .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                             .onTapGesture {
+                                selectedWaitlistData = waitlistData
                                 goNextWaitlistDetailPage = true
                                 showTabBar(false)
                             }
@@ -2424,6 +2425,7 @@ struct HomeInfoView: View {
                                 }
                                 .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                                 .onTapGesture {
+                                    selectedReservationDetail = reservationList.first
                                     goNextReservationDetailPage = true
                                     showTabBar(false)
                                 }
@@ -3123,39 +3125,266 @@ struct HomeInfoView: View {
     
     //MARK: - Assistant Methods
     
-    fileprivate func fetchReservationData() {
+    // MARK: - 選擇車位
+
+    // 把目前的 currentSelect* 寫入 UserDefaults
+    // .E7 / .E8 是全 app 共用的 mac / device key（MqttManager 直接讀取），必須一起寫
+    fileprivate func persistSelectedDevice() {
+        UserDefaults.EvInfo.save(value: EvAES.encryptText(value: currentSelectMacAddress), forKey: .E7)
+        UserDefaults.EvInfo.save(value: EvAES.encryptText(value: currentSelectDeviceCode), forKey: .E8)
+        UserDefaults.EvInfo.save(value: EvAES.encryptText(value: currentSelectChargerName), forKey: .E12)
+        UserDefaults.EvInfo.save(value: currentSelectSpaceID, forKey: .E17)
+    }
+
+    // 切換到另一個車位：改 MQTT 訂閱 → 更新目前選擇 → 寫入 UserDefaults
+    // changeSubscription 會讀 .E7 當作「舊 mac」取消訂閱，所以必須在寫入新的 .E7 之前呼叫
+    fileprivate func switchSelectedDevice(deviceCode: String, chargerName: String, macAddress: String, spaceID: Int) {
+        let oldDeviceCode = EvAES.decryptText(value: UserDefaults.EvInfo.string(forKey: .E8) ?? "")
+        hModel.mqttChangeSubscription(macAddress: macAddress, newDeviceCode: deviceCode, oldDeviceCode: oldDeviceCode)
+        currentSelectDeviceCode = deviceCode
+        currentSelectChargerName = chargerName
+        currentSelectMacAddress = macAddress
+        currentSelectSpaceID = spaceID
+        persistSelectedDevice()
+    }
+
+    // MARK: - 30 秒靜默刷新
+
+    fileprivate var silentRefreshKey: String {
+        "\(currentSelectDeviceCode)#\(executeMode)#\(scenePhase == .active)"
+    }
+
+    // 暫停條件：不在前景、沒有裝置、已進入其他頁、有 BottomSheet 開著
+    // isPresented 方式 push 的頁面不在 path 上，要個別列出
+    fileprivate var isSilentRefreshPaused: Bool {
+        if scenePhase != .active || !isHaveDevice { return true }
+        if !path.isEmpty || goNextReservationDetailPage || goNextWaitlistDetailPage
+            || goNextCreditPage || goNextBindingPage { return true }
+        return isShowingBottomSheet
+            || isPasswordPowerOnShowingBottomSheet || isPasswordPowerOffShowingBottomSheet
+            || isBiometricsPowerOnShowingBottomSheet || isBiometricsPowerOffShowingBottomSheet
+            || isChargingPowerOffShowingBottomSheet || isChargingBiometricsPowerOffShowingBottomSheet
+            || isChargingPowerOffShowingBottomSheetByReservation
+            || isChargingBiometricsPowerOffShowingBottomSheetByReservation
+    }
+
+    fileprivate func runSilentRefreshLoop() async {
+        while !Task.isCancelled {
+            try? await Task.sleep(nanoseconds: 30 * 1_000_000_000)
+            guard !Task.isCancelled else { return }
+            await silentRefresh()
+        }
+    }
+
+    // 依畫面狀態刷新有顯示的卡片；不開 HUD、依序執行、失敗不提示保留舊值、token 過期才處理
+    //   未供電：我的預約、候補
+    //   充電中 / 等待充電：next-event、我的預約、候補
+    fileprivate func silentRefresh() async {
+        guard !isSilentRefreshing, !isSilentRefreshPaused else { return }
+        // 預約 / 候補卡片只在有開預約功能時顯示
+        guard hModel.reservationEnabled == "1" else { return }
+        let includeNextEvent: Bool
+        switch DeviceMode(rawValue: executeMode) {
+        case .standby:
+            includeNextEvent = false
+        case .charging, .wait_charging:
+            includeNextEvent = true
+        default:
+            return
+        }
+        isSilentRefreshing = true
+        defer { isSilentRefreshing = false }
+
+        if includeNextEvent, case .logout(let message) = await loadNextEvent(showHUD: false) {
+            handleSessionExpired(message: message)
+            return
+        }
+        if case .logout(let message) = await loadReservationList(showHUD: false) {
+            handleSessionExpired(message: message)
+            return
+        }
+        if case .logout(let message) = await loadWaitlistDetail(showHUD: false) {
+            handleSessionExpired(message: message)
+            return
+        }
+    }
+
+    // 點開車位清單時背景抓最新清單（不開 HUD、失敗不提示，沿用舊清單）
+    fileprivate func refreshDeviceList() {
+        guard !isRefreshingDeviceList else { return }
+        isRefreshingDeviceList = true
         Task {
-            // <-----我的預約----->
-            let result = await rModel.fetchMyReservationList(aSpaceID: currentSelectSpaceID)
+            let result = await dModel.fetchMultipleDevice(showHUD: false)
+            isRefreshingDeviceList = false
             if result.isLogout {
-                // true -> Refresh Token 過期 -> 重新登入
-                let aRtoken = authManager.getRefreshToken() ?? ""
-                let aEmail = authManager.getUserName() ?? ""
-                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
-                showAlertView = true
-                showAlertViewMsg = result.message
-                // 1.5秒後自動關閉
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                    withAnimation {
-                        showAlertView = false
-                        session.logout()
-                    }
+                handleSessionExpired(message: result.message)
+                return
+            }
+            if result.isSuccess {
+                applyLatestDevices(result.multipleDeviceData?.chargers ?? [])
+            } else if result.message == "使用者未綁定電表!" {
+                // 後端在沒有任何綁定裝置時回 result:false（同 onAppear 的暫時解法）
+                applyLatestDevices([])
+            }
+        }
+    }
+
+    // 套用最新的車位清單，並依目前選擇的車位是否還在做對應處理
+    fileprivate func applyLatestDevices(_ chargers: [MultipleChargerData]) {
+        devices = chargers
+        reservationFlag.isEnabled = chargers.contains { $0.reservation_enabled == true }
+
+        // 目前車位已不在清單（被移除或清單為空）時會關清單、切車位或切畫面，
+        // 只在清單還開著時做；使用者已關閉清單（可能已進入其他頁）就先不動，留到下次點開清單或 onAppear 處理
+        let isCurrentDeviceRemoved = !chargers.contains { $0.device_code == currentSelectDeviceCode }
+        if isCurrentDeviceRemoved && !isShowingBottomSheet { return }
+
+        // 清單為空 → 切到無裝置畫面
+        guard let first = chargers.first else {
+            isShowingBottomSheet = false
+            showTabBar(true)
+            hModel.mqttDisconnect()
+            isScroll = true
+            isHaveDevice = false
+            isLoading = false
+            UserDefaults.EvInfo.remove(forKey: .E8)
+            return
+        }
+
+        if let current = chargers.first(where: { $0.device_code == currentSelectDeviceCode }) {
+            // 仍存在 → 同步資料
+            let macAddress = current.mac_address ?? ""
+            let spaceID = current.space_id ?? 0
+            let chargerName = current.charger_name ?? ""
+            if macAddress != currentSelectMacAddress || spaceID != currentSelectSpaceID {
+                // MQTT topic 或預約/候補依據變了 → 重新訂閱並重抓
+                switchSelectedDevice(deviceCode: currentSelectDeviceCode, chargerName: chargerName, macAddress: macAddress, spaceID: spaceID)
+                reloadSelectedDeviceData()
+            } else if chargerName != currentSelectChargerName {
+                // 只有名稱變 → 更新標題
+                currentSelectChargerName = chargerName
+                persistSelectedDevice()
+            }
+        } else {
+            // 已被移除 → 自動切到第一台（A 方案），流程同手動選擇
+            isShowingBottomSheet = false
+            showTabBar(true)
+            startSwitchingLoading()
+            switchSelectedDevice(deviceCode: first.device_code ?? "",
+                                 chargerName: first.charger_name ?? "",
+                                 macAddress: first.mac_address ?? "",
+                                 spaceID: first.space_id ?? 0)
+            reloadSelectedDeviceData()
+        }
+    }
+
+    // 重抓目前車位的資料（用量紀錄、車位、預約、候補）
+    // next-event 由各狀態區塊的 onChange(of: currentSelectDeviceCode) 負責
+    fileprivate func reloadSelectedDeviceData() {
+        fetchSummaryHistory(deviceCode: currentSelectDeviceCode)
+        fetchSpaceData(deviceCode: currentSelectDeviceCode)
+        fetchReservationData()
+        waitlistDetail()
+    }
+
+    // MARK: - 預約 / 候補 / next-event
+    //
+    // 分兩層：
+    // - load*()：async，只負責打 API 與寫入資料，不跳 Alert，結果用 HomeFetchOutcome 回報（給之後的靜默刷新共用）
+    // - fetch*() / waitlistDetail()：原本的呼叫入口，行為不變（失敗跳 Alert、token 過期登出）
+
+    fileprivate enum HomeFetchOutcome {
+        case applied            // 成功並已寫入
+        case discarded          // 回來時已切換到別的車位，結果丟棄
+        case failed(String)     // API 失敗
+        case logout(String)     // Refresh Token 過期
+    }
+
+    // 我的預約（依 space_id）
+    fileprivate func loadReservationList(showHUD: Bool = true) async -> HomeFetchOutcome {
+        let spaceID = currentSelectSpaceID
+        let result = await rModel.fetchMyReservationList(aSpaceID: spaceID, showHUD: showHUD)
+        if result.isLogout { return .logout(result.message) }
+        guard spaceID == currentSelectSpaceID else { return .discarded }
+        guard result.isSuccess else { return .failed(result.message) }
+        reservationList = result.reservationListData?.reservations ?? []
+        return .applied
+    }
+
+    // next-event（依 device_code），用 no_show_deadline 做未到場倒數、充電結束時間
+    fileprivate func loadNextEvent(showHUD: Bool = true) async -> HomeFetchOutcome {
+        let deviceCode = currentSelectDeviceCode
+        let result = await rModel.fetchNextEvent(aDeviceCode: deviceCode, showHUD: showHUD)
+        if result.isLogout { return .logout(result.message) }
+        guard deviceCode == currentSelectDeviceCode else { return .discarded }
+        guard result.isSuccess else { return .failed(result.message) }
+        nextReservation = result.nextEventData?.next_reservation
+        return .applied
+    }
+
+    // 候補（依 space_id）
+    // 判斷依據是 waitlist（沒候補時後端回 null）；space_waitlist 不論有無候補都會有值
+    fileprivate func loadWaitlistDetail(showHUD: Bool = true) async -> HomeFetchOutcome {
+        let spaceID = currentSelectSpaceID
+        let result = await rModel.fetchWaitlistDetail(aSpaceID: spaceID, showHUD: showHUD)
+        if result.isLogout { return .logout(result.message) }
+        guard spaceID == currentSelectSpaceID else { return .discarded }
+        guard result.isSuccess else { return .failed(result.message) }
+        waitlistData = result.waitlistDetailData?.waitlist
+        return .applied
+    }
+
+    // 原本的入口：失敗跳 Alert
+    fileprivate func handleFetchOutcome(_ outcome: HomeFetchOutcome) {
+        switch outcome {
+        case .applied, .discarded:
+            break
+        case .failed(let message):
+            showAlertView = true
+            showAlertViewMsg = message
+            // 1.5秒後自動關閉
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                withAnimation {
+                    showAlertView = false
                 }
-            }else{
-                if result.isSuccess == true {
-                    reservationList = result.reservationListData?.reservations ?? []
-                }else{
-                    showAlertView = true
-                    showAlertViewMsg = result.message
-                    // 1.5秒後自動關閉
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                        withAnimation {
-                            showAlertView = false
-                        }
-                    }
+            }
+        case .logout(let message):
+            handleSessionExpired(message: message)
+        }
+    }
+
+    // Refresh Token 過期 → 登出；多支 API 同時過期時只處理一次
+    fileprivate func handleSessionExpired(message: String) {
+        guard !isHandlingSessionExpired else { return }
+        isHandlingSessionExpired = true
+        Task {
+            let aRtoken = authManager.getRefreshToken() ?? ""
+            let aEmail = authManager.getUserName() ?? ""
+            _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+            showAlertView = true
+            showAlertViewMsg = message
+            // 1.5秒後自動關閉
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                withAnimation {
+                    showAlertView = false
+                    session.logout()
+                    isHandlingSessionExpired = false
                 }
             }
         }
+    }
+
+    fileprivate func fetchReservationData() {
+        Task { handleFetchOutcome(await loadReservationList()) }
+    }
+
+    fileprivate func fetchNextEventData() {
+        Task { handleFetchOutcome(await loadNextEvent()) }
+    }
+
+    //候補查詢
+    fileprivate func waitlistDetail() {
+        Task { handleFetchOutcome(await loadWaitlistDetail()) }
     }
     
     fileprivate func fetchSpaceData(deviceCode: String) {
@@ -3242,85 +3471,6 @@ struct HomeInfoView: View {
                 }else{
                     showAlertView = true
                     showAlertViewMsg = summaryResult.message
-                    // 1.5秒後自動關閉
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                        withAnimation {
-                            showAlertView = false
-                        }
-                    }
-                }
-            }
-        }
-    }
-    
-    // 取得目前車位的預約資訊（next-event），用 no_show_deadline 做未到場倒數
-    fileprivate func fetchNextEventData() {
-        Task {
-            let result = await rModel.fetchNextEvent(aDeviceCode: currentSelectDeviceCode)
-            if result.isLogout {
-                // true -> Refresh Token 過期 -> 重新登入
-                let aRtoken = authManager.getRefreshToken() ?? ""
-                let aEmail = authManager.getUserName() ?? ""
-                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
-                showAlertView = true
-                showAlertViewMsg = result.message
-                // 1.5秒後自動關閉
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                    withAnimation {
-                        showAlertView = false
-                        session.logout()
-                    }
-                }
-            }else{
-                if result.isSuccess == true {
-                    nextReservation = result.nextEventData?.next_reservation
-                }else{
-                    showAlertView = true
-                    showAlertViewMsg = result.message
-                    // 1.5秒後自動關閉
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                        withAnimation {
-                            showAlertView = false
-                        }
-                    }
-                }
-            }
-        }
-    }
-    
-    //候補查詢
-    fileprivate func waitlistDetail() {
-        Task {
-            print("++++++++++++++\(currentSelectSpaceID)")
-            let waitlistDetailResult = await rModel.fetchWaitlistDetail(aSpaceID: currentSelectSpaceID)
-            if waitlistDetailResult.isLogout {
-                // true -> Refresh Token 過期 -> 重新登入
-                let aRtoken = authManager.getRefreshToken() ?? ""
-                let aEmail = authManager.getUserName() ?? ""
-                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
-                showAlertView = true
-                showAlertViewMsg = waitlistDetailResult.message
-                // 1.5秒後自動關閉
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                    withAnimation {
-                        showAlertView = false
-                        session.logout()
-                    }
-                }
-            }else{
-                if waitlistDetailResult.isSuccess == true {
-                    // 判斷依據是 waitlist（沒候補時後端回 null）；space_waitlist 不論有無候補都會有值
-                    if let waitlist = waitlistDetailResult.waitlistDetailData?.waitlist {
-                        // 有候補
-                        waitlistData = waitlist
-
-                    } else {
-                        // 沒有候補 → 走加入候補流程
-                        waitlistData = nil
-                    }
-                }else{
-                    showAlertView = true
-                    showAlertViewMsg = waitlistDetailResult.message
                     // 1.5秒後自動關閉
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                         withAnimation {

@@ -162,7 +162,7 @@ class ReservationViewModel: ObservableObject {
     }
     
     @MainActor
-    func fetchMyReservationList(aSpaceID:Int) async -> (isSuccess: Bool, message: String, isLogout: Bool, reservationListData: ReservationListData?) {
+    func fetchMyReservationList(aSpaceID:Int, showHUD: Bool = true) async -> (isSuccess: Bool, message: String, isLogout: Bool, reservationListData: ReservationListData?) {
         let rToken:String = authManager.getRefreshToken() ?? ""
         // 檢查必要的認證資訊
         guard let aToken = authManager.getAccessToken(),
@@ -170,8 +170,8 @@ class ReservationViewModel: ObservableObject {
             return (false, "請重新登入", true, nil)
         }
         
-        MBProgressHUD.showWait()
-        defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+        if showHUD { MBProgressHUD.showWait() }
+        defer { if showHUD { MBProgressHUD.clearHUD() } } // 確保函數結束時一定會執行
         print("email = \(aEmail)  -- token = \(aToken)")
         // 第一次嘗試請求
         let firstResult = await performMyReservationListRequest(accessToken: aToken, email: aEmail, spaceID: aSpaceID)
@@ -844,7 +844,8 @@ class ReservationViewModel: ObservableObject {
     
     //MARK: - 取得預約資訊（下一筆／進行中的預約）
     
-    func fetchNextEvent(aDeviceCode:String) async -> (isSuccess: Bool, message: String, isLogout: Bool, nextEventData: NextEventData?) {
+    @MainActor
+    func fetchNextEvent(aDeviceCode:String, showHUD: Bool = true) async -> (isSuccess: Bool, message: String, isLogout: Bool, nextEventData: NextEventData?) {
         let rToken:String = authManager.getRefreshToken() ?? ""
         // 檢查必要的認證資訊
         guard let aToken = authManager.getAccessToken(),
@@ -852,8 +853,8 @@ class ReservationViewModel: ObservableObject {
             return (false, "請重新登入", true, nil)
         }
         
-        MBProgressHUD.showWait()
-        defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+        if showHUD { MBProgressHUD.showWait() }
+        defer { if showHUD { MBProgressHUD.clearHUD() } } // 確保函數結束時一定會執行
         
         // 第一次嘗試請求
         let firstResult = await performNextEventRequest(accessToken: aToken, email: aEmail, deviceCode: aDeviceCode)
@@ -959,7 +960,7 @@ class ReservationViewModel: ObservableObject {
     
     //查我的候補（近 7 天起含未來，依日期、時刻排序；）
     @MainActor
-    func fetchWaitlistDetail(aSpaceID:Int) async -> (isSuccess: Bool, message: String, isLogout: Bool, waitlistDetailData: WaitlistDetailData?) {
+    func fetchWaitlistDetail(aSpaceID:Int, showHUD: Bool = true) async -> (isSuccess: Bool, message: String, isLogout: Bool, waitlistDetailData: WaitlistDetailData?) {
         let rToken:String = authManager.getRefreshToken() ?? ""
         // 檢查必要的認證資訊
         guard let aToken = authManager.getAccessToken(),
@@ -967,8 +968,8 @@ class ReservationViewModel: ObservableObject {
             return (false, "請重新登入", true, nil)
         }
         
-        MBProgressHUD.showWait()
-        defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+        if showHUD { MBProgressHUD.showWait() }
+        defer { if showHUD { MBProgressHUD.clearHUD() } } // 確保函數結束時一定會執行
         
         // 第一次嘗試請求
         let firstResult = await performWaitlistDetailRequest(accessToken: aToken, email: aEmail, spaceID: aSpaceID)

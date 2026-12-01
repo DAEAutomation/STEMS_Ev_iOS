@@ -79,7 +79,8 @@ class DeviceViewModel: ObservableObject {
     }
     
     @MainActor
-    func fetchMultipleDevice() async -> (isSuccess: Bool, message: String, isLogout: Bool, multipleDeviceData: EvMultipleDevice?) {
+    /// - Parameter showHUD: 是否顯示全螢幕 loading；背景更新時傳 false（clearHUD 會連其他進行中的 HUD 一起關掉）
+    func fetchMultipleDevice(showHUD: Bool = true) async -> (isSuccess: Bool, message: String, isLogout: Bool, multipleDeviceData: EvMultipleDevice?) {
         let rToken:String = authManager.getRefreshToken() ?? ""
         // 檢查必要的認證資訊
         guard let aToken = authManager.getAccessToken(),
@@ -87,8 +88,8 @@ class DeviceViewModel: ObservableObject {
             return (false, "請重新登入", true, nil)
         }
         
-        MBProgressHUD.showWait()
-        defer { MBProgressHUD.clearHUD() } // 確保函數結束時一定會執行
+        if showHUD { MBProgressHUD.showWait() }
+        defer { if showHUD { MBProgressHUD.clearHUD() } } // 確保函數結束時一定會執行
         print("～～～～Email = \(aEmail)   aToken = \(aToken)")
         // 第一次嘗試請求
         let firstResult = await performMultipleDeviceDataRequest(accessToken: aToken, email: aEmail)
