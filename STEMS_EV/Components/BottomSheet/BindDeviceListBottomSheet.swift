@@ -8,9 +8,10 @@
 import SwiftUI
 
 struct BindDeviceListBottomSheet: View {
-    @State var devices:[MultipleChargerData] = []
-    @State var title:String = ""
-    @State var currentSelectDeviceCode:String = ""
+    // 不用 @State：@State 只在第一次建立時採用傳入值，清單開著時父層更新 devices / 目前選擇不會反映
+    var devices:[MultipleChargerData] = []
+    var title:String = ""
+    var currentSelectDeviceCode:String = ""
     var didSelect: ((_ deviceCode:String,_ chargerName:String,_ macAddress:String,_ spaceID:Int) -> Void)
     var body: some View {
         VStack {

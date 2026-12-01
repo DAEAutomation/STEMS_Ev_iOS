@@ -40,6 +40,8 @@ struct HomeInfoView: View {
     @State private var currentSelectSpaceID: Int = 0
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
+    // 點開車位清單時的背景更新進行中，避免連點重複打 API
+    @State private var isRefreshingDeviceList = false
     // token 過期登出處理中，避免多支 API 同時過期時重複登出、重複跳 Alert
     @State private var isHandlingSessionExpired = false
     @State private var showChargerFinishAlertView: Bool = false
@@ -211,6 +213,8 @@ struct HomeInfoView: View {
                                 .onTapGesture {
                                     showTabBar(false)
                                     isShowingBottomSheet = true
+                                    // 先用目前的清單開啟，背景抓最新清單後再更新
+                                    refreshDeviceList()
                                     
                                 }
                                 Spacer()
@@ -3123,6 +3127,70 @@ struct HomeInfoView: View {
         currentSelectMacAddress = macAddress
         currentSelectSpaceID = spaceID
         persistSelectedDevice()
+    }
+
+    // 點開車位清單時背景抓最新清單（不開 HUD、失敗不提示，沿用舊清單）
+    fileprivate func refreshDeviceList() {
+        guard !isRefreshingDeviceList else { return }
+        isRefreshingDeviceList = true
+        Task {
+            let result = await dModel.fetchMultipleDevice(showHUD: false)
+            isRefreshingDeviceList = false
+            if result.isLogout {
+                handleSessionExpired(message: result.message)
+                return
+            }
+            if result.isSuccess {
+                applyLatestDevices(result.multipleDeviceData?.chargers ?? [])
+            } else if result.message == "使用者未綁定電表!" {
+                // 後端在沒有任何綁定裝置時回 result:false（同 onAppear 的暫時解法）
+                applyLatestDevices([])
+            }
+        }
+    }
+
+    // 套用最新的車位清單，並依目前選擇的車位是否還在做對應處理
+    fileprivate func applyLatestDevices(_ chargers: [MultipleChargerData]) {
+        devices = chargers
+        reservationFlag.isEnabled = chargers.contains { $0.reservation_enabled == true }
+
+        // 清單為空 → 切到無裝置畫面
+        guard let first = chargers.first else {
+            isShowingBottomSheet = false
+            showTabBar(true)
+            hModel.mqttDisconnect()
+            isScroll = true
+            isHaveDevice = false
+            isLoading = false
+            UserDefaults.EvInfo.remove(forKey: .E8)
+            return
+        }
+
+        if let current = chargers.first(where: { $0.device_code == currentSelectDeviceCode }) {
+            // 仍存在 → 同步資料
+            let macAddress = current.mac_address ?? ""
+            let spaceID = current.space_id ?? 0
+            let chargerName = current.charger_name ?? ""
+            if macAddress != currentSelectMacAddress || spaceID != currentSelectSpaceID {
+                // MQTT topic 或預約/候補依據變了 → 重新訂閱並重抓
+                switchSelectedDevice(deviceCode: currentSelectDeviceCode, chargerName: chargerName, macAddress: macAddress, spaceID: spaceID)
+                reloadSelectedDeviceData()
+            } else if chargerName != currentSelectChargerName {
+                // 只有名稱變 → 更新標題
+                currentSelectChargerName = chargerName
+                persistSelectedDevice()
+            }
+        } else {
+            // 已被移除 → 自動切到第一台（A 方案），流程同手動選擇
+            isShowingBottomSheet = false
+            showTabBar(true)
+            startSwitchingLoading()
+            switchSelectedDevice(deviceCode: first.device_code ?? "",
+                                 chargerName: first.charger_name ?? "",
+                                 macAddress: first.mac_address ?? "",
+                                 spaceID: first.space_id ?? 0)
+            reloadSelectedDeviceData()
+        }
     }
 
     // 重抓目前車位的資料（用量紀錄、車位、預約、候補）
