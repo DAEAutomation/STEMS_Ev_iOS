@@ -40,6 +40,8 @@ struct HomeInfoView: View {
     @State private var currentSelectSpaceID: Int = 0
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
+    // token 過期登出處理中，避免多支 API 同時過期時重複登出、重複跳 Alert
+    @State private var isHandlingSessionExpired = false
     @State private var showChargerFinishAlertView: Bool = false
     
     @State private var reservationList:[ReservationListDetail] = []
@@ -3132,39 +3134,104 @@ struct HomeInfoView: View {
         waitlistDetail()
     }
 
-    fileprivate func fetchReservationData() {
-        Task {
-            // <-----我的預約----->
-            let result = await rModel.fetchMyReservationList(aSpaceID: currentSelectSpaceID)
-            if result.isLogout {
-                // true -> Refresh Token 過期 -> 重新登入
-                let aRtoken = authManager.getRefreshToken() ?? ""
-                let aEmail = authManager.getUserName() ?? ""
-                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
-                showAlertView = true
-                showAlertViewMsg = result.message
-                // 1.5秒後自動關閉
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                    withAnimation {
-                        showAlertView = false
-                        session.logout()
-                    }
+    // MARK: - 預約 / 候補 / next-event
+    //
+    // 分兩層：
+    // - load*()：async，只負責打 API 與寫入資料，不跳 Alert，結果用 HomeFetchOutcome 回報（給之後的靜默刷新共用）
+    // - fetch*() / waitlistDetail()：原本的呼叫入口，行為不變（失敗跳 Alert、token 過期登出）
+
+    fileprivate enum HomeFetchOutcome {
+        case applied            // 成功並已寫入
+        case discarded          // 回來時已切換到別的車位，結果丟棄
+        case failed(String)     // API 失敗
+        case logout(String)     // Refresh Token 過期
+    }
+
+    // 我的預約（依 space_id）
+    fileprivate func loadReservationList() async -> HomeFetchOutcome {
+        let spaceID = currentSelectSpaceID
+        let result = await rModel.fetchMyReservationList(aSpaceID: spaceID)
+        if result.isLogout { return .logout(result.message) }
+        guard spaceID == currentSelectSpaceID else { return .discarded }
+        guard result.isSuccess else { return .failed(result.message) }
+        reservationList = result.reservationListData?.reservations ?? []
+        return .applied
+    }
+
+    // next-event（依 device_code），用 no_show_deadline 做未到場倒數、充電結束時間
+    fileprivate func loadNextEvent() async -> HomeFetchOutcome {
+        let deviceCode = currentSelectDeviceCode
+        let result = await rModel.fetchNextEvent(aDeviceCode: deviceCode)
+        if result.isLogout { return .logout(result.message) }
+        guard deviceCode == currentSelectDeviceCode else { return .discarded }
+        guard result.isSuccess else { return .failed(result.message) }
+        nextReservation = result.nextEventData?.next_reservation
+        return .applied
+    }
+
+    // 候補（依 space_id）
+    // 判斷依據是 waitlist（沒候補時後端回 null）；space_waitlist 不論有無候補都會有值
+    fileprivate func loadWaitlistDetail() async -> HomeFetchOutcome {
+        let spaceID = currentSelectSpaceID
+        let result = await rModel.fetchWaitlistDetail(aSpaceID: spaceID)
+        if result.isLogout { return .logout(result.message) }
+        guard spaceID == currentSelectSpaceID else { return .discarded }
+        guard result.isSuccess else { return .failed(result.message) }
+        waitlistData = result.waitlistDetailData?.waitlist
+        return .applied
+    }
+
+    // 原本的入口：失敗跳 Alert
+    fileprivate func handleFetchOutcome(_ outcome: HomeFetchOutcome) {
+        switch outcome {
+        case .applied, .discarded:
+            break
+        case .failed(let message):
+            showAlertView = true
+            showAlertViewMsg = message
+            // 1.5秒後自動關閉
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                withAnimation {
+                    showAlertView = false
                 }
-            }else{
-                if result.isSuccess == true {
-                    reservationList = result.reservationListData?.reservations ?? []
-                }else{
-                    showAlertView = true
-                    showAlertViewMsg = result.message
-                    // 1.5秒後自動關閉
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                        withAnimation {
-                            showAlertView = false
-                        }
-                    }
+            }
+        case .logout(let message):
+            handleSessionExpired(message: message)
+        }
+    }
+
+    // Refresh Token 過期 → 登出；多支 API 同時過期時只處理一次
+    fileprivate func handleSessionExpired(message: String) {
+        guard !isHandlingSessionExpired else { return }
+        isHandlingSessionExpired = true
+        Task {
+            let aRtoken = authManager.getRefreshToken() ?? ""
+            let aEmail = authManager.getUserName() ?? ""
+            _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+            showAlertView = true
+            showAlertViewMsg = message
+            // 1.5秒後自動關閉
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                withAnimation {
+                    showAlertView = false
+                    session.logout()
+                    isHandlingSessionExpired = false
                 }
             }
         }
+    }
+
+    fileprivate func fetchReservationData() {
+        Task { handleFetchOutcome(await loadReservationList()) }
+    }
+
+    fileprivate func fetchNextEventData() {
+        Task { handleFetchOutcome(await loadNextEvent()) }
+    }
+
+    //候補查詢
+    fileprivate func waitlistDetail() {
+        Task { handleFetchOutcome(await loadWaitlistDetail()) }
     }
     
     fileprivate func fetchSpaceData(deviceCode: String) {
@@ -3251,85 +3318,6 @@ struct HomeInfoView: View {
                 }else{
                     showAlertView = true
                     showAlertViewMsg = summaryResult.message
-                    // 1.5秒後自動關閉
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                        withAnimation {
-                            showAlertView = false
-                        }
-                    }
-                }
-            }
-        }
-    }
-    
-    // 取得目前車位的預約資訊（next-event），用 no_show_deadline 做未到場倒數
-    fileprivate func fetchNextEventData() {
-        Task {
-            let result = await rModel.fetchNextEvent(aDeviceCode: currentSelectDeviceCode)
-            if result.isLogout {
-                // true -> Refresh Token 過期 -> 重新登入
-                let aRtoken = authManager.getRefreshToken() ?? ""
-                let aEmail = authManager.getUserName() ?? ""
-                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
-                showAlertView = true
-                showAlertViewMsg = result.message
-                // 1.5秒後自動關閉
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                    withAnimation {
-                        showAlertView = false
-                        session.logout()
-                    }
-                }
-            }else{
-                if result.isSuccess == true {
-                    nextReservation = result.nextEventData?.next_reservation
-                }else{
-                    showAlertView = true
-                    showAlertViewMsg = result.message
-                    // 1.5秒後自動關閉
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                        withAnimation {
-                            showAlertView = false
-                        }
-                    }
-                }
-            }
-        }
-    }
-    
-    //候補查詢
-    fileprivate func waitlistDetail() {
-        Task {
-            print("++++++++++++++\(currentSelectSpaceID)")
-            let waitlistDetailResult = await rModel.fetchWaitlistDetail(aSpaceID: currentSelectSpaceID)
-            if waitlistDetailResult.isLogout {
-                // true -> Refresh Token 過期 -> 重新登入
-                let aRtoken = authManager.getRefreshToken() ?? ""
-                let aEmail = authManager.getUserName() ?? ""
-                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
-                showAlertView = true
-                showAlertViewMsg = waitlistDetailResult.message
-                // 1.5秒後自動關閉
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                    withAnimation {
-                        showAlertView = false
-                        session.logout()
-                    }
-                }
-            }else{
-                if waitlistDetailResult.isSuccess == true {
-                    // 判斷依據是 waitlist（沒候補時後端回 null）；space_waitlist 不論有無候補都會有值
-                    if let waitlist = waitlistDetailResult.waitlistDetailData?.waitlist {
-                        // 有候補
-                        waitlistData = waitlist
-
-                    } else {
-                        // 沒有候補 → 走加入候補流程
-                        waitlistData = nil
-                    }
-                }else{
-                    showAlertView = true
-                    showAlertViewMsg = waitlistDetailResult.message
                     // 1.5秒後自動關閉
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                         withAnimation {
