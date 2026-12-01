@@ -44,6 +44,8 @@ struct HomeInfoView: View {
     
     @State private var reservationList:[ReservationListDetail] = []
     @State private var goNextReservationDetailPage = false
+    // 點進預約詳細頁時鎖定的那一筆；reservationList 之後被刷新（甚至變空）也不影響已開啟的詳細頁
+    @State private var selectedReservationDetail: ReservationListDetail? = nil
     @State private var path: [reservationPage] = []
     @State private var groupedSpaces: [GroupedSpace] = []
 
@@ -84,6 +86,14 @@ struct HomeInfoView: View {
     
     @State private var goNextWaitlistDetailPage = false
     @State private var waitlistData: WaitlistData? = nil
+
+    // 取消預約用的 reservation_id：只認目前車位的資料，避免切換車位後舊請求晚回、取消到別台的預約
+    // 不符時回 0，與原本 nextReservation 為 nil 時的行為一致（交由後端回錯誤）
+    private var currentNextReservationId: Int {
+        guard let reservation = nextReservation,
+              reservation.device_code == currentSelectDeviceCode else { return 0 }
+        return reservation.reservation_id ?? 0
+    }
 
     // 未到場倒數的截止時間：直接用後端的 no_show_deadline，例如 "2026-09-30 22:15:00"
     // 由資料算出，離開頁面再回來也不會重新計時
@@ -249,8 +259,8 @@ struct HomeInfoView: View {
                     })
                 }
                 .navigationDestination(isPresented: $goNextReservationDetailPage) {
-                    if goNextReservationDetailPage {
-                        ReservationDetailView(detail: reservationList[0] ,dismissAction: {
+                    if goNextReservationDetailPage, let detail = selectedReservationDetail {
+                        ReservationDetailView(detail: detail ,dismissAction: {
                             showTabBar(true) //顯示TabBar
                         })
                     }
@@ -282,38 +292,15 @@ struct HomeInfoView: View {
                 //選擇綁定裝置
                 BottomSheet(isShowing: $isShowingBottomSheet, content: AnyView(BindDeviceListBottomSheet(devices: devices,title: "MyParkingSpace".localized(),currentSelectDeviceCode: currentSelectDeviceCode, didSelect: { deviceCode,chargerName,macAddress,spaceID  in
                     
-                    let oldSelectDeviceCode = currentSelectDeviceCode
                     isShowingBottomSheet = false
                     showTabBar(true)
                     //選到同一台，不用重新載入
-                    guard deviceCode != oldSelectDeviceCode else { return }
+                    guard deviceCode != currentSelectDeviceCode else { return }
                     
                     startSwitchingLoading()
-                    //新選擇
-                    currentSelectDeviceCode = deviceCode
-                    currentSelectChargerName = chargerName
-                    currentSelectMacAddress = macAddress
-                    currentSelectSpaceID = spaceID
                     UserDefaults.EvInfo.save(value: true, forKey: .E11)
-  
-                    let encryptDeviceCode = EvAES.encryptText(value: currentSelectDeviceCode)
-                    let encryptMacAddress = EvAES.encryptText(value: currentSelectMacAddress)
-                    let encryptChargerName = EvAES.encryptText(value: currentSelectChargerName)
-                    UserDefaults.EvInfo.save(value: encryptMacAddress, forKey: .E7)
-                    UserDefaults.EvInfo.save(value: encryptChargerName, forKey: .E12)
-                    UserDefaults.EvInfo.save(value: encryptDeviceCode, forKey: .E8)
-                    UserDefaults.EvInfo.save(value: currentSelectSpaceID, forKey: .E17)
-                    hModel.mqttChangeSubscription(macAddress: currentSelectMacAddress, newDeviceCode: currentSelectDeviceCode, oldDeviceCode: oldSelectDeviceCode)
-                    fetchSpaceData(deviceCode: currentSelectDeviceCode)
-                    
-                    // 用量紀錄
-                    fetchSummaryHistory(deviceCode: currentSelectDeviceCode)
-                    fetchSpaceData(deviceCode: currentSelectDeviceCode)
-                    
-                    //預約資訊
-                    fetchReservationData()
-                    //候補資訊
-                    waitlistDetail()
+                    switchSelectedDevice(deviceCode: deviceCode, chargerName: chargerName, macAddress: macAddress, spaceID: spaceID)
+                    reloadSelectedDeviceData()
                     
                 })), onDismiss: {
                     showTabBar(true)
@@ -801,7 +788,7 @@ struct HomeInfoView: View {
                         if biometricsAuthenticationResult.isOK {
                             let authenticationResult = await sModel.pwAuthenticationByBiometrics()
                             if authenticationResult.isSuccess {
-                                let cancelResult = await rModel.fetchCancelReservation(aReservationId: nextReservation?.reservation_id ?? 0)
+                                let cancelResult = await rModel.fetchCancelReservation(aReservationId: currentNextReservationId)
                                 if cancelResult.isLogout {
                                     // true -> Refresh Token 過期 -> 重新登入
                                     let aRtoken = authManager.getRefreshToken() ?? ""
@@ -902,7 +889,7 @@ struct HomeInfoView: View {
                                 }
                             }else{
                                 if result.isSuccess {
-                                    let cancelResult = await rModel.fetchCancelReservation(aReservationId: nextReservation?.reservation_id ?? 0)
+                                    let cancelResult = await rModel.fetchCancelReservation(aReservationId: currentNextReservationId)
                                     if cancelResult.isLogout {
                                         // true -> Refresh Token 過期 -> 重新登入
                                         let aRtoken = authManager.getRefreshToken() ?? ""
@@ -1032,25 +1019,18 @@ struct HomeInfoView: View {
                                         currentSelectMacAddress = decryptMacAddress
                                         currentSelectSpaceID = spaceID
                                     } else {
-                                        // 沒有吻合
-                                        currentSelectDeviceCode = devices[0].device_code ?? ""
-                                        currentSelectChargerName = devices[0].charger_name ?? ""
-                                        currentSelectMacAddress = devices[0].mac_address ?? ""
-                                        currentSelectSpaceID = devices[0].space_id ?? 0
-                                        hModel.mqttChangeSubscription(macAddress: currentSelectMacAddress, newDeviceCode: currentSelectDeviceCode, oldDeviceCode: decryptDeviceCode)
+                                        // 沒有吻合 → 改選第一台
+                                        switchSelectedDevice(deviceCode: devices[0].device_code ?? "",
+                                                             chargerName: devices[0].charger_name ?? "",
+                                                             macAddress: devices[0].mac_address ?? "",
+                                                             spaceID: devices[0].space_id ?? 0)
                                     }
                                 }
                                 print("c_deviceCode = \(currentSelectDeviceCode)")
                                 print("c_ChargerName = \(currentSelectChargerName)")
                                 print("c_MacAddress = \(currentSelectMacAddress)")
                                 print("c_SpaceID = \(currentSelectSpaceID)")
-                                let encryptDeviceCode = EvAES.encryptText(value: currentSelectDeviceCode)
-                                let encryptMacAddress = EvAES.encryptText(value: currentSelectMacAddress)
-                                let encryptChargerName = EvAES.encryptText(value: currentSelectChargerName)
-                                UserDefaults.EvInfo.save(value: encryptMacAddress, forKey: .E7)
-                                UserDefaults.EvInfo.save(value: encryptDeviceCode, forKey: .E8)
-                                UserDefaults.EvInfo.save(value: encryptChargerName, forKey: .E12)
-                                UserDefaults.EvInfo.save(value: currentSelectSpaceID, forKey: .E17)
+                                persistSelectedDevice()
                                 hModel.mqttConnect()
                                 MqttManager.shared.onSuccessReceiveMqttMsg = {
                                     currentStartChagerTime = hModel.chagerStartTimeStr
@@ -1067,14 +1047,8 @@ struct HomeInfoView: View {
                                     }
                                 }
                                 
-                                // 用量紀錄
-                                fetchSummaryHistory(deviceCode: currentSelectDeviceCode)
-                                fetchSpaceData(deviceCode: currentSelectDeviceCode)
-                                
-                                //預約資訊
-                                fetchReservationData()
-                                //候補資訊
-                                waitlistDetail()
+                                // 用量紀錄、車位、預約、候補
+                                reloadSelectedDeviceData()
                                 
                             }else{
                                 isScroll = true
@@ -1492,6 +1466,7 @@ struct HomeInfoView: View {
                                 }
                                 .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                                 .onTapGesture {
+                                    selectedReservationDetail = reservationList.first
                                     goNextReservationDetailPage = true
                                     showTabBar(false)
                                 }
@@ -1723,6 +1698,7 @@ struct HomeInfoView: View {
                                 }
                                 .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                                 .onTapGesture {
+                                    selectedReservationDetail = reservationList.first
                                     goNextReservationDetailPage = true
                                     showTabBar(false)
                                 }
@@ -2424,6 +2400,7 @@ struct HomeInfoView: View {
                                 }
                                 .padding(EdgeInsets(top: 0, leading: 12, bottom: 5, trailing: 12))
                                 .onTapGesture {
+                                    selectedReservationDetail = reservationList.first
                                     goNextReservationDetailPage = true
                                     showTabBar(false)
                                 }
@@ -3123,6 +3100,38 @@ struct HomeInfoView: View {
     
     //MARK: - Assistant Methods
     
+    // MARK: - 選擇車位
+
+    // 把目前的 currentSelect* 寫入 UserDefaults
+    // .E7 / .E8 是全 app 共用的 mac / device key（MqttManager 直接讀取），必須一起寫
+    fileprivate func persistSelectedDevice() {
+        UserDefaults.EvInfo.save(value: EvAES.encryptText(value: currentSelectMacAddress), forKey: .E7)
+        UserDefaults.EvInfo.save(value: EvAES.encryptText(value: currentSelectDeviceCode), forKey: .E8)
+        UserDefaults.EvInfo.save(value: EvAES.encryptText(value: currentSelectChargerName), forKey: .E12)
+        UserDefaults.EvInfo.save(value: currentSelectSpaceID, forKey: .E17)
+    }
+
+    // 切換到另一個車位：改 MQTT 訂閱 → 更新目前選擇 → 寫入 UserDefaults
+    // changeSubscription 會讀 .E7 當作「舊 mac」取消訂閱，所以必須在寫入新的 .E7 之前呼叫
+    fileprivate func switchSelectedDevice(deviceCode: String, chargerName: String, macAddress: String, spaceID: Int) {
+        let oldDeviceCode = EvAES.decryptText(value: UserDefaults.EvInfo.string(forKey: .E8) ?? "")
+        hModel.mqttChangeSubscription(macAddress: macAddress, newDeviceCode: deviceCode, oldDeviceCode: oldDeviceCode)
+        currentSelectDeviceCode = deviceCode
+        currentSelectChargerName = chargerName
+        currentSelectMacAddress = macAddress
+        currentSelectSpaceID = spaceID
+        persistSelectedDevice()
+    }
+
+    // 重抓目前車位的資料（用量紀錄、車位、預約、候補）
+    // next-event 由各狀態區塊的 onChange(of: currentSelectDeviceCode) 負責
+    fileprivate func reloadSelectedDeviceData() {
+        fetchSummaryHistory(deviceCode: currentSelectDeviceCode)
+        fetchSpaceData(deviceCode: currentSelectDeviceCode)
+        fetchReservationData()
+        waitlistDetail()
+    }
+
     fileprivate func fetchReservationData() {
         Task {
             // <-----我的預約----->
