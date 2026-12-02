@@ -23,7 +23,6 @@ struct ReservationInfoView: View {
     //候補隊伍頁資料（加入候補後也統一透過 waitlist-detail 取得）
     @State private var waitlistData: WaitlistData?
     
-    
     @State private var showAlertView: Bool = false
     @State private var showAlertViewMsg: String = ""
     
@@ -719,7 +718,7 @@ struct ReservationInfoView: View {
                         }
                     } else {
                         optionData = options
-                        isWaitNowBottomSheet = true
+                        fetchSpaceData(deviceCode: spaceDetail?.device_code ?? "")
                     }
                 }else{
                     showAlertView = true
@@ -830,6 +829,71 @@ struct ReservationInfoView: View {
                 }else{
                     showAlertView = true
                     showAlertViewMsg = waitlistDetailResult.message
+                    // 1.5秒後自動關閉
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        withAnimation {
+                            showAlertView = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    //查詢車位資訊
+    fileprivate func fetchSpaceData(deviceCode: String) {
+        Task {
+            // <-----我的車位----->
+            let spaceResult = await rModel.fetchMyParkingSpaceByDeviceCode(aDeviceCode: deviceCode)
+            if spaceResult.isLogout {
+                // true -> Refresh Token 過期 -> 重新登入
+                let aRtoken = authManager.getRefreshToken() ?? ""
+                let aEmail = authManager.getUserName() ?? ""
+                _ = await TokenManager.shared.performLogout(rToken: aRtoken, aEmail: aEmail)
+                showAlertView = true
+                showAlertViewMsg = spaceResult.message
+                // 1.5秒後自動關閉
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    withAnimation {
+                        showAlertView = false
+                        session.logout()
+                    }
+                }
+            }else{
+                if spaceResult.isSuccess == true {
+                    var groupedSpaceResult: [GroupedSpace] = []
+                    //案場
+                    let groupArrar = spaceResult.myParkingSpaceData?.groups ?? []
+                    if groupArrar.count > 0 {
+                        
+                        for group in groupArrar {
+                            let groupName = group.group_name ?? ""
+                            let siteName = group.site_name ?? ""
+                            let spaces = group.spaces ?? []
+                            
+                            for space in spaces {
+                                groupedSpaceResult.append(GroupedSpace(groupName: groupName, siteName: siteName, space: space))
+                            }
+                        }
+                        
+                        //判斷該車位是否正在充電中
+                        if groupedSpaceResult[0].space.device_mode ?? 0 == DeviceMode.charging.rawValue {
+                            showAlertView = true
+                            showAlertViewMsg = "該車位目前已處於通電或充電執行狀態，請稍後再試"
+                            // 1.5秒後自動關閉
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                withAnimation {
+                                    showAlertView = false
+                                }
+                            }
+                        }else{
+                            isWaitNowBottomSheet = true
+                        }
+                        
+                    }
+                }else{
+                    showAlertView = true
+                    showAlertViewMsg = spaceResult.message
                     // 1.5秒後自動關閉
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                         withAnimation {
